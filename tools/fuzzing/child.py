@@ -5,8 +5,10 @@ memory is limited, and each time the game waits for input a line is written
 to READY_FD, so the fuzzer never has to guess with sleeps.
 """
 
+import faulthandler
 import os
 import resource
+import signal
 import sys
 from pathlib import Path
 
@@ -26,6 +28,8 @@ def main():
     resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_LIMIT, FILE_LIMIT))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     restrict_writes(folder)
+    # For a game that hangs: the fuzzer asks where it is stuck.
+    faulthandler.register(signal.SIGUSR1, all_threads=False)
     if mode != "line":
         import fcntl
         import termios
