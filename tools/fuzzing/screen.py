@@ -10,7 +10,7 @@ GAME_WIDTH = 80
 
 def cell_width(character):
     """Return how many cells a character takes: 0, 1 or 2."""
-    if unicodedata.combining(character) or character in "​‍️":
+    if unicodedata.category(character) in ("Mn", "Me", "Cf"):
         return 0
     if unicodedata.east_asian_width(character) in "WF":
         return 2

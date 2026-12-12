@@ -3,6 +3,7 @@
 import codecs
 import json
 import os
+import re
 import select
 import shutil
 import signal
@@ -142,13 +143,24 @@ class Game:
             if time.monotonic() > deadline:
                 screen = self.screen.text() if self.mode == "key" else self.output[-300:]
                 last = [t for t in screen.split("\n") if t.strip()][-1:] or [""]
-                raise Failure("HANG", "no answer; last line: " + invariants.skeleton(last[0]))
+                where = self.stuck_at()
+                raise Failure("HANG", "no answer; " + (where or "last line: " + invariants.skeleton(last[0])))
 
     def read_all(self):
         """Read everything that has already been written."""
         deadline = time.monotonic() + 1
         while time.monotonic() < deadline and select.select(self.open, [], [], 0)[0]:
             self.pump(timeout=0)
+
+    def stuck_at(self):
+        """Return where a hung game is, as "in file function, file function", or ""."""
+        start = len(self.errors)
+        self.process.send_signal(signal.SIGUSR1)
+        for _ in range(10):
+            self.pump()
+        frames = re.findall(r'File "[^"]*/((?:engine|render|runner|grader|tools)/[\w/]+\.py)", line \d+ in (\w+)',
+                            self.errors[start:])
+        return "in " + ", ".join(f"{name} {function}" for name, function in frames[:3]) if frames else ""
 
     def drain(self):
         """Read the rest of the output of an ended game."""
