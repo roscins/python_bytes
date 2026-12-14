@@ -27,21 +27,24 @@ readonly = ["test_line.py"]
 brief = """
 faults.py: LineFault(Exception); JamFault and OverloadFault are LineFaults.
 SafeStop(belt, log) is a context manager that gives belt. On exit it always sets
-belt.speed to 0.0. It logs str(error) and swallows it only for a LineFault.
+belt.speed to 0.0. It appends
+str(error) to the list log and swallows it only for a LineFault, which it
+checks with isinstance().
 robots.py: abstract Worker(name) has done = 0 and an abstract work(weight).
 Welder(name) returns "Arc welds 20"; over 50 it raises OverloadFault with
-"Arc overload at 60". Gripper(limit).holds(weight) is True up to the limit.
+"Arc overload at 60". Gripper(limit).can_hold(weight) is True up to the limit.
 Courier(name, gripper) returns "Bolt carries 20", or raises JamFault with
-"Bolt cannot hold 40". done counts finished parts.
+"Bolt cannot hold 40". Courier calls super().__init__(name). done counts
+the parts that worker finished. On the line, robots are Workers.
 modes.py: an Enum Mode: IDLE, RUNNING, PAUSED, FAULT. next_mode(mode, event):
-IDLE start RUNNING; RUNNING pause PAUSED, stop IDLE; PAUSED start RUNNING,
+IDLE start RUNNING; RUNNING pause PAUSED, stop IDLE; PAUSED resume RUNNING,
 stop IDLE; FAULT reset IDLE; fail always FAULT; anything else: no change.
 run_events(events): start IDLE, return the mode name after each event.
 belt.py: Belt() has speed 0.0 and load 0.0. step(drive, dt) is one Euler step
 of d(speed)/dt = (drive - load - speed) / 0.5.
-PID(kp, ki, kd).control(target, measured, dt) returns kp*e + ki*sum + kd*slope,
-e = target - measured; sum adds e*dt before use; slope is the change in e
-divided by dt, and 0 on the first call.
+PID(kp, ki, kd).control(error, dt), as in 6-5, returns kp*error + ki*sum
++ kd*slope; sum adds error*dt before use; slope is (error - last error) / dt,
+with last error starting at 0.
 simulate(kp, ki, kd, target, load, steps, dt): new Belt and PID; return the
 speed after each step, rounded to 3 decimals.
 pid_outputs(kp, ki, kd, target, readings, dt): one PID, one output per reading,
@@ -90,7 +93,7 @@ expected = [0.0, []]
 [[wave.test]]
 call = "run_events"
 module = "plant.modes"
-args = [["pause", "start", "pause", "start", "stop", "start", "pause", "stop"]]
+args = [["pause", "start", "pause", "resume", "stop", "start", "pause", "stop"]]
 expected = ["IDLE", "RUNNING", "PAUSED", "RUNNING", "IDLE", "RUNNING", "PAUSED", "IDLE"]
 
 [[wave.test]]
@@ -109,13 +112,13 @@ expected = [10.5, 18.64, 24.965, 29.894, 33.746, 36.767]
 call = "simulate"
 module = "plant.belt"
 args = [1, 0, 0.1, 10, 0, 5, 0.1]
-expected = [2.0, 2.8, 3.52, 3.968, 4.291]
+expected = [4.0, 3.6, 4.24, 4.416, 4.614]
 
 [[wave.test]]
 call = "pid_outputs"
 module = "plant.belt"
 args = [2, 1, 0.5, 10, [0, 4, 9, 12], 0.5]
-expected = [25.0, 16.0, 5.5, 0.5]
+expected = [35.0, 16.0, 5.5, 0.5]
 
 [[wave.test]]
 stdin = "50\n10 start 20 40 10 reset start 30 stop\n"
@@ -126,7 +129,7 @@ stdin = "12\nstart 60 pause reset 5 start 5\n"
 expected_stdout = "MODE RUNNING\nBELT 12\nFAULT: Arc overload at 60\nMODE FAULT\nMODE IDLE\nSKIP 5\nMODE RUNNING\nBELT 12\nArc welds 5\nBolt carries 5\nPARTS 1 FAULTS 1\n"
 
 [[wave.test]]
-stdin = "25\nstart pause 8 start 31 fail reset start 30 50\n"
+stdin = "25\nstart pause 8 resume 31 fail reset start 30 50\n"
 expected_stdout = "MODE RUNNING\nMODE PAUSED\nSKIP 8\nMODE RUNNING\nBELT 25\nArc welds 31\nFAULT: Bolt cannot hold 31\nMODE FAULT\nMODE IDLE\nMODE RUNNING\nBELT 25\nArc welds 30\nBolt carries 30\nBELT 25\nArc welds 50\nFAULT: Bolt cannot hold 50\nPARTS 1 FAULTS 2\n"
 
 [[wave.test]]

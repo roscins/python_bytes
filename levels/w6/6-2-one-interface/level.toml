@@ -316,8 +316,11 @@ class Range:
 
 
 devices: list[Readable] = [Tilt(), Range()]
-print(45)
-print(devices[1].read())
+for device in devices:
+    try:
+        print(device.read())
+    except AttributeError:
+        print(device.angle())
 '''
 hints = [
   "What does the Protocol say a device must have?",
@@ -334,3 +337,49 @@ values = { tilt_raw = 12, range_raw = 9 }
 
 [[wave.test]]
 require = ["For"]
+
+[[wave.test]]
+forbid = ["Try", "If", "IfExp"]
+
+[[wave]]
+kind = "debug"
+mode = "review"
+goal = "Mark the lines that break one shared interface."
+brief = "New sensors must work without changing the controller. Compare ABC and Protocol: mark each line that breaks the promise."
+code = '''
+class Sensor(ABC):
+    @abstractmethod
+    def read(self) -> int:
+        """Return the reading."""
+
+
+class Heat(Sensor):
+    def measure(self) -> int:
+        return 20
+
+
+def total(sensors):
+    result = 0
+    for sensor in sensors:
+        if isinstance(sensor, Heat):
+            result += sensor.measure()
+    return result
+'''
+categories = ["the abstract method is not provided", "the controller asks for the type", "the controller is tied to one class"]
+wrong = "8: c"
+hints = ["What would happen to a new Sensor subclass in this code?", "Look at the method name in Heat, the test inside the loop and the call after it.", "Line 8 has the wrong method name."]
+
+[[wave.fault]]
+line = 8
+category = "a"
+explanation = "Heat must define read(); without it Heat() raises TypeError."
+
+[[wave.fault]]
+line = 15
+category = "b"
+explanation = "A new sensor is skipped silently. Duck typing just calls read()."
+
+[[wave.fault]]
+line = 16
+category = "c"
+explanation = "measure() exists only on Heat. Call sensor.read()."

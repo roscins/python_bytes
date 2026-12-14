@@ -411,3 +411,42 @@ values = { temperatures = [81, 80, 99] }
 
 [[wave.test]]
 require = ["With", "ClassDef"]
+
+[[wave]]
+kind = "debug"
+mode = "review"
+goal = "Mark the LBYL checks that EAFP should replace."
+brief = "A part can vanish from the dict between a check and its use. Mark each line that looks before it leaps, or that hides a fault."
+code = '''
+def speed_of(speeds, part):
+    """Return the belt speed for a part, or 0."""
+    if part in speeds:
+        return speeds[part]
+    return 0
+
+
+def run(belt, speeds, part):
+    """Run one part."""
+    try:
+        belt.speed = speeds[part]
+    except:
+        pass
+'''
+categories = ["looks before it leaps (LBYL)", "catches every error", "hides the fault silently"]
+wrong = "3: c"
+hints = ["Where is a key checked before it is used? What does a bare except catch?", "One line asks first, one catches everything, one does nothing with it.", "Line 3 is the LBYL check."]
+
+[[wave.fault]]
+line = 3
+category = "a"
+explanation = "Try speeds[part] and catch KeyError instead: one lookup, no gap between check and use."
+
+[[wave.fault]]
+line = 12
+category = "b"
+explanation = "A bare except also catches typos and Ctrl-C. Name KeyError."
+
+[[wave.fault]]
+line = 13
+category = "c"
+explanation = "pass loses the fault. Log it or raise your own error."

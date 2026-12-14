@@ -15,7 +15,7 @@ TRANSITIONS = {
     (Mode.IDLE, "start"): Mode.RUNNING,
     (Mode.RUNNING, "pause"): Mode.PAUSED,
     (Mode.RUNNING, "stop"): Mode.IDLE,
-    (Mode.PAUSED, "start"): Mode.RUNNING,
+    (Mode.PAUSED, "resume"): Mode.RUNNING,
     (Mode.PAUSED, "stop"): Mode.IDLE,
     (Mode.FAULT, "reset"): Mode.IDLE,
 }

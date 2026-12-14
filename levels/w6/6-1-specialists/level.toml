@@ -14,12 +14,13 @@ class Robot:
 class Radio:                     # a part, not a robot
     channel = 7
 
-class Lamp:
+class Blinking:
     def job(self):
         return "blink, " + super().job()
 
-class Scout(Lamp, Robot):        # is a Lamp and a Robot
+class Scout(Blinking, Robot):    # a Robot that can also blink
     def __init__(self):
+        super().__init__()
         self.radio = Radio()     # has a Radio
 
     def job(self):               # overrides, then asks the next class

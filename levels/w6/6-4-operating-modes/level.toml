@@ -137,7 +137,7 @@ require = ["Match"]
 kind = "build"
 goal = "Build one state machine in two ways."
 brief = """
-Write run_table(events), which uses a dict TABLE and returns the State member after each event.
+Write run_table(events), which uses a dict TABLE and returns the Mode member after each event.
 Then write run_states(events) with the State pattern: classes Idle, Running, Paused and Fault, each with a name such as "IDLE" and a handle(event) method returning the next state object; it returns the names.
 Both start idle, follow the moves listed in the starter and ignore any other event.
 Keep the printing lines at the bottom.
@@ -147,7 +147,7 @@ events = ["start", "pause", "resume", "stop"]
 
 import enum
 
-class State(enum.Enum):
+class Mode(enum.Enum):
     """The four modes of the arm."""
     IDLE = 1
     RUNNING = 2
@@ -175,7 +175,7 @@ events = ["start", "pause", "resume", "stop"]
 
 import enum
 
-class State(enum.Enum):
+class Mode(enum.Enum):
     """The four modes of the arm."""
     IDLE = 1
     RUNNING = 2
@@ -184,27 +184,27 @@ class State(enum.Enum):
 
 # Every legal move in one place.
 TABLE = {
-    (State.IDLE, "start"): State.RUNNING,
-    (State.IDLE, "fail"): State.FAULT,
-    (State.RUNNING, "pause"): State.PAUSED,
-    (State.RUNNING, "stop"): State.IDLE,
-    (State.RUNNING, "fail"): State.FAULT,
-    (State.PAUSED, "resume"): State.RUNNING,
-    (State.PAUSED, "stop"): State.IDLE,
-    (State.PAUSED, "fail"): State.FAULT,
-    (State.FAULT, "reset"): State.IDLE,
+    (Mode.IDLE, "start"): Mode.RUNNING,
+    (Mode.IDLE, "fail"): Mode.FAULT,
+    (Mode.RUNNING, "pause"): Mode.PAUSED,
+    (Mode.RUNNING, "stop"): Mode.IDLE,
+    (Mode.RUNNING, "fail"): Mode.FAULT,
+    (Mode.PAUSED, "resume"): Mode.RUNNING,
+    (Mode.PAUSED, "stop"): Mode.IDLE,
+    (Mode.PAUSED, "fail"): Mode.FAULT,
+    (Mode.FAULT, "reset"): Mode.IDLE,
 }
 
 def run_table(events):
     """Return the state after each event, using TABLE."""
-    state = State.IDLE
+    state = Mode.IDLE
     history = []
     for event in events:
         state = TABLE.get((state, event), state)
         history.append(state)
     return history
 
-class Mode:
+class State:
     """A state that can be stopped by a fault."""
     name = ""
 
@@ -214,7 +214,7 @@ class Mode:
             return Fault()
         return self
 
-class Idle(Mode):
+class Idle(State):
     """Waiting for work."""
     name = "IDLE"
 
@@ -224,7 +224,7 @@ class Idle(Mode):
             return Running()
         return super().handle(event)
 
-class Running(Mode):
+class Running(State):
     """Working."""
     name = "RUNNING"
 
@@ -236,7 +236,7 @@ class Running(Mode):
             return Idle()
         return super().handle(event)
 
-class Paused(Mode):
+class Paused(State):
     """Holding still."""
     name = "PAUSED"
 
@@ -248,7 +248,7 @@ class Paused(Mode):
             return Idle()
         return super().handle(event)
 
-class Fault(Mode):
+class Fault(State):
     """Broken until reset."""
     name = "FAULT"
 
@@ -278,16 +278,107 @@ print(Fault().handle("start").name)
 wrong = '''
 events = ["start", "pause", "resume", "stop"]
 
-# The printed text is typed in by hand.
-print("State.RUNNING")
-print("State.PAUSED")
-print("State.RUNNING")
-print("State.IDLE")
-print("<enum 'State'>")
-print(["RUNNING", "PAUSED", "RUNNING", "IDLE"])
-print("RUNNING")
-print("IDLE")
-print("FAULT")
+import enum
+
+class Mode(enum.Enum):
+    """The four modes of the arm."""
+    IDLE = 1
+    RUNNING = 2
+    PAUSED = 3
+    FAULT = 4
+
+# Every legal move in one place.
+TABLE = {
+    (Mode.IDLE, "start"): Mode.RUNNING,
+    (Mode.IDLE, "fail"): Mode.FAULT,
+    (Mode.RUNNING, "pause"): Mode.PAUSED,
+    (Mode.RUNNING, "stop"): Mode.IDLE,
+    (Mode.RUNNING, "fail"): Mode.FAULT,
+    (Mode.PAUSED, "resume"): Mode.RUNNING,
+    (Mode.PAUSED, "stop"): Mode.IDLE,
+    (Mode.PAUSED, "fail"): Mode.FAULT,
+    (Mode.FAULT, "reset"): Mode.IDLE,
+}
+
+def run_table(events):
+    """Return the state after each event, using TABLE."""
+    state = Mode.IDLE
+    history = []
+    for event in events:
+        state = TABLE.get((state, event), Mode.IDLE)
+        history.append(state)
+    return history
+
+class State:
+    """A state that can be stopped by a fault."""
+    name = ""
+
+    def handle(self, event):
+        """Return the next state."""
+        if event == "fail":
+            return Fault()
+        return self
+
+class Idle(State):
+    """Waiting for work."""
+    name = "IDLE"
+
+    def handle(self, event):
+        """Return the next state."""
+        if event == "start":
+            return Running()
+        return super().handle(event)
+
+class Running(State):
+    """Working."""
+    name = "RUNNING"
+
+    def handle(self, event):
+        """Return the next state."""
+        if event == "pause":
+            return Paused()
+        if event == "stop":
+            return Idle()
+        return super().handle(event)
+
+class Paused(State):
+    """Holding still."""
+    name = "PAUSED"
+
+    def handle(self, event):
+        """Return the next state."""
+        if event == "resume":
+            return Running()
+        if event == "stop":
+            return Idle()
+        return super().handle(event)
+
+class Fault(State):
+    """Broken until reset."""
+    name = "FAULT"
+
+    def handle(self, event):
+        """Return the next state."""
+        if event == "reset":
+            return Idle()
+        return self
+
+def run_states(events):
+    """Return the state name after each event, using the classes."""
+    mode = Idle()
+    names = []
+    for event in events:
+        mode = mode.handle(event)
+        names.append(mode.name)
+    return names
+
+for state in run_table(events):
+    print(state)
+print(type(run_table(events)[-1]))
+print(run_states(events))
+print(Idle().handle("start").name)
+print(Paused().handle("stop").name)
+print(Fault().handle("start").name)
 '''
 hints = [
   "A table key can be a tuple (state, event). What should .get() give back for an unknown pair?",
@@ -296,24 +387,22 @@ hints = [
 ]
 
 [[wave.test]]
-expected_stdout = "State.RUNNING\nState.PAUSED\nState.RUNNING\nState.IDLE\n<enum 'State'>\n['RUNNING', 'PAUSED', 'RUNNING', 'IDLE']\nRUNNING\nIDLE\nFAULT\n"
+expected_stdout = "Mode.RUNNING\nMode.PAUSED\nMode.RUNNING\nMode.IDLE\n<enum 'Mode'>\n['RUNNING', 'PAUSED', 'RUNNING', 'IDLE']\nRUNNING\nIDLE\nFAULT\n"
 
 [[wave.test]]
-expected_stdout = "State.IDLE\nState.RUNNING\nState.FAULT\nState.FAULT\nState.IDLE\nState.RUNNING\nState.PAUSED\nState.IDLE\n<enum 'State'>\n['IDLE', 'RUNNING', 'FAULT', 'FAULT', 'IDLE', 'RUNNING', 'PAUSED', 'IDLE']\nRUNNING\nIDLE\nFAULT\n"
+expected_stdout = "Mode.IDLE\nMode.RUNNING\nMode.FAULT\nMode.FAULT\nMode.IDLE\nMode.RUNNING\nMode.PAUSED\nMode.IDLE\n<enum 'Mode'>\n['IDLE', 'RUNNING', 'FAULT', 'FAULT', 'IDLE', 'RUNNING', 'PAUSED', 'IDLE']\nRUNNING\nIDLE\nFAULT\n"
 values = { events = ["pause", "start", "fail", "start", "reset", "start", "pause", "stop"] }
 
 [[wave.test]]
-expected_stdout = "State.FAULT\nState.IDLE\nState.RUNNING\nState.PAUSED\nState.FAULT\n<enum 'State'>\n['FAULT', 'IDLE', 'RUNNING', 'PAUSED', 'FAULT']\nRUNNING\nIDLE\nFAULT\n"
+expected_stdout = "Mode.FAULT\nMode.IDLE\nMode.RUNNING\nMode.PAUSED\nMode.FAULT\n<enum 'Mode'>\n['FAULT', 'IDLE', 'RUNNING', 'PAUSED', 'FAULT']\nRUNNING\nIDLE\nFAULT\n"
 values = { events = ["fail", "reset", "start", "pause", "fail"] }
 
 [[wave.test]]
-expected_stdout = "State.RUNNING\nState.IDLE\nState.RUNNING\nState.FAULT\n<enum 'State'>\n['RUNNING', 'IDLE', 'RUNNING', 'FAULT']\nRUNNING\nIDLE\nFAULT\n"
+expected_stdout = "Mode.RUNNING\nMode.IDLE\nMode.RUNNING\nMode.FAULT\n<enum 'Mode'>\n['RUNNING', 'IDLE', 'RUNNING', 'FAULT']\nRUNNING\nIDLE\nFAULT\n"
 values = { events = ["start", "stop", "start", "fail"] }
 
-[[wave.test]]
-require = ["ClassDef", "Dict"]
-
 [[wave]]
+
 kind = "debug"
 goal = "Fix the three bugs in the mode machine."
 brief = "The arm should go from IDLE to RUNNING on start, to PAUSED on pause and back on resume, ignoring other events. Fix the three bugs."
@@ -401,3 +490,48 @@ values = { events = ["pause", "start", "start", "pause", "start", "resume"] }
 
 [[wave.test]]
 require = ["Match", "Dict"]
+
+[[wave]]
+kind = "debug"
+mode = "review"
+goal = "Mark what a new estop event must change."
+brief = "The team adds an estop event that moves RUNNING to FAULT. Mark the lines you must edit or that already get in its way, in either design."
+code = '''
+TABLE = {
+    (Mode.RUNNING, "stop"): Mode.IDLE,
+}
+
+
+class Running(State):
+    def handle(self, event):
+        if event == "stop":
+            return IDLE
+        return IDLE
+
+
+def step(mode, event):
+    return TABLE.get((mode, event), Mode.IDLE)
+'''
+categories = ["the table needs a new row here", "the state class needs a new branch here", "an unknown event is not ignored"]
+wrong = "2: c"
+hints = ["Where does each design keep its moves, and what happens to an event it does not know?", "One table, one method, and two fallbacks.", "The table row goes after line 2."]
+
+[[wave.fault]]
+line = 2
+category = "a"
+explanation = "The table design needs one more row beside this one."
+
+[[wave.fault]]
+line = 8
+category = "b"
+explanation = "The State pattern needs an estop branch in this class's handle()."
+
+[[wave.fault]]
+line = 10
+category = "c"
+explanation = "Unknown events should return self, not Idle()."
+
+[[wave.fault]]
+line = 14
+category = "c"
+explanation = "The fallback should be mode, not Mode.IDLE."

@@ -64,6 +64,16 @@ class LineTest(unittest.TestCase):
         self.assertEqual(line.handle("7"), ["BELT 20", "STAMP 7"])
         self.assertEqual(line.belt.speed, 0.0)
 
+    def test_done_counts(self):
+        """A worker that finished counts the part, even if the next one jams."""
+        from plant.line import Line, default_workers
+
+        workers = default_workers()
+        line = Line(20.0, workers)
+        line.handle("start")
+        line.handle("40")
+        self.assertEqual([workers[0].done, workers[1].done], [1, 0])
+
     def test_tuning(self):
         """TUNED reaches 50 within 2 seconds and never passes 55."""
         from plant.belt import TUNED, simulate

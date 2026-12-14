@@ -34,7 +34,7 @@ class Line:
             belt.load = weight / 10
             pid = PID(TUNED[0], TUNED[1], TUNED[2])
             for _ in range(200):
-                belt.step(pid.control(self.target, belt.speed, 0.05), 0.05)
+                belt.step(pid.control(self.target - belt.speed, 0.05), 0.05)
             lines.append(f"BELT {belt.speed:.0f}")
             for worker in self.workers:
                 lines.append(worker.work(weight))

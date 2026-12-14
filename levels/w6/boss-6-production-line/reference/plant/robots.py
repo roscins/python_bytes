@@ -35,7 +35,7 @@ class Gripper:
         """Store the limit."""
         self.limit = limit
 
-    def holds(self, weight):
+    def can_hold(self, weight):
         """Say whether the part fits."""
         return weight <= self.limit
 
@@ -50,7 +50,7 @@ class Courier(Worker):
 
     def work(self, weight):
         """Carry the part."""
-        if not self.gripper.holds(weight):
+        if not self.gripper.can_hold(weight):
             raise JamFault(f"{self.name} cannot hold {weight}")
         self.done += 1
         return f"{self.name} carries {weight}"

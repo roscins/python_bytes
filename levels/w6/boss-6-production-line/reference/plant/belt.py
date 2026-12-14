@@ -12,15 +12,12 @@ class PID:
         self.ki = ki
         self.kd = kd
         self.integral = 0.0
-        self.last_error = None
+        self.last_error = 0.0
 
-    def control(self, target, measured, dt):
+    def control(self, error, dt):
         """Return the drive for one time step."""
-        error = target - measured
         self.integral += error * dt
-        slope = 0.0
-        if self.last_error is not None:
-            slope = (error - self.last_error) / dt
+        slope = (error - self.last_error) / dt
         self.last_error = error
         return self.kp * error + self.ki * self.integral + self.kd * slope
 
@@ -45,7 +42,7 @@ def simulate(kp, ki, kd, target, load, steps, dt):
     pid = PID(kp, ki, kd)
     speeds = []
     for _ in range(steps):
-        belt.step(pid.control(target, belt.speed, dt), dt)
+        belt.step(pid.control(target - belt.speed, dt), dt)
         speeds.append(round(belt.speed, 3))
     return speeds
 
@@ -55,5 +52,5 @@ def pid_outputs(kp, ki, kd, target, readings, dt):
     pid = PID(kp, ki, kd)
     outputs = []
     for measured in readings:
-        outputs.append(round(pid.control(target, measured, dt), 3))
+        outputs.append(round(pid.control(target - measured, dt), 3))
     return outputs
