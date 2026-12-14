@@ -1,0 +1,10 @@
+temp,1,20
+temp,2,35
+flow,2,7
+
+noise
+temp,3,31
+flow,3,12
+temp,x,9
+flow,4,9
+temp,4,41
