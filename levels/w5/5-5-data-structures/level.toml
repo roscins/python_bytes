@@ -1,0 +1,429 @@
+[level]
+id = "5-5"
+title = "Data Structures by Hand"
+world = 5
+new_concepts = ["abstract data type versus implementation", "stack, queue and linked list as classes", "the container protocol: __len__ and __iter__", "cost of each operation and collections.deque"]
+power_up = "stack"
+
+cutscene = '''
+# >> Parts ride in on a belt. Snek stacks them in a bin.
+from collections import deque
+class Bin:
+    """A stack: the last part in is the first out."""
+    def __init__(self):
+        self.parts = []
+    def push(self, part):
+        self.parts.append(part)
+    def pop(self):
+        return self.parts.pop()
+    def __len__(self):
+        return len(self.parts)
+    def __iter__(self):
+        return iter(self.parts)
+crate = Bin()
+crate.push("gear")
+crate.push("bolt")
+print(len(crate), list(crate))
+print(crate.pop())    # bolt: one step
+belt = deque(["cog", "nut"])
+print(belt.popleft())    # cog: one step, a list would shift every item
+# >> Snek: "LAST IN, FIRST OUT. FIRST IN, FIRST SERVED."
+'''
+
+tips = [
+  "An abstract data type says what you can do (push, pop). The implementation (a list, nodes) says how.",
+  "Stack: last in, first out. Queue: first in, first out. Linked list: each node points to the next.",
+  "len(x) calls x.__len__(). for, list() and in use x.__iter__(), which can return iter(a_list).",
+  "list.pop() takes 1 step, list.pop(0) shifts every item. deque.popleft() takes 1 step.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Finish the Stack so len() and for work on it."
+brief = "Fill in the blanks: pop takes the newest part, and len() and for must work on the stack."
+starter = '''
+parts = ["gear", "bolt", "spring"]
+
+class Stack:
+    """Last in, first out."""
+
+    def __init__(self):
+        self.items = []
+
+    def push(self, item):
+        self.items.append(item)
+
+    def pop(self):
+        return self.items.___()
+
+    def __len__(self):
+        return ___
+
+    def __iter__(self):
+        return ___(self.items)
+
+stack = Stack()
+for part in parts:
+    stack.push(part)
+print(len(stack))
+print(stack.pop())
+for part in stack:
+    print(part)
+'''
+reference = '''
+parts = ["gear", "bolt", "spring"]
+
+class Stack:
+    """Last in, first out."""
+
+    def __init__(self):
+        self.items = []
+
+    def push(self, item):
+        self.items.append(item)
+
+    def pop(self):
+        return self.items.pop()
+
+    def __len__(self):
+        return len(self.items)
+
+    def __iter__(self):
+        return iter(self.items)
+
+stack = Stack()
+for part in parts:
+    stack.push(part)
+print(len(stack))
+print(stack.pop())
+for part in stack:
+    print(part)
+'''
+wrong = '''
+parts = ["gear", "bolt", "spring"]
+
+class Stack:
+    """Last in, first out."""
+
+    def __init__(self):
+        self.items = []
+
+    def push(self, item):
+        self.items.append(item)
+
+    def pop(self):
+        return self.items.pop()
+
+    def __len__(self):
+        return 3
+
+    def __iter__(self):
+        return iter(self.items)
+
+stack = Stack()
+for part in parts:
+    stack.push(part)
+print(len(stack))
+print(stack.pop())
+for part in stack:
+    print(part)
+'''
+hints = [
+  "Which list method removes the last item? Which built-ins measure and walk a list?",
+  "The blanks are a method name, a call on self.items, and a built-in function.",
+  "__len__ returns len(self.items).",
+]
+
+[[wave.test]]
+expected_stdout = "3\nspring\ngear\nbolt\n"
+
+[[wave.test]]
+require = ["ClassDef"]
+
+[[wave.test]]
+expected_stdout = "4\nnut\ncog\nrod\npin\n"
+values = { parts = ["cog", "rod", "pin", "nut"] }
+
+[[wave]]
+kind = "build"
+goal = "Build Queue and LinkedList; serve parts in order."
+brief = '''
+Write class Queue (a deque inside) with add(item), take() returning the oldest item, and __len__.
+Write class LinkedList (Node objects, no list inside) with add(item) at the end, __len__ and __iter__ (it may return iter() of a list you build).
+Put every part of parts into both, then print len() of the queue.
+Take from the queue until it is empty, printing each part.
+Last, print len() of the linked list, then each of its parts.
+'''
+starter = '''
+parts = ["gear", "bolt", "spring"]
+'''
+reference = '''
+from collections import deque
+
+parts = ["gear", "bolt", "spring"]
+
+
+class Queue:
+    """First in, first out."""
+
+    def __init__(self):
+        """Start empty."""
+        self.items = deque()
+
+    def add(self, item):
+        """Join the back of the line. One step."""
+        self.items.append(item)
+
+    def take(self):
+        """Serve the front of the line. One step."""
+        return self.items.popleft()
+
+    def __len__(self):
+        """Count the waiting items."""
+        return len(self.items)
+
+
+class Node:
+    """One link: a value and the next node."""
+
+    def __init__(self, value):
+        """Store the value."""
+        self.value = value
+        self.next = None
+
+
+class LinkedList:
+    """A chain of nodes."""
+
+    def __init__(self):
+        """Start empty."""
+        self.head = None
+
+    def add(self, item):
+        """Walk to the end and link a new node."""
+        if self.head is None:
+            self.head = Node(item)
+            return
+        node = self.head
+        while node.next is not None:
+            node = node.next
+        node.next = Node(item)
+
+    def __iter__(self):
+        """Visit the values from the head."""
+        values = []
+        node = self.head
+        while node is not None:
+            values.append(node.value)
+            node = node.next
+        return iter(values)
+
+    def __len__(self):
+        """Count the nodes."""
+        return len(list(iter(self)))
+
+
+# fill both containers
+queue = Queue()
+chain = LinkedList()
+for part in parts:
+    queue.add(part)
+    chain.add(part)
+print(len(queue))
+while len(queue) > 0:
+    print(queue.take())
+print(len(chain))
+for part in chain:
+    print(part)
+'''
+wrong = '''
+from collections import deque
+
+parts = ["gear", "bolt", "spring"]
+
+
+class Queue:
+    """Takes the newest part first."""
+
+    def __init__(self):
+        self.items = deque()
+
+    def add(self, item):
+        """Add a part."""
+        self.items.append(item)
+
+    def take(self):
+        """Take a part."""
+        return self.items.pop()
+
+    def __len__(self):
+        """Count parts."""
+        return len(self.items)
+
+
+class Node:
+    """One link."""
+
+    def __init__(self, value):
+        self.value = value
+        self.next = None
+
+
+class LinkedList:
+    """A chain of nodes."""
+
+    def __init__(self):
+        self.head = None
+
+    def add(self, item):
+        """Link a node at the front."""
+        node = Node(item)
+        node.next = self.head
+        self.head = node
+
+    def __iter__(self):
+        """Visit values."""
+        values = []
+        node = self.head
+        while node is not None:
+            values.append(node.value)
+            node = node.next
+        return iter(values)
+
+    def __len__(self):
+        """Count nodes."""
+        return len(list(iter(self)))
+
+
+# fill both
+queue = Queue()
+chain = LinkedList()
+for part in parts:
+    queue.add(part)
+    chain.add(part)
+print(len(queue))
+while len(queue) > 0:
+    print(queue.take())
+print(len(chain))
+for part in chain:
+    print(part)
+'''
+hints = [
+  "A queue serves the oldest item. Which end of the deque is that?",
+  "take uses popleft(). A Node has value and next; add walks until next is None.",
+  "In add: while node.next is not None: node = node.next, then node.next = Node(item).",
+]
+
+[[wave.test]]
+expected_stdout = "3\ngear\nbolt\nspring\n3\ngear\nbolt\nspring\n"
+
+[[wave.test]]
+require = ["ClassDef", "While"]
+
+[[wave.test]]
+require_call = ["deque"]
+
+[[wave.test]]
+expected_stdout = "4\ncog\nrod\npin\nnut\n4\ncog\nrod\npin\nnut\n"
+values = { parts = ["cog", "rod", "pin", "nut"] }
+
+[[wave.test]]
+expected_stdout = "0\n0\n"
+values = { parts = [] }
+
+[[wave]]
+kind = "debug"
+goal = "Fix the queue: oldest first, correct length."
+brief = "The belt serves the newest part first, len() is off, and serving is slow on a list. Fix the class so it uses a deque."
+starter = '''
+parts = ["gear", "bolt", "spring"]
+
+class Belt:
+    """A queue of parts."""
+
+    def __init__(self):
+        self.items = []
+
+    def add(self, item):
+        self.items.append(item)
+
+    def take(self):
+        return self.items.pop()
+
+    def __len__(self):
+        return len(self.items) - 1
+
+belt = Belt()
+for part in parts:
+    belt.add(part)
+print(len(belt))
+while len(belt) > 0:
+    print(belt.take())
+'''
+reference = '''
+from collections import deque
+
+parts = ["gear", "bolt", "spring"]
+
+class Belt:
+    """A queue of parts."""
+
+    def __init__(self):
+        self.items = deque()
+
+    def add(self, item):
+        self.items.append(item)
+
+    def take(self):
+        return self.items.popleft()
+
+    def __len__(self):
+        return len(self.items)
+
+belt = Belt()
+for part in parts:
+    belt.add(part)
+print(len(belt))
+while len(belt) > 0:
+    print(belt.take())
+'''
+wrong = '''
+parts = ["gear", "bolt", "spring"]
+
+class Belt:
+    """A queue of parts."""
+
+    def __init__(self):
+        self.items = []
+
+    def add(self, item):
+        self.items.append(item)
+
+    def take(self):
+        return self.items.pop(0)
+
+    def __len__(self):
+        return len(self.items)
+
+belt = Belt()
+for part in parts:
+    belt.add(part)
+print(len(belt))
+while len(belt) > 0:
+    print(belt.take())
+'''
+hints = [
+  "Which end of the line waited longest? What should len() count?",
+  "Import deque, use it for self.items, take from the left, and remove the - 1.",
+  "take returns self.items.popleft().",
+]
+
+[[wave.test]]
+expected_stdout = "3\ngear\nbolt\nspring\n"
+
+[[wave.test]]
+require_call = ["deque"]
+
+[[wave.test]]
+expected_stdout = "4\ncog\nrod\npin\nnut\n"
+values = { parts = ["cog", "rod", "pin", "nut"] }
