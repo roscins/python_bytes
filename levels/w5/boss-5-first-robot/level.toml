@@ -1,0 +1,124 @@
+[level]
+id = "boss-5"
+title = "The First Robot"
+world = 5
+boss = true
+time_limit = 1200
+sprite = "boss-first-robot"
+
+cutscene = '''
+# >> In the Foundry, a half-built frame twitches on the assembly table.
+class Frame:
+    def __init__(self):
+        self.parts = []
+
+    def __len__(self):
+        return len(self.parts)
+
+
+print(f"PARTS FITTED: {len(Frame())}")
+# >> Snek: "BODY FOUND. SOFTWARE MISSING. BUILD THE PACKAGE, TECHNICIAN."
+'''
+
+[[wave]]
+kind = "boss"
+goal = "Build the robot package and its main program."
+project = ["main.py", "robot/__init__.py", "robot/parts.py", "robot/core.py"]
+brief = """
+robot/parts.py:
+Vector(x, y): v + w is a new Vector; == compares x and y; repr is Vector(1, 2).
+Battery(charge=100): property charge; its setter raises ValueError outside 0-100.
+CommandQueue(): add(command); next_command() removes and returns the oldest,
+or None if empty; len(queue) counts the waiting commands.
+accepts_charge(value): True if a Battery's charge can be set to value, else False.
+vector_sum(pairs): add [x, y] pairs as Vectors, from Vector(0, 0); return its repr.
+serve(commands): queue them all, return them as a list in the order served.
+robot/core.py:
+Robot(name, charge=100) has position (a Vector at 0, 0), battery, queue, skipped.
+run() empties the queue. N, E, S, W move 1 (N is y+1, E is x+1) and cost 10;
+with under 10 charge the move is skipped. CHARGE sets 100. Others are skipped.
+str(robot) is: Bolt at (1, 2), charge 70%
+run_mission(commands, charge): run a new robot, return [x, y, charge, skipped].
+main.py:
+Under a main guard, read a name, a charge (int) and a line of space-separated
+commands with input() (no prompt text). Run the robot, print it, then SKIPPED n.
+Start main.py with at least 3 comment lines of plan.
+"""
+hints = [
+  "Build from the bottom: the three classes in parts.py first, then Robot, then main.py. Which end of a list is the oldest?",
+  "The setter checks the range and raises; accepts_charge catches it with try. Robot.run loops while len(self.queue) > 0.",
+  "In core.py: from robot.parts import Battery, CommandQueue, Vector. A move is self.position = self.position + step.",
+]
+
+[[wave.test]]
+call = "accepts_charge"
+module = "robot.parts"
+args = [0]
+expected = true
+
+[[wave.test]]
+call = "accepts_charge"
+module = "robot.parts"
+args = [100]
+expected = true
+
+[[wave.test]]
+call = "accepts_charge"
+module = "robot.parts"
+args = [101]
+expected = false
+
+[[wave.test]]
+call = "accepts_charge"
+module = "robot.parts"
+args = [-1]
+expected = false
+
+[[wave.test]]
+call = "vector_sum"
+module = "robot.parts"
+args = [[[1, 2], [3, -5], [0, 4]]]
+expected = "Vector(4, 1)"
+
+[[wave.test]]
+call = "serve"
+module = "robot.parts"
+args = [["N", "E", "CHARGE"]]
+expected = ["N", "E", "CHARGE"]
+
+[[wave.test]]
+call = "run_mission"
+module = "robot.core"
+args = [["N", "N", "E", "W", "S", "E"], 100]
+expected = [1, 1, 40, 0]
+
+[[wave.test]]
+call = "run_mission"
+module = "robot.core"
+args = [["N", "E", "S", "CHARGE", "W"], 20]
+expected = [0, 1, 90, 1]
+
+[[wave.test]]
+call = "run_mission"
+module = "robot.core"
+args = [["JUMP", "E"], 10]
+expected = [1, 0, 0, 1]
+
+[[wave.test]]
+stdin = "Bolt\n100\nN N E\n"
+expected_stdout = "Bolt at (1, 2), charge 70%\nSKIPPED 0\n"
+
+[[wave.test]]
+stdin = "Rivet\n15\nW W DANCE CHARGE S\n"
+expected_stdout = "Rivet at (-1, -1), charge 90%\nSKIPPED 2\n"
+
+[[wave.test]]
+require = ["ClassDef", "Raise", "Try"]
+file = "robot/parts.py"
+
+[[wave.test]]
+require = ["ClassDef", "While"]
+file = "robot/core.py"
+
+[[wave.test]]
+require_plan = 3
