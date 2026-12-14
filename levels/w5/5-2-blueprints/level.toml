@@ -1,0 +1,269 @@
+[level]
+id = "5-2"
+title = "Blueprints"
+world = 5
+new_concepts = ["classes and objects", "__init__ and attributes", "methods and self", "class versus instance attributes"]
+power_up = "build"
+
+cutscene = '''
+# >> The foundry hums. A blueprint slides into the printer.
+class Drone:
+    """A small flying robot."""
+
+    built = 0                  # class attribute: shared by all drones
+
+    def __init__(self, name):
+        """Set up one new drone."""
+        self.name = name       # instance attribute: this drone only
+        self.height = 0
+        Drone.built += 1
+
+    def climb(self, metres):
+        """Fly higher."""
+        self.height += metres
+
+first = Drone("Pip")
+second = Drone("Dot")
+first.climb(3)
+print(first.name, first.height)
+print(second.name, second.height)
+print(Drone.built)
+# >> Snek: "ONE BLUEPRINT. TWO ROBOTS."
+'''
+
+tips = [
+  "class Drone: writes a blueprint. Drone(\"Pip\") builds one object from it.",
+  "__init__ runs when an object is built. self.name = name stores an attribute on it.",
+  "A method is a def inside a class. In first.climb(3), self is first.",
+  "An attribute set in the class body is shared (Drone.built). One set on self belongs to one object.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Finish the Arm blueprint so each arm lifts alone."
+brief = "Fill the three blanks so that each arm stores its own label and lift() adds to that arm's total."
+starter = '''
+first_label = "A1"
+second_label = "B2"
+weight = 5
+
+class Arm:
+    """A robot arm on the assembly line."""
+
+    def __init__(self, label):
+        """Set up a new arm."""
+        ___.label = label
+        self.lifted = 0
+
+    def lift(___, kilos):
+        """Add kilos to this arm's total."""
+        self.lifted += kilos
+
+first = Arm(first_label)
+second = Arm(second_label)
+first.___(weight)
+print(first.label, first.lifted)
+print(second.label, second.lifted)
+'''
+reference = '''
+first_label = "A1"
+second_label = "B2"
+weight = 5
+
+class Arm:
+    """A robot arm on the assembly line."""
+
+    def __init__(self, label):
+        """Set up a new arm."""
+        self.label = label
+        self.lifted = 0
+
+    def lift(self, kilos):
+        """Add kilos to this arm's total."""
+        self.lifted += kilos
+
+first = Arm(first_label)
+second = Arm(second_label)
+first.lift(weight)
+print(first.label, first.lifted)
+print(second.label, second.lifted)
+'''
+wrong = '''
+first_label = "A1"
+second_label = "B2"
+weight = 5
+
+class Arm:
+    """A robot arm on the assembly line."""
+
+    def __init__(self, label):
+        """Set up a new arm."""
+        self.label = label
+        self.lifted = 0
+
+    def lift(self, kilos):
+        """Add kilos to this arm's total."""
+        self.lifted += kilos
+
+first = Arm(first_label)
+second = Arm(second_label)
+first.__init__(weight)
+print(first.label, first.lifted)
+print(second.label, second.lifted)
+'''
+hints = [
+  "Which name inside a method stands for the object itself?",
+  "The first two blanks are the same word. The third is the name of the method that adds weight.",
+  "The first blank is self, as in: self.label = label",
+]
+
+[[wave.test]]
+expected_stdout = "A1 5\nB2 0\n"
+
+[[wave.test]]
+expected_stdout = "K7 12\nM3 0\n"
+values = { first_label = "K7", second_label = "M3", weight = 12 }
+
+[[wave.test]]
+require = ["ClassDef"]
+
+[[wave]]
+kind = "build"
+goal = "Write a Robot class that moves, reports and counts."
+brief = '''
+Write a class Robot with a class attribute count that goes up by 1 for each new robot, and an __init__ that takes name and battery, stores both and sets position to 0.
+move(steps) adds steps to position and takes steps from battery, but does nothing if battery is less than steps.
+report() prints name, position and battery on one line, separated by spaces.
+Build one robot from first_name and first_battery and another from second_name and second_battery, then call move(steps) on the first only.
+Call report() on both and print Robot.count.
+'''
+starter = '''
+first_name = "R1"
+first_battery = 10
+second_name = "R2"
+second_battery = 7
+steps = 4
+'''
+reference = '''
+first_name = "R1"
+first_battery = 10
+second_name = "R2"
+second_battery = 7
+steps = 4
+
+class Robot:
+    """A robot printed by the foundry."""
+
+    count = 0  # shared by all robots
+
+    def __init__(self, name, battery):
+        """Set up a new robot at position 0."""
+        self.name = name
+        self.battery = battery
+        self.position = 0
+        Robot.count += 1
+
+    def move(self, steps):
+        """Move if the battery allows it."""
+        if self.battery >= steps:
+            self.position += steps
+            self.battery -= steps
+
+    def report(self):
+        """Print the robot's state."""
+        print(self.name, self.position, self.battery)
+
+first = Robot(first_name, first_battery)
+second = Robot(second_name, second_battery)
+first.move(steps)
+first.report()
+second.report()
+print(Robot.count)
+'''
+wrong = '''
+first_name = "R1"
+first_battery = 10
+second_name = "R2"
+second_battery = 7
+steps = 4
+
+class Robot:
+    """A robot printed by the foundry."""
+
+    count = 0
+
+    def __init__(self, name, battery):
+        """Set up a new robot at position 0."""
+        self.name = name
+        self.battery = battery
+        self.position = 0
+        self.count += 1
+
+    def move(self, steps):
+        """Move if the battery allows it."""
+        if self.battery >= steps:
+            self.position += steps
+            self.battery -= steps
+
+    def report(self):
+        """Print the robot's state."""
+        print(self.name, self.position, self.battery)
+
+first = Robot(first_name, first_battery)
+second = Robot(second_name, second_battery)
+first.move(steps)
+first.report()
+second.report()
+print(Robot.count)
+'''
+hints = [
+  "self.count makes an attribute on one robot. Which name reaches the shared counter?",
+  "In the class: count = 0, then __init__, move and report. Below it: two robots, one move, two reports, one print.",
+  "In __init__, after setting the attributes, write: Robot.count += 1",
+]
+
+[[wave.test]]
+expected_stdout = "R1 4 6\nR2 0 7\n2\n"
+
+[[wave.test]]
+expected_stdout = "Ax 0 3\nBy 0 20\n2\n"
+values = { first_name = "Ax", first_battery = 3, second_name = "By", second_battery = 20, steps = 9 }
+
+[[wave.test]]
+expected_stdout = "Cy 8 0\nDu 0 1\n2\n"
+values = { first_name = "Cy", first_battery = 8, second_name = "Du", second_battery = 1, steps = 8 }
+
+[[wave.test]]
+require = ["ClassDef"]
+
+[[wave]]
+kind = "debug"
+goal = "Type exactly what the program prints."
+mode = "predict"
+brief = "What does this program print? Type the output exactly."
+code = '''
+class Bot:
+    """A test bot."""
+    made = 0
+    def __init__(self):
+        """Build one bot."""
+        self.charge = 1
+        Bot.made += 1
+a = Bot()
+b = Bot()
+a.charge += 4
+print(a.charge, b.charge)
+print(a.made, b.made)
+'''
+answer = "5 1\n2 2"
+wrong = "5 5\n1 1"
+explanation = '''
+Each bot has its own charge, so only a's charge grows to 5.
+made belongs to the class and went up once per bot, to 2.
+a.made and b.made both read that one shared value.
+'''
+hints = [
+  "Which attribute is set on self, and which in the class body?",
+  "charge is separate for each bot. made is one value that both bots see.",
+  "The first line of the output is 5 1.",
+]
