@@ -1,0 +1,413 @@
+[level]
+id = "6-3"
+title = "Fail-safe Systems"
+world = 6
+new_concepts = ["custom exception hierarchies", "class-based context managers", "logging", "EAFP versus LBYL"]
+power_up = "log"
+
+cutscene = '''
+# >> The belt jams. It keeps running. You reach for the stop button.
+import logging
+class ConveyorFault(Exception):
+    """Any fault of the belt."""
+class JamFault(ConveyorFault):
+    """A box is stuck."""
+class Belt:
+    def __enter__(self):
+        print("Belt started")
+        return self
+    def __exit__(self, fault_type, fault, traceback):
+        print("Belt stopped")   # runs even after a fault
+        return False            # let the fault travel on
+try:
+    with Belt():
+        raise JamFault("box 7")
+except ConveyorFault as fault:
+    logging.error(f"jam: {fault}")
+box = {"id": 7}
+try:
+    print(box["weight"])        # just try it
+except KeyError:
+    print("no weight")
+# >> Snek: "BELT SAFE. FAULT RECORDED."
+'''
+
+tips = [
+  "class JamFault(ConveyorFault) makes a family: except ConveyorFault also catches every JamFault.",
+  "with obj: calls obj.__enter__() first and obj.__exit__(type, fault, traceback) last, even after a fault. Return False to pass the fault on.",
+  "logging.error(\"...\") records a message, on stderr unless basicConfig(filename=...) names a file. By default info() is not recorded.",
+  "EAFP: try it and catch the error. LBYL: check with if first. Python often prefers EAFP.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Fill in the blanks so a jam stops the belt and is logged."
+brief = "Make JamFault part of the ConveyorFault family, name the method that stops the belt, and log the jam as an error."
+starter = '''
+import logging
+
+logging.basicConfig(filename="faults.log", format="%(levelname)s %(message)s")
+
+class ConveyorFault(Exception):
+    """Any fault of the belt."""
+
+class JamFault(___):
+    """A box is stuck."""
+
+class Belt:
+    """Starts the belt and always stops it."""
+
+    def __enter__(self):
+        print("Belt started")
+        return self
+
+    def ___(self, fault_type, fault, traceback):
+        print("Belt stopped")
+        return False
+
+jammed_box = "crate"
+try:
+    with Belt():
+        for box in ["tin", "crate", "drum"]:
+            if box == jammed_box:
+                raise JamFault(box)
+            print(box)
+except ConveyorFault as fault:
+    logging.___(f"jam at {fault}")
+'''
+reference = '''
+import logging
+
+logging.basicConfig(filename="faults.log", format="%(levelname)s %(message)s")
+
+class ConveyorFault(Exception):
+    """Any fault of the belt."""
+
+class JamFault(ConveyorFault):
+    """A box is stuck."""
+
+class Belt:
+    """Starts the belt and always stops it."""
+
+    def __enter__(self):
+        print("Belt started")
+        return self
+
+    def __exit__(self, fault_type, fault, traceback):
+        print("Belt stopped")
+        return False
+
+jammed_box = "crate"
+try:
+    with Belt():
+        for box in ["tin", "crate", "drum"]:
+            if box == jammed_box:
+                raise JamFault(box)
+            print(box)
+except ConveyorFault as fault:
+    logging.error(f"jam at {fault}")
+'''
+wrong = '''
+import logging
+
+logging.basicConfig(filename="faults.log", format="%(levelname)s %(message)s")
+
+class ConveyorFault(Exception):
+    """Any fault of the belt."""
+
+class JamFault(Exception):
+    """A box is stuck."""
+
+class Belt:
+    """Starts the belt and always stops it."""
+
+    def __enter__(self):
+        print("Belt started")
+        return self
+
+    def __exit__(self, fault_type, fault, traceback):
+        print("Belt stopped")
+        return False
+
+jammed_box = "crate"
+try:
+    with Belt():
+        for box in ["tin", "crate", "drum"]:
+            if box == jammed_box:
+                raise JamFault(box)
+            print(box)
+except ConveyorFault as fault:
+    logging.error(f"jam at {fault}")
+'''
+hints = [
+  "Which class does except catch here? What does with call at the end?",
+  "Blank 1 is the base fault. Blank 2 is the partner of __enter__. Blank 3 is a logging function.",
+  "The blanks are ConveyorFault, __exit__ and error.",
+]
+
+[[wave.test]]
+expected_stdout = "Belt started\ntin\nBelt stopped\n"
+
+[[wave.test]]
+expected_file = { name = "faults.log", contents = "ERROR jam at crate\n" }
+
+[[wave.test]]
+expected_stdout = "Belt started\ntin\ncrate\nBelt stopped\n"
+values = { jammed_box = "drum" }
+
+[[wave.test]]
+require = ["With", "ClassDef"]
+
+[[wave]]
+kind = "build"
+goal = "Run each part safely and log the unknown ones."
+brief = '''
+Make ConveyorFault, its subclass UnknownPartFault, and a context manager BeltGuard that prints "Belt started" and "Belt stopped".
+Write speed_of(speeds, part) that returns the speed, or raises UnknownPartFault(part): use EAFP (try and except KeyError, no if anywhere).
+For each part in parts, use BeltGuard and print the part and its speed, like: gear 3
+Catch ConveyorFault outside the with block and log it as an error: unknown part nut
+'''
+starter = '''
+import logging
+
+logging.basicConfig(filename="faults.log", format="%(levelname)s %(message)s")
+
+speeds = {"gear": 3, "bolt": 5}
+parts = ["gear", "nut", "bolt"]
+'''
+reference = '''
+import logging
+
+logging.basicConfig(filename="faults.log", format="%(levelname)s %(message)s")
+
+speeds = {"gear": 3, "bolt": 5}
+parts = ["gear", "nut", "bolt"]
+
+
+class ConveyorFault(Exception):
+    """Any fault of the belt."""
+
+
+class UnknownPartFault(ConveyorFault):
+    """The belt has no speed for this part."""
+
+
+class BeltGuard:
+    """Starts the belt and always stops it."""
+
+    def __enter__(self):
+        """Start the belt."""
+        print("Belt started")
+        return self
+
+    def __exit__(self, fault_type, fault, traceback):
+        """Stop the belt and pass any fault on."""
+        print("Belt stopped")
+        return False
+
+
+def speed_of(speeds, part):
+    """Return the belt speed for a part."""
+    try:
+        return speeds[part]
+    except KeyError:
+        raise UnknownPartFault(part)
+
+
+# One guarded run per part.
+for part in parts:
+    try:
+        with BeltGuard():
+            print(f"{part} {speed_of(speeds, part)}")
+    except ConveyorFault as fault:
+        logging.error(f"unknown part {fault}")
+'''
+wrong = '''
+import logging
+
+logging.basicConfig(filename="faults.log", format="%(levelname)s %(message)s")
+
+speeds = {"gear": 3, "bolt": 5}
+parts = ["gear", "nut", "bolt"]
+
+
+class ConveyorFault(Exception):
+    """Any fault of the belt."""
+
+
+class UnknownPartFault(ConveyorFault):
+    """The belt has no speed for this part."""
+
+
+class BeltGuard:
+    """Starts the belt and stops it."""
+
+    def __enter__(self):
+        """Start the belt."""
+        print("Belt started")
+        return self
+
+    def __exit__(self, fault_type, fault, traceback):
+        """Stop the belt."""
+        print("Belt stopped")
+        return True
+
+
+def speed_of(speeds, part):
+    """Return the belt speed for a part."""
+    try:
+        return speeds[part]
+    except KeyError:
+        raise UnknownPartFault(part)
+
+
+# One guarded run per part.
+for part in parts:
+    try:
+        with BeltGuard():
+            print(f"{part} {speed_of(speeds, part)}")
+    except ConveyorFault as fault:
+        logging.error(f"unknown part {fault}")
+'''
+hints = [
+  "If __exit__ swallows a fault, who is left to log it?",
+  "Two fault classes, a class with __enter__ and __exit__ (return False), a function with try and except KeyError, then a loop with try around with.",
+  "In the loop: try: / with BeltGuard(): / print(f\"{part} {speed_of(speeds, part)}\") / except ConveyorFault as fault: / logging.error(f\"unknown part {fault}\")",
+]
+
+[[wave.test]]
+expected_stdout = "Belt started\ngear 3\nBelt stopped\nBelt started\nBelt stopped\nBelt started\nbolt 5\nBelt stopped\n"
+
+[[wave.test]]
+expected_file = { name = "faults.log", contents = "ERROR unknown part nut\n" }
+
+[[wave.test]]
+expected_stdout = "Belt started\nBelt stopped\nBelt started\nbolt 5\nBelt stopped\n"
+values = { parts = ["pin", "bolt"] }
+
+[[wave.test]]
+call = "speed_of"
+args = [{ rod = 6 }, "rod"]
+expected = 6
+
+[[wave.test]]
+require = ["With", "ClassDef", "Try", "Raise"]
+
+[[wave.test]]
+forbid = ["If", "IfExp"]
+
+[[wave]]
+kind = "debug"
+goal = "Fix 3 bugs: every fault must be caught and logged."
+brief = "A MotorFault is a ConveyorFault. The belt must stop, and faults.log must get a warning for each fault. Fix the three bugs."
+starter = '''
+import logging
+
+logging.basicConfig(filename="faults.log", format="%(levelname)s %(message)s")
+
+class ConveyorFault(Exception):
+    """Any fault of the belt."""
+
+class MotorFault(Exception):
+    """The motor is too hot."""
+
+class Belt:
+    """Starts the belt and always stops it."""
+
+    def __enter__(self):
+        print("start")
+        return self
+
+    def __exit__(self, fault_type, fault, traceback):
+        print("stop")
+        return True
+
+temperatures = [60, 95, 70]
+for temperature in temperatures:
+    try:
+        with Belt():
+            if temperature > 80:
+                raise MotorFault(temperature)
+    except ConveyorFault as fault:
+        logging.info(f"motor at {fault}")
+'''
+reference = '''
+import logging
+
+logging.basicConfig(filename="faults.log", format="%(levelname)s %(message)s")
+
+class ConveyorFault(Exception):
+    """Any fault of the belt."""
+
+class MotorFault(ConveyorFault):
+    """The motor is too hot."""
+
+class Belt:
+    """Starts the belt and always stops it."""
+
+    def __enter__(self):
+        print("start")
+        return self
+
+    def __exit__(self, fault_type, fault, traceback):
+        print("stop")
+        return False
+
+temperatures = [60, 95, 70]
+for temperature in temperatures:
+    try:
+        with Belt():
+            if temperature > 80:
+                raise MotorFault(temperature)
+    except ConveyorFault as fault:
+        logging.warning(f"motor at {fault}")
+'''
+wrong = '''
+import logging
+
+logging.basicConfig(filename="faults.log", format="%(levelname)s %(message)s")
+
+class ConveyorFault(Exception):
+    """Any fault of the belt."""
+
+class MotorFault(ConveyorFault):
+    """The motor is too hot."""
+
+class Belt:
+    """Starts the belt and always stops it."""
+
+    def __enter__(self):
+        print("start")
+        return self
+
+    def __exit__(self, fault_type, fault, traceback):
+        print("stop")
+        return False
+
+temperatures = [60, 95, 70]
+for temperature in temperatures:
+    try:
+        with Belt():
+            if temperature > 80:
+                raise MotorFault(temperature)
+    except ConveyorFault as fault:
+        logging.info(f"motor at {fault}")
+'''
+hints = [
+  "Follow one hot motor: who sees the fault after __exit__, and is the message recorded?",
+  "Look at the base class of MotorFault, the value __exit__ returns, and the logging level.",
+  "MotorFault(ConveyorFault), return False, logging.warning.",
+]
+
+[[wave.test]]
+expected_stdout = "start\nstop\nstart\nstop\nstart\nstop\n"
+
+[[wave.test]]
+expected_file = { name = "faults.log", contents = "WARNING motor at 95\n" }
+
+[[wave.test]]
+expected_file = { name = "faults.log", contents = "WARNING motor at 81\nWARNING motor at 99\n" }
+values = { temperatures = [81, 80, 99] }
+
+[[wave.test]]
+require = ["With", "ClassDef"]
