@@ -1,0 +1,254 @@
+[level]
+id = "7-4"
+title = "Scopes and Closures"
+world = 7
+new_concepts = ["LEGB, global and UnboundLocalError", "nonlocal", "closures, free variables and __closure__", "shared cells and the late-binding loop trap"]
+power_up = "scope"
+
+cutscene = '''
+# >> A counter resets itself. Nobody can say which name changed.
+boots = 0
+def log_boot():
+    """Count one boot in the global name."""
+    global boots
+    boots += 1
+def make_counter():
+    """Build a counter that remembers its own count."""
+    count = 0
+    def tick():
+        """Count one tick."""
+        nonlocal count
+        count += 1
+        return count
+    return tick
+log_boot()
+tick = make_counter()
+print(boots, tick(), tick())
+print(tick.__closure__[0].cell_contents)   # the remembered count
+checks = []
+for port in [1, 2]:
+    checks.append(lambda: port)
+print(checks[0](), checks[1]())            # both see the last port
+# >> Snek: "SCOPE TRACE COMPLETE."
+'''
+
+tips = [
+  "Names are looked up Local, Enclosing, Global, Built-in. Assigning makes a name local unless declared global; reading it first raises UnboundLocalError.",
+  "nonlocal name lets an inner function assign to a name of the function around it.",
+  "A closure is a function that keeps names from around it, its free variables, in __closure__ cells.",
+  "A closure reads its cell when called, not when made. Functions made in a loop share the loop variable's cell.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Declare which count each function changes."
+brief = "Fill both blanks so add_boot() changes the global total and tick() changes the count of make_counter()."
+starter = '''
+total = 5
+
+def add_boot():
+    """Add one boot to the global total."""
+    ___ total
+    total += 1
+
+def make_counter():
+    """Build a counter with its own count."""
+    count = 0
+    def tick():
+        """Count one tick."""
+        ___ count
+        count += 1
+        return count
+    return tick
+
+add_boot()
+tick = make_counter()
+tick()
+print(total)
+print(tick())
+'''
+reference = '''
+total = 5
+
+def add_boot():
+    """Add one boot to the global total."""
+    global total
+    total += 1
+
+def make_counter():
+    """Build a counter with its own count."""
+    count = 0
+    def tick():
+        """Count one tick."""
+        nonlocal count
+        count += 1
+        return count
+    return tick
+
+add_boot()
+tick = make_counter()
+tick()
+print(total)
+print(tick())
+'''
+wrong = '''
+total = 5
+
+def add_boot():
+    """Add one boot to the global total."""
+    global total
+    total += 1
+
+def make_counter():
+    """Build a counter with its own count."""
+    count = 0
+    def tick():
+        """Count one tick."""
+        global count
+        count += 1
+        return count
+    return tick
+
+add_boot()
+tick = make_counter()
+tick()
+print(total)
+print(tick())
+'''
+hints = [
+  "Where does each name live: at the top of the file, or in the function around?",
+  "One keyword is for top-level names, the other for names of an enclosing function.",
+  "In add_boot() the line is: global total",
+]
+
+[[wave.test]]
+expected_stdout = "6\n2\n"
+
+[[wave.test]]
+require = ["Global", "Nonlocal"]
+
+[[wave.test]]
+expected_stdout = "41\n2\n"
+values = { total = 40 }
+
+[[wave]]
+kind = "build"
+goal = "Build readers that each keep their port and count."
+brief = '''
+Write make_reader(port): it returns a function read() that counts its own calls with nonlocal and returns text like "port 3: read 1".
+Starting from ports = [3, 5, 8], build a list readers with one reader per port, in a loop.
+Then loop over readers twice and print what each call returns.
+Last, print len(readers[0].__closure__), the number of names the first reader keeps.
+'''
+reference = '''
+# One reader per port, each with its own count
+ports = [3, 5, 8]
+
+def make_reader(port):
+    """Build a reader for one port."""
+    count = 0
+    def read():
+        """Count this call and describe it."""
+        nonlocal count
+        count += 1
+        return f"port {port}: read {count}"
+    return read
+
+readers = []
+for port in ports:
+    readers.append(make_reader(port))
+for turn in range(2):
+    for reader in readers:
+        print(reader())
+print(len(readers[0].__closure__))
+'''
+wrong = '''
+# Readers made straight in the loop: they all share port
+ports = [3, 5, 8]
+readers = []
+count = 0
+for port in ports:
+    def read():
+        """Count this call and describe it."""
+        global count
+        count += 1
+        return f"port {port}: read {count}"
+    readers.append(read)
+for turn in range(2):
+    for reader in readers:
+        print(reader())
+print(2)
+'''
+hints = [
+  "A function made in the loop sees the loop variable later. What gives each reader its own port?",
+  "make_reader sets count = 0, defines read() with nonlocal count, and returns read.",
+  "The loop body is: readers.append(make_reader(port))",
+]
+
+[[wave.test]]
+expected_stdout = "port 3: read 1\nport 5: read 1\nport 8: read 1\nport 3: read 2\nport 5: read 2\nport 8: read 2\n2\n"
+
+[[wave.test]]
+expected_stdout = "port 9: read 1\nport 2: read 1\nport 9: read 2\nport 2: read 2\n2\n"
+values = { ports = [9, 2] }
+
+[[wave.test]]
+require = ["Nonlocal", "FunctionDef", "Return", "For"]
+
+[[wave.test]]
+forbid = ["Global", "ClassDef"]
+
+[[wave.test]]
+require_call = ["make_reader"]
+
+[[wave.test]]
+require_comment = true
+
+[[wave]]
+kind = "debug"
+goal = "Type exactly what the program prints."
+mode = "predict"
+brief = "What does this program print? Type the output exactly."
+code = '''
+level = "global"
+
+def outer():
+    """Show where the name level comes from."""
+    level = "enclosing"
+    def inner():
+        """Read a name that is not local."""
+        return level
+    return inner()
+
+def reset():
+    """Try to change level without declaring it."""
+    try:
+        level += "!"
+    except UnboundLocalError:
+        print("unbound")
+
+print(outer())
+reset()
+print(level)
+readers = []
+for port in [1, 2, 3]:
+    readers.append(lambda: port)
+print(readers[0](), readers[2]())
+fixed = []
+for port in [1, 2, 3]:
+    fixed.append(lambda port=port: port)
+print(fixed[0](), fixed[2]())
+'''
+answer = "enclosing\nunbound\nglobal\n3 3\n1 3"
+wrong = "enclosing\nunbound\nglobal\n1 3\n1 3"
+explanation = '''
+inner() has no local level, so it finds the one in outer() first.
+level += "!" assigns, so level is local in reset() and has no value yet.
+The first lambdas share one cell for port and read it after the loop: 3.
+port=port stores the value of port when each lambda is made.
+'''
+hints = [
+  "For each name, ask: is it assigned inside this function? When is it read?",
+  "Assigning makes a name local. A lambda reads port when it is called.",
+  "The first line of the output is enclosing.",
+]
