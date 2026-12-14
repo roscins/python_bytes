@@ -1,0 +1,5 @@
+name,value,limit
+heat,82,70
+fan,95.5,90
+pump,40,40
+duct,??,10
