@@ -1,0 +1,336 @@
+[level]
+id = "7-5"
+title = "Decorators"
+world = 7
+new_concepts = ["decorators and functools.wraps", "stacking decorators", "decorator factories (decorators with parameters)", "lru_cache and applications: timer, call counter, logger"]
+power_up = "wrap"
+
+cutscene = '''
+# >> Every control function needs logging. You will not rewrite any of them.
+from functools import wraps, lru_cache
+def log(tag):
+    def decorate(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            print(f"{tag}: {func.__name__}")
+            return func(*args, **kwargs)
+        return wrapper
+    return decorate
+@log("OUTER")
+@log("INNER")
+def grip(force):
+    return force * 2
+print(grip(5))
+print(grip.__name__)
+@lru_cache
+def ways(n):
+    if n < 2:
+        return 1
+    return ways(n - 1) + ways(n - 2)
+print(ways(60))
+# >> Snek: "ALL CALLS ACCOUNTED FOR."
+'''
+
+tips = [
+  "@name above a def means func = name(func). @wraps(func) keeps the original name and docstring.",
+  "Stacked decorators apply bottom up, so the top one is the outer wrapper and runs first.",
+  "@log(\"ARM\") first calls log(\"ARM\"), which returns the decorator: three nested functions.",
+  "@lru_cache remembers results by argument. Timers, counters and loggers are wrappers too.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Complete the @timed decorator."
+brief = "Fill in the blanks so timed keeps the function's name, runs it, and replaces it with the wrapper."
+starter = '''
+from functools import wraps
+import time
+
+
+def timed(func):
+    """Return func wrapped so that each call is timed."""
+    @wraps(___)
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        result = ___(*args, **kwargs)
+        wrapper.last_time = time.perf_counter() - start
+        print(f"timed {func.__name__}")
+        return result
+    return ___
+
+
+@timed
+def move(distance, speed=1):
+    """Return the energy a move costs."""
+    return distance * speed
+
+
+distance = 6
+print(move(distance))
+print(move(distance, speed=3))
+print(move.__name__)
+print(move.last_time >= 0)
+'''
+reference = '''
+from functools import wraps
+import time
+
+
+def timed(func):
+    """Return func wrapped so that each call is timed."""
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        result = func(*args, **kwargs)
+        wrapper.last_time = time.perf_counter() - start
+        print(f"timed {func.__name__}")
+        return result
+    return wrapper
+
+
+@timed
+def move(distance, speed=1):
+    """Return the energy a move costs."""
+    return distance * speed
+
+
+distance = 6
+print(move(distance))
+print(move(distance, speed=3))
+print(move.__name__)
+print(move.last_time >= 0)
+'''
+wrong = '''
+from functools import wraps
+import time
+
+
+def timed(func):
+    """Return func wrapped so that each call is timed."""
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        result = func(*args, **kwargs)
+        wrapper.last_time = time.perf_counter() - start
+        print(f"timed {func.__name__}")
+        return result
+    return func
+
+
+@timed
+def move(distance, speed=1):
+    """Return the energy a move costs."""
+    return distance * speed
+
+
+distance = 6
+print(move(distance))
+print(move(distance, speed=3))
+print(move.__name__)
+print(move.last_time >= 0)
+'''
+hints = [
+  "A decorator receives a function and hands back another one. Which is which here?",
+  "wraps gets the original function, the wrapper calls it, and timed returns the new function.",
+  "The first blank is func, and the last line is: return wrapper",
+]
+
+[[wave.test]]
+expected_stdout = "timed move\n6\ntimed move\n18\nmove\nTrue\n"
+
+[[wave.test]]
+expected_stdout = "timed move\n11\ntimed move\n33\nmove\nTrue\n"
+values = { distance = 11 }
+
+[[wave.test]]
+call = "move"
+args = [7, 5]
+expected = 35
+
+[[wave]]
+kind = "build"
+goal = "Write a counter, a logger factory and a cached function."
+brief = '''
+Write count_calls (counts calls in wrapper.calls) and a factory logger(label) whose decorator prints "label: name" before each call; both use wraps and pass on all arguments.
+Set label = "ARM", then define move(distance, speed=1), returning distance * speed, with @count_calls on top of @logger(label).
+Define a recursive steps(n) with @lru_cache: it is 1 for n below 2, else steps(n - 1) + steps(n - 2).
+Set distance = 4, times = 2 and size = 30, then print move(distance) in a loop that runs times times.
+Then print move(distance, speed=3), move.calls, move.__name__ and steps(size).
+'''
+reference = '''
+# Instruments for the control functions
+from functools import wraps, lru_cache
+
+
+def count_calls(func):
+    """Count the calls of func."""
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        """Count, then call."""
+        wrapper.calls += 1
+        return func(*args, **kwargs)
+    wrapper.calls = 0
+    return wrapper
+
+
+def logger(label):
+    """Make a decorator that logs calls under label."""
+    def decorate(func):
+        """Wrap func with a log line."""
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            """Log, then call."""
+            print(f"{label}: {func.__name__}")
+            return func(*args, **kwargs)
+        return wrapper
+    return decorate
+
+
+label = "ARM"
+
+
+@count_calls
+@logger(label)
+def move(distance, speed=1):
+    """Return the energy a move costs."""
+    return distance * speed
+
+
+@lru_cache
+def steps(n):
+    """Return the number of ways to climb n steps."""
+    if n < 2:
+        return 1
+    return steps(n - 1) + steps(n - 2)
+
+
+distance = 4
+times = 2
+size = 30
+for turn in range(times):
+    print(move(distance))
+print(move(distance, speed=3))
+print(move.calls)
+print(move.__name__)
+print(steps(size))
+'''
+wrong = '''
+# Instruments for the control functions
+from functools import wraps, lru_cache
+
+
+def count_calls(func):
+    """Count the calls of func."""
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        """Count, then call."""
+        wrapper.calls += 1
+        return func(*args, **kwargs)
+    wrapper.calls = 0
+    return wrapper
+
+
+def logger(label):
+    """Make a decorator that logs calls under label."""
+    def decorate(func):
+        """Wrap func with a log line."""
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            """Log, then call."""
+            print(f"{label}: {func.__name__}")
+            return func(*args, **kwargs)
+        return wrapper
+    return decorate
+
+
+label = "ARM"
+
+
+@logger(label)
+@count_calls
+def move(distance, speed=1):
+    """Return the energy a move costs."""
+    return distance * speed
+
+
+@lru_cache
+def steps(n):
+    """Return the number of ways to climb n steps."""
+    if n < 2:
+        return 1
+    return steps(n - 1) + steps(n - 2)
+
+
+distance = 4
+times = 2
+size = 30
+for turn in range(times):
+    print(move(distance))
+print(move(distance, speed=3))
+print(move.calls)
+print(move.__name__)
+print(steps(size))
+'''
+hints = [
+  "A factory has one more layer than a decorator. What does each layer receive?",
+  "logger(label) returns decorate(func), which returns wrapper. Set wrapper.calls = 0 before returning it.",
+  "Above move write @count_calls, then @logger(label). Inside the counter: wrapper.calls += 1",
+]
+
+[[wave.test]]
+expected_stdout = "ARM: move\n4\nARM: move\n4\nARM: move\n12\n3\nmove\n1346269\n"
+
+[[wave.test]]
+expected_stdout = "LEG: move\n7\nLEG: move\n7\nLEG: move\n7\nLEG: move\n7\nLEG: move\n21\n5\nmove\n37889062373143906\n"
+values = { label = "LEG", distance = 7, times = 4, size = 80 }
+
+[[wave.test]]
+call = "move"
+args = [6, 7]
+expected = 42
+
+[[wave.test]]
+call = "steps"
+args = [70]
+expected = 308061521170129
+
+[[wave.test]]
+require = ["For", "FunctionDef"]
+
+[[wave]]
+kind = "debug"
+goal = "Type exactly what the program prints."
+mode = "predict"
+brief = "What does this program print? Type the output exactly."
+code = '''
+def tag(label):
+    def decorate(func):
+        def wrapper():
+            print(label + " in")
+            func()
+            print(label + " out")
+        return wrapper
+    return decorate
+
+
+@tag("A")
+@tag("B")
+def beep():
+    print("beep")
+
+
+beep()
+print(beep.__name__)
+'''
+answer = "A in\nB in\nbeep\nB out\nA out\nwrapper"
+wrong = "B in\nA in\nbeep\nA out\nB out\nbeep"
+explanation = '''
+Decorators apply bottom up: beep = tag("A")(tag("B")(beep)).
+So A's wrapper is outside: it starts first and finishes last.
+There is no @wraps, so the name of the result is wrapper.
+'''
+hints = [
+  "Which decorator is applied first, and so ends up innermost?",
+  "The top decorator is the outer layer. Look for wraps before you write the last line.",
+  "The first line of the output is: A in",
+]
