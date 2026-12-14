@@ -36,7 +36,7 @@ tips = [
   "Names are looked up Local, Enclosing, Global, Built-in. Assigning makes a name local unless declared global; reading it first raises UnboundLocalError.",
   "nonlocal name lets an inner function assign to a name of the function around it.",
   "A closure is a function that keeps names from around it, its free variables, in __closure__ cells.",
-  "A closure reads its cell when called, not when made. Functions made in a loop share the loop variable's cell.",
+  "A closure reads its cell when called, not when made. Functions made in a loop all look up the same loop variable.",
 ]
 
 [[wave]]
@@ -136,9 +136,12 @@ kind = "build"
 goal = "Build readers that each keep their port and count."
 brief = '''
 Write make_reader(port): it returns a function read() that counts its own calls with nonlocal and returns text like "port 3: read 1".
-Starting from ports = [3, 5, 8], build a list readers with one reader per port, in a loop.
+Keep the starter list ports and build a list readers with one reader per port, in a loop.
 Then loop over readers twice and print what each call returns.
-Last, print len(readers[0].__closure__), the number of names the first reader keeps.
+Last, print [cell.cell_contents for cell in readers[0].__closure__].
+'''
+starter = '''
+ports = [3, 5, 8]
 '''
 reference = '''
 # One reader per port, each with its own count
@@ -160,24 +163,30 @@ for port in ports:
 for turn in range(2):
     for reader in readers:
         print(reader())
-print(len(readers[0].__closure__))
+print([cell.cell_contents for cell in readers[0].__closure__])
 '''
 wrong = '''
-# Readers made straight in the loop: they all share port
+# All readers come from one function and share one count
 ports = [3, 5, 8]
-readers = []
-count = 0
-for port in ports:
-    def read():
-        """Count this call and describe it."""
-        global count
-        count += 1
-        return f"port {port}: read {count}"
-    readers.append(read)
+
+def make_readers(ports):
+    """Build every reader inside one function."""
+    count = 0
+    readers = []
+    for port in ports:
+        def read():
+            """Count this call and describe it."""
+            nonlocal count
+            count += 1
+            return f"port {port}: read {count}"
+        readers.append(read)
+    return readers
+
+readers = make_readers(ports)
 for turn in range(2):
     for reader in readers:
         print(reader())
-print(2)
+print([cell.cell_contents for cell in readers[0].__closure__])
 '''
 hints = [
   "A function made in the loop sees the loop variable later. What gives each reader its own port?",
@@ -186,10 +195,10 @@ hints = [
 ]
 
 [[wave.test]]
-expected_stdout = "port 3: read 1\nport 5: read 1\nport 8: read 1\nport 3: read 2\nport 5: read 2\nport 8: read 2\n2\n"
+expected_stdout = "port 3: read 1\nport 5: read 1\nport 8: read 1\nport 3: read 2\nport 5: read 2\nport 8: read 2\n[2, 3]\n"
 
 [[wave.test]]
-expected_stdout = "port 9: read 1\nport 2: read 1\nport 9: read 2\nport 2: read 2\n2\n"
+expected_stdout = "port 9: read 1\nport 2: read 1\nport 9: read 2\nport 2: read 2\n[2, 9]\n"
 values = { ports = [9, 2] }
 
 [[wave.test]]
@@ -244,7 +253,7 @@ wrong = "enclosing\nunbound\nglobal\n1 3\n1 3"
 explanation = '''
 inner() has no local level, so it finds the one in outer() first.
 level += "!" assigns, so level is local in reset() and has no value yet.
-The first lambdas share one cell for port and read it after the loop: 3.
+The first lambdas look up port when called; after the loop it is 3.
 port=port stores the value of port when each lambda is made.
 '''
 hints = [

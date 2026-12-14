@@ -35,7 +35,7 @@ kind = "fill-in"
 goal = "Deal two cards and keep the rest of the deck."
 brief = '''
 Give first and second one card each, and put all the other cards in rest.
-Make table hold the cards of hand followed by "??".
+Make table hold the cards of rest followed by "??".
 Then print the cards of rest on one line, separated by spaces.
 '''
 starter = '''
@@ -50,7 +50,7 @@ reference = '''
 deck = ["AS", "7H", "KD", "2C", "9S"]
 first, second, *rest = deck
 hand = [first, second]
-table = [*hand, "??"]
+table = [*rest, "??"]
 print(table)
 print(*rest)
 '''
@@ -58,21 +58,21 @@ wrong = '''
 deck = ["AS", "7H", "KD", "2C", "9S"]
 first, second, *rest = deck
 hand = [first, second]
-table = [hand, "??"]
+table = [rest, "??"]
 print(table)
 print(rest)
 '''
 hints = [
   "One star can collect many items, or spread them out.",
-  "A star goes in front of rest, in front of hand inside the list, and in front of rest in print().",
+  "A star goes in front of rest, in front of rest inside the list, and in front of rest in print().",
   "The second line is: first, second, *rest = deck",
 ]
 
 [[wave.test]]
-expected_stdout = "['AS', '7H', '??']\nKD 2C 9S\n"
+expected_stdout = "['KD', '2C', '9S', '??']\nKD 2C 9S\n"
 
 [[wave.test]]
-expected_stdout = "['QD', '3S', '??']\nJH 4C\n"
+expected_stdout = "['JH', '4C', '??']\nJH 4C\n"
 values = { deck = ["QD", "3S", "JH", "4C"] }
 
 [[wave.test]]

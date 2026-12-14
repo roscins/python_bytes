@@ -3,7 +3,7 @@ id = "boss-7"
 title = "The Instrument Panel"
 world = 7
 boss = true
-time_limit = 1200
+time_limit = 1800
 sprite = "boss-instrument-panel"
 
 cutscene = '''
@@ -51,14 +51,17 @@ execute(command): N, E, S, W move 1 (N is y+1, E is x+1) and cost 10; CHARGE
 sets 100. Returns "N ok", or "N skipped" if unknown or under 10 charge.
 status(): returns [x, y, charge].
 run_mission(commands, charge=100): new robot, execute wrapped in counted and
-logged with tag LOG. Returns [x, y, charge, calls, log].
+logged with tag LOG: execute = counted(logged(log, "LOG")(execute)). Returns [x, y, charge, calls, log].
+ok_summary(log): the entries ending in " ok", joined with ", "; use filter,
+a lambda and functools.reduce.
 route_count(east, north): shortest grid routes from (0, 0); 1 if either is 0.
 Large inputs must be fast.
 main.py:
 Start with at least 3 comment lines of plan. Under a main guard, read a name, a
 charge and a line of space-separated commands with input() (no prompt text).
 Print: Bolt at (1, 2), charge 70%
-then each log entry on its own line, then COMMANDS 3 (the number run).
+then each log entry on its own line, then COMMANDS 3, which counts every
+command, skipped ones too.
 test_panel.py is read-only: it shows part of what is checked.
 """
 hints = [
@@ -159,8 +162,20 @@ require = ["Nonlocal"]
 file = "panel/core.py"
 
 [[wave.test]]
-require_call = ["wraps"]
-file = "panel/decorators.py"
+call = "ok_summary"
+module = "panel.core"
+args = [["LOG N ok", "LOG E skipped", "LOG W ok"]]
+expected = "LOG N ok, LOG W ok"
+
+[[wave.test]]
+call = "ok_summary"
+module = "panel.core"
+args = [[]]
+expected = ""
+
+[[wave.test]]
+require = ["Lambda"]
+file = "panel/core.py"
 
 [[wave.test]]
 require_plan = 3

@@ -1,6 +1,6 @@
 """The robot, built from closures and watched by decorators."""
 
-from functools import lru_cache
+from functools import lru_cache, reduce
 
 from panel.decorators import counted, logged
 
@@ -41,6 +41,13 @@ def run_mission(commands, charge=100):
     for command in commands:
         execute(command)
     return status() + [execute.calls, log]
+
+
+def ok_summary(log):
+    """Join the entries that ended ok."""
+    good = filter(lambda entry: entry[-3:] == " ok", log)
+    return reduce(lambda text, entry: f"{text}, {entry}" if text else entry,
+                  good, "")
 
 
 @lru_cache

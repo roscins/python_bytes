@@ -155,7 +155,7 @@ Write count_calls (counts calls in wrapper.calls) and a factory logger(label) wh
 Set label = "ARM", then define move(distance, speed=1), returning distance * speed, with @count_calls on top of @logger(label).
 Define a recursive steps(n) with @lru_cache: it is 1 for n below 2, else steps(n - 1) + steps(n - 2).
 Set distance = 4, times = 2 and size = 30, then print move(distance) in a loop that runs times times.
-Then print move(distance, speed=3), move.calls, move.__name__ and steps(size).
+Then print move(distance, speed=3), move.calls, move.__name__, steps(size) and steps.cache_info().currsize.
 '''
 reference = '''
 # Instruments for the control functions
@@ -213,6 +213,7 @@ print(move(distance, speed=3))
 print(move.calls)
 print(move.__name__)
 print(steps(size))
+print(steps.cache_info().currsize)
 '''
 wrong = '''
 # Instruments for the control functions
@@ -270,6 +271,7 @@ print(move(distance, speed=3))
 print(move.calls)
 print(move.__name__)
 print(steps(size))
+print(steps.cache_info().currsize)
 '''
 hints = [
   "A factory has one more layer than a decorator. What does each layer receive?",
@@ -278,10 +280,10 @@ hints = [
 ]
 
 [[wave.test]]
-expected_stdout = "ARM: move\n4\nARM: move\n4\nARM: move\n12\n3\nmove\n1346269\n"
+expected_stdout = "ARM: move\n4\nARM: move\n4\nARM: move\n12\n3\nmove\n1346269\n31\n"
 
 [[wave.test]]
-expected_stdout = "LEG: move\n7\nLEG: move\n7\nLEG: move\n7\nLEG: move\n7\nLEG: move\n21\n5\nmove\n37889062373143906\n"
+expected_stdout = "LEG: move\n7\nLEG: move\n7\nLEG: move\n7\nLEG: move\n7\nLEG: move\n21\n5\nmove\n37889062373143906\n81\n"
 values = { label = "LEG", distance = 7, times = 4, size = 80 }
 
 [[wave.test]]
@@ -296,6 +298,9 @@ expected = 308061521170129
 
 [[wave.test]]
 require = ["For", "FunctionDef"]
+
+[[wave.test]]
+require_call = ["logger", "steps.cache_info"]
 
 [[wave]]
 kind = "debug"

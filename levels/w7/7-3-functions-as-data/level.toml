@@ -8,14 +8,11 @@ power_up = "pipe"
 cutscene = '''
 # >> Ten thousand readings flood in every second. You build a pipeline.
 import functools
-
 class Scale:
     def __init__(self, factor):
         self.factor = factor
-
     def __call__(self, value):
         return value * self.factor
-
 double = Scale(2)
 halve = lambda value: value / 2     # a function with no def
 steps = [double, halve, abs]        # functions are values
@@ -27,6 +24,8 @@ for name, step in zip(["double", "halve", "abs"], steps):
     print(name, step(-8))
 print(functools.reduce(lambda total, v: total + v, [1, 2, 3], 0))
 print(any([v > 2 for v in [1, 2, 3]]), all([v > 2 for v in [1, 2, 3]]))
+print({v % 2 for v in [1, 2, 3]}, {v: v * v for v in [1, 2]})
+print("hot" if double(9) > 10 else "ok")
 # >> Snek: "PIPELINE FLOWING."
 '''
 
@@ -34,7 +33,7 @@ tips = [
   "A function is a value: store it, pass it on. lambda x: x * 2 is a small function without a name.",
   "callable(x) is True if x can be called. A class with __call__ makes objects you call like functions.",
   "map, filter and zip give their items once. Use list() to keep them.",
-  "functools.reduce(f, items, start) folds items into one value. any() and all() test a list of bools.",
+  "reduce(f, items, start) folds items into one; any() and all() test bools. [x * 2 for x in items if x > 0] builds a list; {} builds a set or dict; a if c else b picks one.",
 ]
 
 [[wave]]
