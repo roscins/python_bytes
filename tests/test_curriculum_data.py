@@ -15,7 +15,7 @@ PROJECT_FOLDER = Path(__file__).parent.parent
 CONCEPTS_FILE = PROJECT_FOLDER / "levels" / "concepts.toml"
 CURRICULUM_FILE = PROJECT_FOLDER / "docs" / "curriculum.md"
 
-WORLD_COUNT = 8
+WORLD_COUNT = 10
 LEVELS_PER_WORLD = 5
 MIN_CONCEPTS = 2
 MAX_CONCEPTS = 4
@@ -78,7 +78,7 @@ class TestConceptsFile(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
 
     def test_every_world_has_five_levels_then_a_boss(self):
-        """Each of the 8 worlds is five levels, then its boss, in that order."""
+        """Each of the 10 worlds is five levels, then its boss, in that order."""
         for world in range(1, WORLD_COUNT + 1):
             items = []
             for level in self.levels:
@@ -95,7 +95,7 @@ class TestConceptsFile(unittest.TestCase):
             self.assertTrue(items[-1].get("boss", False))
 
     def test_worlds_come_in_order(self):
-        """The file lists World 1 first and World 8 last."""
+        """The file lists World 1 first and World 10 last."""
         worlds = []
         for level in self.levels:
             worlds.append(level["world"])

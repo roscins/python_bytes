@@ -425,7 +425,7 @@ mission = "Build a tested robot package from a specification."
 id = "6-1"
 world = 6
 title = "Specialists"
-concepts = ["inheritance and super()", "overriding", "isinstance()", "is-a versus has-a: composition"]
+concepts = ["inheritance, super() and overriding", "multiple inheritance and the MRO", "isinstance()", "is-a versus has-a: composition"]
 constructs = ["pattern:class_bases", "call:super", "call:isinstance"]
 recycles = ["5-2", "5-3"]
 difficulty = 3
@@ -502,10 +502,36 @@ mission = "Run a mixed robot line with state machines, a PID-controlled belt and
 [[level]]
 id = "7-1"
 world = 7
-title = "Pipelines I"
-concepts = ["first-class functions and lambda", "map and filter", "list, dict and set comprehensions", "conditional expressions, any() and all()"]
-constructs = ["Lambda", "call:map", "call:filter", "ListComp", "DictComp", "SetComp", "IfExp", "call:any", "call:all"]
-recycles = ["4-3", "3-3"]
+title = "Names and Memory"
+concepts = ["names and objects: id(), is and interning", "reference counting with sys.getrefcount", "dynamic versus static typing", "shared references, copy.copy versus copy.deepcopy"]
+constructs = ["import:sys"]
+recycles = ["3-4", "5-4"]
+difficulty = 3
+outcomes = ["A2", "A6", "R4"]
+power_up = "memory-map"
+story = "Two robots share one memory bank, and one of them keeps overwriting it."
+mission = "Trace names, objects and reference counts; fix a shared-state fault with a deep copy."
+
+[[level]]
+id = "7-2"
+world = 7
+title = "Arguments and Unpacking"
+concepts = ["positional, keyword, keyword-only (*) and positional-only (/) parameters", "extended unpacking in assignment (a, *rest = ...)", "* and ** in calls and literals", "*args and **kwargs"]
+constructs = ["pattern:varargs"]
+recycles = ["3-3", "3-5", "7-1"]
+difficulty = 3
+outcomes = ["A2", "A5"]
+power_up = "deal"
+story = "The dispatcher sends commands in every shape and size."
+mission = "Deal a shuffled deck with unpacking and write a command function that accepts any arguments."
+
+[[level]]
+id = "7-3"
+world = 7
+title = "Functions as Data"
+concepts = ["first-class functions and lambda", "callables: callable() and __call__", "map, filter and zip as one-shot iterators", "comprehensions with functools.reduce, any and all"]
+constructs = ["Lambda", "call:map", "call:filter", "call:callable", "dunder:__call__", "ListComp", "DictComp", "SetComp", "IfExp", "call:any", "call:all", "import:functools"]
+recycles = ["3-3", "3-5", "7-2"]
 difficulty = 3
 outcomes = ["A3", "A5"]
 power_up = "pipe"
@@ -513,25 +539,127 @@ story = "Ten thousand readings flood in every second."
 mission = "Clean, filter and summarise 10 000 readings as a pipeline of small functions."
 
 [[level]]
-id = "7-2"
+id = "7-4"
 world = 7
-title = "Pipelines II"
-concepts = ["closures and nonlocal", "decorators, wraps and lru_cache", "generators and yield", "the iterator protocol"]
-constructs = ["GeneratorExp", "Nonlocal", "pattern:varargs", "pattern:custom_decorator", "decorator:wraps", "decorator:lru_cache", "import:functools", "Yield", "YieldFrom", "dunder:__next__"]
-recycles = ["7-1", "4-5", "5-5"]
+title = "Scopes and Closures"
+concepts = ["LEGB, global and UnboundLocalError", "nonlocal", "closures, free variables and __closure__", "shared cells and the late-binding loop trap"]
+constructs = ["Global", "Nonlocal"]
+recycles = ["3-2", "7-3"]
 difficulty = 4
-outcomes = ["A3", "R3"]
-power_up = "stream"
-story = "The log file is too big to load at once."
-mission = "A @timed decorator, a generator streaming a huge log, lru_cache on recursive Fibonacci."
+outcomes = ["A3", "A6"]
+power_up = "scope"
+story = "A counter resets itself and nobody can say which name it changed."
+mission = "Predict which scope each name comes from; build closures and fix the late-binding loop trap."
 
 [[level]]
-id = "7-3"
+id = "7-5"
 world = 7
+title = "Decorators"
+concepts = ["decorators and functools.wraps", "stacking decorators", "decorator factories (decorators with parameters)", "lru_cache and applications: timer, call counter, logger"]
+constructs = ["pattern:custom_decorator", "decorator:wraps", "decorator:lru_cache"]
+recycles = ["7-4", "7-2", "4-5"]
+difficulty = 4
+outcomes = ["A3", "A5", "R3"]
+power_up = "wrap"
+story = "Every control function needs timing and logging, without rewriting any of them."
+mission = "Write @timed, a call counter and a logger factory; speed up recursion with lru_cache."
+
+[[level]]
+id = "boss-7"
+world = 7
+title = "The Instrument Panel"
+boss = true
+constructs = []
+recycles = ["7-1", "7-2", "7-3", "7-4", "7-5"]
+difficulty = 4
+outcomes = ["A3", "A6"]
+mission = "Build an instrumented robot-control library with closures and decorators."
+
+# ---------------------------------------------------------------- World 8
+[[level]]
+id = "8-1"
+world = 8
+title = "Records"
+concepts = ["tuples as records and the _ dummy", "namedtuple helpers: _fields, _replace, _make, _asdict, defaults=", "extending a named tuple", "named tuple versus class versus @dataclass"]
+constructs = ["import:dataclasses", "decorator:dataclass"]
+recycles = ["3-5", "5-2"]
+difficulty = 3
+outcomes = ["A2", "A3", "A9"]
+power_up = "record"
+story = "Every sensor report arrives as an anonymous row of values."
+mission = "Turn rows into named tuples, extend one, and compare it with a class and a dataclass."
+
+[[level]]
+id = "8-2"
+world = 8
+title = "Sequences"
+concepts = ["iterable versus sequence", "mutable sequence operations and += on lists versus tuples", "slice objects", "a custom sequence with __len__ and __getitem__ (including slices)"]
+constructs = ["call:slice", "dunder:__getitem__"]
+recycles = ["3-1", "3-4", "5-5"]
+difficulty = 4
+outcomes = ["A2", "A5", "R4"]
+power_up = "slicer"
+story = "The parts rack must behave like a list without being one."
+mission = "Build a custom sequence that supports len(), indexing and slices."
+
+[[level]]
+id = "8-3"
+world = 8
+title = "Iterators"
+concepts = ["iterable versus iterator protocol", "iter(), next(), StopIteration and exhaustion", "a custom iterator with a separate iterable", "lazy and infinite iterables (itertools.count, islice)"]
+constructs = ["dunder:__next__", "import:itertools"]
+recycles = ["5-5", "8-2"]
+difficulty = 4
+outcomes = ["A3", "A5"]
+power_up = "step"
+story = "The second pass over the readings finds nothing at all."
+mission = "Write an iterable with its own iterator and take slices of an endless stream."
+
+[[level]]
+id = "8-4"
+world = 8
+title = "Generators"
+concepts = ["generator functions and yield", "__iter__ written as a generator", "generator expressions", "memory: list comprehension versus generator (sys.getsizeof)"]
+constructs = ["GeneratorExp", "Yield", "YieldFrom"]
+recycles = ["8-3", "7-3"]
+difficulty = 4
+outcomes = ["A3", "A5"]
+power_up = "stream"
+story = "The log file is too big to load at once."
+mission = "Stream a huge log with generators and compare their memory use with lists."
+
+[[level]]
+id = "8-5"
+world = 8
+title = "Self-aware Code"
+concepts = ["getattr, setattr, hasattr, vars() and __dict__", "class decorators and __init_subclass__", "type() as a class factory", "descriptors and metaclasses"]
+constructs = ["call:getattr", "call:setattr", "call:hasattr", "call:vars", "dunder:__init_subclass__"]
+recycles = ["5-3", "6-1", "7-5"]
+difficulty = 4
+outcomes = ["A2", "A3"]
+power_up = "inspect"
+story = "New robot models must register themselves the moment they are defined."
+mission = "Build a robot registry and a class factory; predict what descriptors and metaclasses do."
+
+[[level]]
+id = "boss-8"
+world = 8
+title = "The Output Gauntlet"
+boss = true
+constructs = []
+recycles = ["8-1", "8-2", "8-3", "8-4", "8-5", "7-4"]
+difficulty = 5
+outcomes = ["A3", "A5", "A6"]
+mission = "A sensor-stream pipeline project, then a timed \"what does this print?\" round from Worlds 5–8."
+
+# ---------------------------------------------------------------- World 9
+[[level]]
+id = "9-1"
+world = 9
 title = "Two Roads"
-concepts = ["functional versus object-oriented design of one system", "dataclasses and NamedTuple", "immutability", "contextlib and itertools"]
-constructs = ["import:dataclasses", "decorator:dataclass", "import:contextlib", "import:itertools"]
-recycles = ["7-1", "7-2", "6-4", "6-3"]
+concepts = ["functional versus object-oriented design of one system", "immutability with frozen dataclasses", "@contextmanager and itertools pipelines", "a written trade-off note"]
+constructs = ["import:contextlib"]
+recycles = ["7-3", "8-1", "6-4", "6-3"]
 difficulty = 4
 outcomes = ["A3", "A9"]
 power_up = "twins"
@@ -539,52 +667,13 @@ story = "Two engineers insist on two designs for the same scheduler."
 mission = "Solve one scheduling problem functionally and with objects; write a half-page trade-off note."
 
 [[level]]
-id = "7-4"
-world = 7
-title = "The Test Bench II"
-concepts = ["unittest and fixtures", "test-first fixing", "dependency injection and mocks", "debugging with breakpoint() and pdb"]
-constructs = ["import:unittest", "import:unittest.mock", "call:breakpoint"]
-recycles = ["4-4", "6-3", "7-3"]
-difficulty = 4
-outcomes = ["A6", "R5"]
-power_up = "mock"
-story = "The test bench itself has bugs."
-mission = "Make a failing suite pass without changing tests; inject a fake sensor; explain a pdb session."
-
-[[level]]
-id = "7-5"
-world = 7
-title = "The Legacy Controller"
-technique = true
-concepts = ["reading unfamiliar code", "documenting a module", "code smells and refactoring under tests", "writing a code-review report"]
-constructs = []
-recycles = ["7-4", "6-1", "5-3"]
-difficulty = 4
-outcomes = ["A7", "A8"]
-power_up = "review"
-story = "An old controller works, mostly, and nobody knows how."
-mission = "Document an unfamiliar module, find five planted bugs, refactor under tests, write a review report."
-
-[[level]]
-id = "boss-7"
-world = 7
-title = "The Legacy Machine"
-boss = true
-constructs = []
-recycles = ["7-1", "7-2", "7-3", "7-4", "7-5"]
-difficulty = 5
-outcomes = ["A7", "A8", "A9"]
-mission = "Review, test and improve a provided mini-project, including parts of Python Bytes' own code (provided files are exempt from the construct rule)."
-
-# ---------------------------------------------------------------- World 8
-[[level]]
-id = "8-1"
-world = 8
+id = "9-2"
+world = 9
 title = "The Architect"
 technique = true
 concepts = ["coupling and cohesion", "SOLID in plain terms", "strategy, factory and observer patterns", "comparing two designs"]
 constructs = []
-recycles = ["6-2", "7-3"]
+recycles = ["6-2", "9-1"]
 difficulty = 4
 outcomes = ["A4", "A9"]
 power_up = "design"
@@ -592,12 +681,39 @@ story = "The mainframe needs one design that will last."
 mission = "Two designs for the task scheduler using strategy, factory or observer; argue for one in writing."
 
 [[level]]
-id = "8-2"
-world = 8
+id = "9-3"
+world = 9
+title = "The Test Bench II"
+concepts = ["unittest and fixtures", "test-first fixing", "dependency injection and mocks", "pdb as a predict/explain wave"]
+constructs = ["import:unittest", "import:unittest.mock", "call:breakpoint"]
+recycles = ["4-4", "6-3", "9-1"]
+difficulty = 4
+outcomes = ["A6", "R5"]
+power_up = "mock"
+story = "The test bench itself has bugs."
+mission = "Make a failing suite pass without changing tests; inject a fake sensor; explain a pdb session."
+
+[[level]]
+id = "9-4"
+world = 9
+title = "The Legacy Controller"
+technique = true
+concepts = ["reading unfamiliar code", "documenting a module", "code smells and refactoring under tests", "writing a code-review report"]
+constructs = []
+recycles = ["9-3", "6-1", "5-3"]
+difficulty = 4
+outcomes = ["A7", "A8"]
+power_up = "review"
+story = "An old controller works, mostly, and nobody knows how."
+mission = "Document an unfamiliar module, find five planted bugs, refactor under tests, write a review report."
+
+[[level]]
+id = "9-5"
+world = 9
 title = "Speed Run"
 concepts = ["Big-O and Big-Theta", "analysing loops and recursion", "timeit and cProfile", "heapq and bisect"]
 constructs = ["import:timeit", "import:cProfile", "import:heapq", "import:bisect"]
-recycles = ["4-1", "5-5", "7-2"]
+recycles = ["4-1", "5-5", "7-5"]
 difficulty = 4
 outcomes = ["A5", "R2"]
 power_up = "profile"
@@ -605,13 +721,25 @@ story = "The part-matcher takes minutes; the line needs milliseconds."
 mission = "Derive Big-O of given functions, profile a slow routine, speed it up and measure the gain."
 
 [[level]]
-id = "8-3"
-world = 8
+id = "boss-9"
+world = 9
+title = "The Legacy Machine"
+boss = true
+constructs = []
+recycles = ["9-1", "9-2", "9-3", "9-4", "9-5"]
+difficulty = 5
+outcomes = ["A7", "A8", "A9"]
+mission = "Review, test and improve a provided mini-project, including parts of Python Bytes' own code (provided files are exempt from the construct rule)."
+
+# ---------------------------------------------------------------- World 10
+[[level]]
+id = "10-1"
+world = 10
 title = "Sorting Line"
 technique = true
 concepts = ["insertion sort", "merge sort and divide and conquer", "binary search", "stability"]
 constructs = []
-recycles = ["4-5", "8-2"]
+recycles = ["4-5", "9-5"]
 difficulty = 4
 outcomes = ["A5", "R2", "R3"]
 power_up = "sort"
@@ -619,27 +747,41 @@ story = "Parts must leave the line in order, fast."
 mission = "Implement insertion sort, merge sort and binary search; test stability; compare with sorted()."
 
 [[level]]
-id = "8-4"
-world = 8
-title = "Path Planning"
+id = "10-2"
+world = 10
+title = "Graph Search"
 technique = true
-concepts = ["graphs as adjacency dicts", "BFS and DFS", "Dijkstra with heapq", "paths on a grid"]
+concepts = ["graphs as adjacency dicts", "BFS and DFS", "shortest paths in unweighted graphs", "paths on a grid"]
 constructs = []
-recycles = ["4-1", "5-5", "8-2"]
-difficulty = 5
-outcomes = ["A1", "A5", "R8"]
+recycles = ["4-1", "5-5"]
+difficulty = 4
+outcomes = ["A1", "R8"]
 power_up = "route"
 story = "Robots must cross a factory floor full of obstacles."
-mission = "Model the floor as a graph; BFS, DFS and Dijkstra; show each robot's path on the pixel map."
+mission = "Model the floor as a graph; find paths with BFS and DFS and show them on the pixel map."
 
 [[level]]
-id = "8-5"
-world = 8
+id = "10-3"
+world = 10
+title = "Weighted Routes"
+technique = true
+concepts = ["Dijkstra with heapq", "weighted edges", "path reconstruction", "A* with a heuristic"]
+constructs = []
+recycles = ["10-2", "9-5"]
+difficulty = 5
+outcomes = ["A5", "R8"]
+power_up = "navigate"
+story = "Some floor tiles are slower than others, and the shortest path is no longer the fastest."
+mission = "Find the cheapest route with Dijkstra, rebuild the path and speed the search up with A*."
+
+[[level]]
+id = "10-4"
+world = 10
 title = "The Scheduler"
 technique = true
-concepts = ["greedy versus optimal", "dynamic programming: memoised and tabulated", "0/1 knapsack as job scheduling", "proving a greedy solution can fail"]
+concepts = ["greedy versus optimal", "memoised dynamic programming", "tabulated dynamic programming", "0/1 knapsack as job scheduling"]
 constructs = []
-recycles = ["8-3", "7-2", "4-5"]
+recycles = ["10-1", "7-5", "4-5"]
 difficulty = 5
 outcomes = ["A5", "A9", "R2", "R3"]
 power_up = "schedule"
@@ -647,12 +789,26 @@ story = "More jobs than machine hours: something must wait."
 mission = "Greedy versus dynamic-programming job scheduling (0/1 knapsack); show the greedy one can fail."
 
 [[level]]
-id = "boss-8"
-world = 8
+id = "10-5"
+world = 10
+title = "Factory Simulation"
+technique = true
+concepts = ["discrete-event simulation with an event queue", "random with seeds", "Monte Carlo estimates", "reporting results with statistics"]
+constructs = ["import:random", "import:statistics"]
+recycles = ["6-5", "10-4", "9-5"]
+difficulty = 5
+outcomes = ["A1", "R7", "R10"]
+power_up = "simulate"
+story = "Before the factory restarts, you must know how often it will jam."
+mission = "Simulate the factory with an event queue and seeded randomness; report the results."
+
+[[level]]
+id = "boss-10"
+world = 10
 title = "The Factory Wakes"
 boss = true
 constructs = []
-recycles = ["8-1", "8-2", "8-3", "8-4", "8-5", "boss-6"]
+recycles = ["10-1", "10-2", "10-3", "10-4", "10-5", "boss-6"]
 difficulty = 5
 outcomes = ["A1", "A4", "A8", "R9", "R10"]
 mission = "Full factory simulation: state machines, control loop, path planning, scheduling; design note, tests, review."

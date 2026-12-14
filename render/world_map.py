@@ -30,7 +30,7 @@ PATH_TOP = NODE_TOP + (NODE_SIZE - PATH_THICKNESS) // 2
 SLITHER_STEP = 4           # Snek moves this many pixels per frame
 MAX_STARS = 3              # a level can earn up to 3 stars
 
-# The worlds' names, from docs/plan.md.
+# The worlds' names, from docs/curriculum.md.
 WORLD_NAMES = {
     1: "Boot Sector",
     2: "Sensor Fields",
@@ -38,8 +38,10 @@ WORLD_NAMES = {
     4: "The Core",
     5: "Robot Foundry",
     6: "Assembly Line",
-    7: "Data Streams",
-    8: "Factory Mainframe",
+    7: "Under the Hood",
+    8: "Data Streams",
+    9: "Quality Control",
+    10: "Factory Mainframe",
 }
 
 

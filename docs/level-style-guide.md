@@ -9,7 +9,7 @@ levels/w<world>/<level-id>-<short-name>/level.toml
 ```
 
 Examples: `levels/w1/1-1-hello-terminal/level.toml`, `levels/w2/2-3-charging/level.toml`.
-Bosses: `levels/w1/boss-1-corrupted-bootloader/level.toml`. The last boss is `boss-8`, in `levels/w8/`.
+Bosses: `levels/w1/boss-1-corrupted-bootloader/level.toml`. The last boss is `boss-10`, in `levels/w10/`.
 
 ## Required parts of a level
 
@@ -26,7 +26,7 @@ Bosses: `levels/w1/boss-1-corrupted-bootloader/level.toml`. The last boss is `bo
 | `goal` (every wave) | The task in one line, shown in the GOAL box | 60 characters |
 | Reference + wrong solution | One solution that must pass, one typical mistake that must fail | Per wave |
 | `hints` (optional) | A nudge, an outline and a partial solution, bought with coins | Exactly 3 per wave |
-| `time_limit` (optional, per wave) | Seconds the player's code may run, for missions that time code (Level 8-2) | Runner default if left out |
+| `time_limit` (optional, per wave) | Seconds the player's code may run, for missions that time code (Level 9-5) | Runner default if left out |
 
 ## Hard rules
 
@@ -41,9 +41,9 @@ Bosses: `levels/w1/boss-1-corrupted-bootloader/level.toml`. The last boss is `bo
 
 From World 3, a debug wave may hold up to 3 bugs and 30 lines (3-4 asks the player to fix three aliasing bugs). A build wave may have a `starter`: code the player builds on, for example a long script to split into functions (3-3). Bosses keep their one wave. Before World 3 the limits in the table above apply.
 
-## What is never taught
+## `global`
 
-`global` is never taught, and level code never uses it. A function that changes a variable outside itself cannot be read, tested or reused on its own, and first-year students then learn to fix a bug by adding another global. The player passes values in and returns values out; where a count must survive several calls (the call counter in 4-5), a mutable object such as a list is passed in.
+`global` is allowed from Level 7-4, which teaches scopes; no earlier level uses it. A function that changes a variable outside itself cannot be read, tested or reused on its own, and first-year students then learn to fix a bug by adding another global. Level code therefore passes values in and returns values out; where a count must survive several calls (the call counter in 4-5), a mutable object such as a list is passed in. From 7-4 on, `global` appears where a wave teaches or tests scope.
 
 ## Checking a level
 
