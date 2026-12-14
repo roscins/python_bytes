@@ -1,0 +1,248 @@
+[level]
+id = "6-1"
+title = "Specialists"
+world = 6
+new_concepts = ["inheritance, super() and overriding", "multiple inheritance and the MRO", "isinstance()", "is-a versus has-a: composition"]
+power_up = "spawn"
+
+cutscene = '''
+# >> Welders and couriers share a chassis but not a job.
+class Robot:
+    def job(self):
+        return "idle"
+
+class Radio:                     # a part, not a robot
+    channel = 7
+
+class Lamp:
+    def job(self):
+        return "blink, " + super().job()
+
+class Scout(Lamp, Robot):        # is a Lamp and a Robot
+    def __init__(self):
+        self.radio = Radio()     # has a Radio
+
+    def job(self):               # overrides, then asks the next class
+        return "scout, " + super().job()
+
+scout = Scout()
+print(scout.job())               # scout, blink, idle
+print(isinstance(scout, Robot))  # True
+print(scout.radio.channel)       # 7
+# >> Snek: "NEW UNITS DETECTED. SAME BONES, NEW SKILLS."
+'''
+
+tips = [
+  "class Child(Parent) inherits Parent's methods. A method with the same name overrides it, and super() reaches the parent's version.",
+  "class C(A, B) has two parents. Python searches C, A, B in turn: the method resolution order (MRO). super() means the next class in that order.",
+  "isinstance(x, Robot) is True if x is a Robot or any subclass of Robot.",
+  "Use inheritance when A is a B. Use composition (self.part = Part()) when A has a B.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Make the welder a kind of Robot."
+brief = "Fill the blanks so WeldingRobot inherits from Robot, runs Robot's setup and is checked against Robot."
+starter = '''
+weld_battery = 80
+weld_heat = 300
+
+class Robot:
+    """The shared chassis."""
+    def __init__(self, battery):
+        self.battery = battery
+
+class WeldingRobot(___):
+    """A robot that welds."""
+    def __init__(self, battery, heat):
+        ___().__init__(battery)
+        self.heat = heat
+
+welder = WeldingRobot(weld_battery, weld_heat)
+print(welder.battery)
+print(welder.heat)
+print(___(welder, Robot))
+'''
+reference = '''
+weld_battery = 80
+weld_heat = 300
+
+class Robot:
+    """The shared chassis."""
+    def __init__(self, battery):
+        self.battery = battery
+
+class WeldingRobot(Robot):
+    """A robot that welds."""
+    def __init__(self, battery, heat):
+        super().__init__(battery)
+        self.heat = heat
+
+welder = WeldingRobot(weld_battery, weld_heat)
+print(welder.battery)
+print(welder.heat)
+print(isinstance(welder, Robot))
+'''
+wrong = '''
+weld_battery = 80
+weld_heat = 300
+
+class Robot:
+    """The shared chassis."""
+    def __init__(self, battery):
+        self.battery = battery
+
+class WeldingRobot(Robot):
+    """A robot that welds."""
+    def __init__(self, battery, heat):
+        super().__init__(battery)
+        self.heat = heat
+
+welder = WeldingRobot(weld_battery, weld_heat)
+print(welder.battery)
+print(welder.heat)
+print(type(welder) == Robot)
+'''
+hints = [
+  "Which class is the parent, and how does a child reach it?",
+  "Put the parent in the brackets, call its setup through super(), and ask with isinstance.",
+  "The blanks are Robot, super and isinstance.",
+]
+
+[[wave.test]]
+expected_stdout = "80\n300\nTrue\n"
+
+[[wave.test]]
+expected_stdout = "35\n450\nTrue\n"
+values = { weld_battery = 35, weld_heat = 450 }
+
+[[wave.test]]
+require_call = ["super", "isinstance"]
+
+[[wave]]
+kind = "build"
+goal = "Build welders and couriers from Robot."
+brief = """
+In robots.py write Robot(name, battery), whose report() returns "Ada: 80%", and Gripper(), whose item starts as None and is set by hold(item).
+WeldingRobot(name, battery, heat) and DeliveryRobot(name, battery) are Robots that use super() and add " weld 300" or " carrying bolts" to report(); a courier has a Gripper in self.gripper.
+Class Tracked adds " [tracked]" to super().report(), and TrackedCourier inherits from Tracked and DeliveryRobot.
+Function count_welders(robots) returns how many are welders, using isinstance().
+Add a comment saying why each robot inherits or holds a part.
+"""
+project = ["main.py", "robots.py", "test_robots.py"]
+readonly = ["main.py", "test_robots.py"]
+hints = [
+  "For each pair of things, say it aloud: is it a kind of the other, or does it own one?",
+  "Robot and Gripper stand alone. Two subclasses call super().__init__ and super().report(). Tracked goes first in TrackedCourier's brackets.",
+  "class TrackedCourier(Tracked, DeliveryRobot): needs only a docstring in its body.",
+]
+
+[[wave.test]]
+unittest = "test_robots.py"
+
+[[wave.test]]
+require_call = ["super", "isinstance"]
+
+[[wave.test]]
+require_comment = true
+file = "robots.py"
+
+[[wave]]
+kind = "debug"
+goal = "Fix two bugs in the logged welder."
+brief = "It should print [log] weld 300, battery 70 and then True. Fix both bugs without changing any report() method."
+starter = '''
+unit_battery = 70
+
+class Robot:
+    def __init__(self, battery):
+        self.battery = battery
+    def report(self):
+        return f"battery {self.battery}"
+
+class Welder(Robot):
+    def __init__(self, battery):
+        self.heat = 300
+    def report(self):
+        return f"weld {self.heat}, " + super().report()
+
+class Logger(Robot):
+    def report(self):
+        return "[log] " + super().report()
+
+class LoggedWelder(Welder, Logger):
+    pass
+
+bot = LoggedWelder(unit_battery)
+print(bot.report())
+print(isinstance(bot, Logger))
+'''
+reference = '''
+unit_battery = 70
+
+class Robot:
+    def __init__(self, battery):
+        self.battery = battery
+    def report(self):
+        return f"battery {self.battery}"
+
+class Welder(Robot):
+    def __init__(self, battery):
+        super().__init__(battery)
+        self.heat = 300
+    def report(self):
+        return f"weld {self.heat}, " + super().report()
+
+class Logger(Robot):
+    def report(self):
+        return "[log] " + super().report()
+
+class LoggedWelder(Logger, Welder):
+    pass
+
+bot = LoggedWelder(unit_battery)
+print(bot.report())
+print(isinstance(bot, Logger))
+'''
+wrong = '''
+unit_battery = 70
+
+class Robot:
+    def __init__(self, battery):
+        self.battery = battery
+    def report(self):
+        return f"battery {self.battery}"
+
+class Welder(Robot):
+    def __init__(self, battery):
+        super().__init__(battery)
+        self.heat = 300
+    def report(self):
+        return f"weld {self.heat}, " + super().report()
+
+class Logger(Robot):
+    def report(self):
+        return "[log] " + super().report()
+
+class LoggedWelder(Welder, Logger):
+    pass
+
+bot = LoggedWelder(unit_battery)
+print(bot.report())
+print(isinstance(bot, Logger))
+'''
+hints = [
+  "Who sets battery, and in which order are the report() methods asked?",
+  "Welder's setup never runs Robot's. The first parent listed is searched first.",
+  "Add super().__init__(battery) in Welder, then look at LoggedWelder's brackets.",
+]
+
+[[wave.test]]
+expected_stdout = "[log] weld 300, battery 70\nTrue\n"
+
+[[wave.test]]
+expected_stdout = "[log] weld 300, battery 15\nTrue\n"
+values = { unit_battery = 15 }
+
+[[wave.test]]
+require_call = ["super", "isinstance"]
