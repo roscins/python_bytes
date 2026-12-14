@@ -1,0 +1,145 @@
+[level]
+id = "8-5"
+title = "Self-aware Code"
+world = 8
+new_concepts = ["getattr, setattr, hasattr, vars() and __dict__", "class decorators and __init_subclass__", "type() as a class factory", "descriptors and metaclasses"]
+power_up = "inspect"
+
+cutscene = '''
+# >> New robot models roll in. Each must register itself.
+class Model:
+    known = []
+    def __init_subclass__(cls):
+        super().__init_subclass__()
+        Model.known.append(cls.__name__)
+Drill = type("Drill", (Model,), {"sound": "brr"})
+unit = Drill()
+setattr(unit, "power", 7)
+print(Model.known, getattr(unit, "sound"), hasattr(unit, "power"))
+print(vars(unit), unit.__dict__)
+def tag(cls):
+    cls.tagged = True
+    return cls
+@tag
+class Arm:
+    pass
+print(Arm.tagged, type(Arm))
+# >> Snek: "I CAN SEE MYSELF. ODD FEELING."
+'''
+
+tips = [
+  "getattr, setattr, hasattr take a name as text; vars(x) is x.__dict__, its attributes.",
+  "@tag above a class passes it to tag(). __init_subclass__ runs for each new subclass.",
+  "type(name, bases, attributes) builds a new class while the program runs.",
+  "A descriptor (property makes one) runs code on access; a metaclass makes classes.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Set, check and read an attribute by its name."
+brief = "Fill the blanks: set the attribute named field to value, then print whether it exists and its value."
+starter = '''
+class Unit:
+    pass
+field = "speed"
+value = 4
+unit = Unit()
+___(unit, field, value)
+print(___(unit, field))
+print(___(unit, field))
+print(vars(unit))
+'''
+reference = '''
+class Unit:
+    pass
+field = "speed"
+value = 4
+unit = Unit()
+setattr(unit, field, value)
+print(hasattr(unit, field))
+print(getattr(unit, field))
+print(vars(unit))
+'''
+wrong = '''
+class Unit:
+    pass
+field = "speed"
+value = 4
+unit = Unit()
+unit.field = value
+print(hasattr(unit, field))
+print(getattr(unit, "field"))
+print(vars(unit))
+'''
+hints = [
+  "Which built-ins take the attribute's name as a string?",
+  "One sets, one asks whether it exists, one reads.",
+  "The first line is: setattr(unit, field, value)",
+]
+
+[[wave.test]]
+expected_stdout = "True\n4\n{'speed': 4}\n"
+
+[[wave.test]]
+expected_stdout = "True\n90\n{'armor': 90}\n"
+values = { field = "armor", value = 90 }
+
+[[wave.test]]
+require_call = ["setattr", "hasattr", "getattr"]
+
+[[wave]]
+kind = "build"
+goal = "Build a self-filling registry and a class factory."
+brief = '''
+In main.py, write class Robot with a dict registry that __init_subclass__ fills: class name to class.
+Write make_model(name, sound): use type() to return a new Robot subclass with attribute sound.
+Write tag(cls), a class decorator that sets cls.tagged to True and returns cls.
+Write read_field(obj, field) returning that attribute, or "missing"; do not print anything.
+'''
+project = ["main.py", "test_robot.py"]
+readonly = ["test_robot.py"]
+hints = [
+  "Which method runs on the parent each time a subclass is made?",
+  "In __init_subclass__, store cls under cls.__name__. make_model returns type(...).",
+  "return type(name, (Robot,), {\"sound\": sound})",
+]
+
+[[wave.test]]
+unittest = "test_robot.py"
+
+[[wave.test]]
+require_call = ["type", "super"]
+
+[[wave]]
+kind = "debug"
+goal = "Type exactly what the program prints."
+mode = "predict"
+brief = "A metaclass and a descriptor at work. What does this program print?"
+code = '''
+class Meta(type):
+    def __call__(cls):
+        print("building", cls.__name__)
+        return super().__call__()
+class Bot(metaclass=Meta):
+    @property
+    def level(self):
+        print("reading")
+        return 5
+print("ready")
+bot = Bot()
+print(bot.level)
+print(type(Bot).__name__)
+'''
+answer = "ready\nbuilding Bot\nreading\n5\nMeta"
+wrong = "building Bot\nready\n5\nMeta"
+explanation = '''
+Meta is the metaclass: it makes the class Bot, so calling Bot() runs Meta.__call__.
+Defining Bot calls nothing, so "ready" comes first.
+property makes a descriptor: reading bot.level runs the method without ().
+type(Bot) is the class of the class: Meta.
+'''
+hints = [
+  "Which line first calls Bot, and which method answers that call?",
+  "__call__ runs at Bot(); the property runs when level is read.",
+  "The first line of the output is ready.",
+]
