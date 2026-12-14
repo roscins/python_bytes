@@ -1,0 +1,403 @@
+[level]
+id = "6-4"
+title = "Operating Modes"
+world = 6
+new_concepts = ["finite state machines", "enum.Enum", "transition table versus the State pattern", "match statements"]
+power_up = "mode"
+
+cutscene = '''
+# >> The assembly arm twitches. Its status lamp shows two colours at once.
+# >> Snek: "IMPOSSIBLE. A MACHINE HAS ONE MODE AT A TIME."
+import enum
+
+class Lamp(enum.Enum):
+    """The only colours the lamp can show."""
+    GREEN = 1
+    RED = 2
+
+TABLE = {(Lamp.GREEN, "fail"): Lamp.RED, (Lamp.RED, "reset"): Lamp.GREEN}
+lamp = Lamp.GREEN
+for event in ["fail", "fail", "reset"]:
+    lamp = TABLE.get((lamp, event), lamp)
+    match lamp:
+        case Lamp.GREEN:
+            print("working")
+        case Lamp.RED:
+            print("stopped")
+# >> Snek: "ONE LAMP. ONE COLOUR. BETTER."
+'''
+
+tips = [
+  "A finite state machine is in exactly one state; an event moves it to another, or leaves it.",
+  "class Lamp(enum.Enum) lists every allowed value. Lamp(1) finds by value, .name gives GREEN.",
+  "A transition table keeps all moves in one dict; the State pattern gives each state a class.",
+  "match x: runs the first case that fits x. A dotted name like Lamp.RED compares values.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Give every mode its advice."
+brief = "Fill in the blanks: Mode is an enum, the second case is the running mode, and mode comes from current."
+starter = '''
+import enum
+
+class Mode(enum.___):
+    """The modes of the arm."""
+    IDLE = "idle"
+    RUNNING = "running"
+    PAUSED = "paused"
+
+def advice(mode):
+    """Say what the operator can do."""
+    match mode:
+        case Mode.IDLE:
+            return "press start"
+        case ___:
+            return "press pause"
+        case Mode.PAUSED:
+            return "press resume"
+
+current = "idle"
+mode = Mode(___)
+print(mode.name)
+print(advice(mode))
+print(type(mode))
+'''
+reference = '''
+import enum
+
+class Mode(enum.Enum):
+    """The modes of the arm."""
+    IDLE = "idle"
+    RUNNING = "running"
+    PAUSED = "paused"
+
+def advice(mode):
+    """Say what the operator can do."""
+    match mode:
+        case Mode.IDLE:
+            return "press start"
+        case Mode.RUNNING:
+            return "press pause"
+        case Mode.PAUSED:
+            return "press resume"
+
+current = "idle"
+mode = Mode(current)
+print(mode.name)
+print(advice(mode))
+print(type(mode))
+'''
+wrong = '''
+import enum
+
+class Mode(enum.Enum):
+    """The modes of the arm."""
+    IDLE = "idle"
+    RUNNING = "running"
+    PAUSED = "paused"
+
+def advice(mode):
+    """Say what the operator can do."""
+    match mode:
+        case Mode.IDLE:
+            return "press start"
+        case Mode.RUNNING:
+            return "press pause"
+        case Mode.PAUSED:
+            return "press resume"
+
+current = "idle"
+mode = Mode("idle")
+print(mode.name)
+print(advice(mode))
+print(type(mode))
+'''
+hints = [
+  "Which class in the enum module do enums build on? How did the cutscene name a member?",
+  "The blanks are the base class, a member written Class.NAME, and the variable holding the text.",
+  "The last blank is current, and the second is Mode.RUNNING.",
+]
+
+[[wave.test]]
+expected_stdout = "IDLE\npress start\n<enum 'Mode'>\n"
+
+[[wave.test]]
+expected_stdout = "RUNNING\npress pause\n<enum 'Mode'>\n"
+values = { current = "running" }
+
+[[wave.test]]
+expected_stdout = "PAUSED\npress resume\n<enum 'Mode'>\n"
+values = { current = "paused" }
+
+[[wave.test]]
+require = ["Match"]
+
+[[wave]]
+kind = "build"
+goal = "Build one state machine in two ways."
+brief = """
+Write run_table(events), which uses a dict TABLE and returns the State member after each event.
+Then write run_states(events) with the State pattern: classes Idle, Running, Paused and Fault, each with a name such as "IDLE" and a handle(event) method returning the next state object; it returns the names.
+Both start idle, follow the moves listed in the starter and ignore any other event.
+Keep the printing lines at the bottom.
+"""
+starter = '''
+events = ["start", "pause", "resume", "stop"]
+
+import enum
+
+class State(enum.Enum):
+    """The four modes of the arm."""
+    IDLE = 1
+    RUNNING = 2
+    PAUSED = 3
+    FAULT = 4
+
+# IDLE: start -> RUNNING, fail -> FAULT
+# RUNNING: pause -> PAUSED, stop -> IDLE, fail -> FAULT
+# PAUSED: resume -> RUNNING, stop -> IDLE, fail -> FAULT
+# FAULT: reset -> IDLE
+
+# Write TABLE, run_table, your state classes and run_states here.
+
+# Keep these lines:
+# for state in run_table(events):
+#     print(state)
+# print(type(run_table(events)[-1]))
+# print(run_states(events))
+# print(Idle().handle("start").name)
+# print(Paused().handle("stop").name)
+# print(Fault().handle("start").name)
+'''
+reference = '''
+events = ["start", "pause", "resume", "stop"]
+
+import enum
+
+class State(enum.Enum):
+    """The four modes of the arm."""
+    IDLE = 1
+    RUNNING = 2
+    PAUSED = 3
+    FAULT = 4
+
+# Every legal move in one place.
+TABLE = {
+    (State.IDLE, "start"): State.RUNNING,
+    (State.IDLE, "fail"): State.FAULT,
+    (State.RUNNING, "pause"): State.PAUSED,
+    (State.RUNNING, "stop"): State.IDLE,
+    (State.RUNNING, "fail"): State.FAULT,
+    (State.PAUSED, "resume"): State.RUNNING,
+    (State.PAUSED, "stop"): State.IDLE,
+    (State.PAUSED, "fail"): State.FAULT,
+    (State.FAULT, "reset"): State.IDLE,
+}
+
+def run_table(events):
+    """Return the state after each event, using TABLE."""
+    state = State.IDLE
+    history = []
+    for event in events:
+        state = TABLE.get((state, event), state)
+        history.append(state)
+    return history
+
+class Mode:
+    """A state that can be stopped by a fault."""
+    name = ""
+
+    def handle(self, event):
+        """Return the next state."""
+        if event == "fail":
+            return Fault()
+        return self
+
+class Idle(Mode):
+    """Waiting for work."""
+    name = "IDLE"
+
+    def handle(self, event):
+        """Return the next state."""
+        if event == "start":
+            return Running()
+        return super().handle(event)
+
+class Running(Mode):
+    """Working."""
+    name = "RUNNING"
+
+    def handle(self, event):
+        """Return the next state."""
+        if event == "pause":
+            return Paused()
+        if event == "stop":
+            return Idle()
+        return super().handle(event)
+
+class Paused(Mode):
+    """Holding still."""
+    name = "PAUSED"
+
+    def handle(self, event):
+        """Return the next state."""
+        if event == "resume":
+            return Running()
+        if event == "stop":
+            return Idle()
+        return super().handle(event)
+
+class Fault(Mode):
+    """Broken until reset."""
+    name = "FAULT"
+
+    def handle(self, event):
+        """Return the next state."""
+        if event == "reset":
+            return Idle()
+        return self
+
+def run_states(events):
+    """Return the state name after each event, using the classes."""
+    mode = Idle()
+    names = []
+    for event in events:
+        mode = mode.handle(event)
+        names.append(mode.name)
+    return names
+
+for state in run_table(events):
+    print(state)
+print(type(run_table(events)[-1]))
+print(run_states(events))
+print(Idle().handle("start").name)
+print(Paused().handle("stop").name)
+print(Fault().handle("start").name)
+'''
+wrong = '''
+events = ["start", "pause", "resume", "stop"]
+
+# The printed text is typed in by hand.
+print("State.RUNNING")
+print("State.PAUSED")
+print("State.RUNNING")
+print("State.IDLE")
+print("<enum 'State'>")
+print(["RUNNING", "PAUSED", "RUNNING", "IDLE"])
+print("RUNNING")
+print("IDLE")
+print("FAULT")
+'''
+hints = [
+  "A table key can be a tuple (state, event). What should .get() give back for an unknown pair?",
+  "run_table looks moves up in TABLE. In run_states, mode = mode.handle(event), and each class knows only its own moves.",
+  "The heart of run_table is: state = TABLE.get((state, event), state)",
+]
+
+[[wave.test]]
+expected_stdout = "State.RUNNING\nState.PAUSED\nState.RUNNING\nState.IDLE\n<enum 'State'>\n['RUNNING', 'PAUSED', 'RUNNING', 'IDLE']\nRUNNING\nIDLE\nFAULT\n"
+
+[[wave.test]]
+expected_stdout = "State.IDLE\nState.RUNNING\nState.FAULT\nState.FAULT\nState.IDLE\nState.RUNNING\nState.PAUSED\nState.IDLE\n<enum 'State'>\n['IDLE', 'RUNNING', 'FAULT', 'FAULT', 'IDLE', 'RUNNING', 'PAUSED', 'IDLE']\nRUNNING\nIDLE\nFAULT\n"
+values = { events = ["pause", "start", "fail", "start", "reset", "start", "pause", "stop"] }
+
+[[wave.test]]
+expected_stdout = "State.FAULT\nState.IDLE\nState.RUNNING\nState.PAUSED\nState.FAULT\n<enum 'State'>\n['FAULT', 'IDLE', 'RUNNING', 'PAUSED', 'FAULT']\nRUNNING\nIDLE\nFAULT\n"
+values = { events = ["fail", "reset", "start", "pause", "fail"] }
+
+[[wave.test]]
+expected_stdout = "State.RUNNING\nState.IDLE\nState.RUNNING\nState.FAULT\n<enum 'State'>\n['RUNNING', 'IDLE', 'RUNNING', 'FAULT']\nRUNNING\nIDLE\nFAULT\n"
+values = { events = ["start", "stop", "start", "fail"] }
+
+[[wave.test]]
+require = ["ClassDef", "Dict"]
+
+[[wave]]
+kind = "debug"
+goal = "Fix the three bugs in the mode machine."
+brief = "The arm should go from IDLE to RUNNING on start, to PAUSED on pause and back on resume, ignoring other events. Fix the three bugs."
+starter = '''
+events = ["start", "pause", "resume"]
+import enum
+class Mode(enum.Enum):
+    IDLE = 1
+    RUNNING = 2
+    PAUSED = 3
+TABLE = {
+    (Mode.IDLE, "start"): Mode.RUNNING,
+    (Mode.RUNNING, "pause"): Mode.PAUSED,
+    (Mode.PAUSED, "resume"): Mode.IDLE,
+}
+mode = Mode.IDLE
+for event in events:
+    mode = TABLE.get((mode, event), Mode.IDLE)
+    match mode:
+        case Mode.IDLE:
+            print("waiting")
+        case Mode.RUNNING:
+            print("working")
+        case "PAUSED":
+            print("holding")
+'''
+reference = '''
+events = ["start", "pause", "resume"]
+import enum
+class Mode(enum.Enum):
+    IDLE = 1
+    RUNNING = 2
+    PAUSED = 3
+TABLE = {
+    (Mode.IDLE, "start"): Mode.RUNNING,
+    (Mode.RUNNING, "pause"): Mode.PAUSED,
+    (Mode.PAUSED, "resume"): Mode.RUNNING,
+}
+mode = Mode.IDLE
+for event in events:
+    mode = TABLE.get((mode, event), mode)
+    match mode:
+        case Mode.IDLE:
+            print("waiting")
+        case Mode.RUNNING:
+            print("working")
+        case Mode.PAUSED:
+            print("holding")
+'''
+wrong = '''
+events = ["start", "pause", "resume"]
+import enum
+class Mode(enum.Enum):
+    IDLE = 1
+    RUNNING = 2
+    PAUSED = 3
+TABLE = {
+    (Mode.IDLE, "start"): Mode.RUNNING,
+    (Mode.RUNNING, "pause"): Mode.PAUSED,
+    (Mode.PAUSED, "resume"): Mode.RUNNING,
+}
+mode = Mode.IDLE
+for event in events:
+    mode = TABLE.get((mode, event), Mode.IDLE)
+    match mode:
+        case Mode.IDLE:
+            print("waiting")
+        case Mode.RUNNING:
+            print("working")
+        case Mode.PAUSED:
+            print("holding")
+'''
+hints = [
+  "Follow one event at a time: the table, then the fallback, then the case that should print.",
+  "Look at where resume leads, what an unknown event does, and what the last case compares with.",
+  "The last case should be: case Mode.PAUSED:",
+]
+
+[[wave.test]]
+expected_stdout = "working\nholding\nworking\n"
+
+[[wave.test]]
+expected_stdout = "waiting\nworking\nworking\nholding\nholding\nworking\n"
+values = { events = ["pause", "start", "start", "pause", "start", "resume"] }
+
+[[wave.test]]
+require = ["Match", "Dict"]
