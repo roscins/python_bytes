@@ -152,7 +152,7 @@ Write class Queue (a deque inside) with add(item), take() returning the oldest i
 Write class LinkedList (Node objects, no list inside) with add(item) at the end, __len__ and __iter__ (it may return iter() of a list you build).
 Put every part of parts into both, then print len() of the queue.
 Take from the queue until it is empty, printing each part.
-Last, print len() of the linked list, then each of its parts.
+Also write second_part(parts), returning head.next.value of a new LinkedList; last print the list's len() and parts.
 '''
 starter = '''
 parts = ["gear", "bolt", "spring"]
@@ -221,6 +221,14 @@ class LinkedList:
     def __len__(self):
         """Count the nodes."""
         return len(list(iter(self)))
+
+
+def second_part(parts):
+    """Return the value of the second node."""
+    chain = LinkedList()
+    for part in parts:
+        chain.add(part)
+    return chain.head.next.value
 
 
 # fill both containers
@@ -295,6 +303,14 @@ class LinkedList:
         return len(list(iter(self)))
 
 
+def second_part(parts):
+    """Return the value of the second node."""
+    chain = LinkedList()
+    for part in parts:
+        chain.add(part)
+    return chain.head.next.value
+
+
 # fill both
 queue = Queue()
 chain = LinkedList()
@@ -322,6 +338,11 @@ require = ["ClassDef", "While"]
 
 [[wave.test]]
 require_call = ["deque"]
+
+[[wave.test]]
+call = "second_part"
+args = [["gear", "bolt", "nut"]]
+expected = "bolt"
 
 [[wave.test]]
 expected_stdout = "4\ncog\nrod\npin\nnut\n4\ncog\nrod\npin\nnut\n"

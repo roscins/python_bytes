@@ -10,115 +10,125 @@ cutscene = '''
 class Cell:
     """A battery cell that guards its level."""
     def __init__(self):
-        self._level = 50       # _ means: internal, hands off
+        self._charge = 50       # _ means: internal, hands off
 
     @property
-    def level(self):
-        """Read the level."""
-        return self._level
+    def charge(self):
+        """Read the charge."""
+        return self._charge
 
-    @level.setter
-    def level(self, value):
+    @charge.setter
+    def charge(self, value):
         """Accept only 0 to 100."""
         if 0 <= value <= 100:
-            self._level = value
+            self._charge = value
 
 cell = Cell()
-cell.level = -400              # the setter refuses
-print(cell.level)              # still 50
+cell.charge = -400              # the setter refuses
+print(cell.charge)              # still 50
 '''
 
 tips = [
-  "A name like self._level is private by convention: only the class's own code should touch it.",
-  "@property lets you read a method like an attribute: cell.level, with no brackets.",
-  "@level.setter runs on cell.level = x, so it can check x before storing it.",
-  "An invariant is a rule that is always true, such as 0 <= level <= 100. Every change must keep it.",
+  "A name like self._charge is private by convention: only the class's own code should touch it.",
+  "@property lets you read a method like an attribute: cell.charge, with no brackets.",
+  "@charge.setter runs on cell.charge = x, so it can check x before storing it.",
+  "An invariant is a rule that is always true, such as 0 <= charge <= 100. Every change must keep it. Ignore a bad value when keeping the old one is safe; raise when the caller must know.",
 ]
 
 [[wave]]
 kind = "fill-in"
 goal = "Guard the battery level from 0 to 100."
-brief = "Fill the blanks so level can be read like an attribute and only values from 0 to 100 are stored."
+brief = "Fill the blanks so charge can be read like an attribute and only values from 0 to 100 are stored."
 starter = '''
+start_charge = 80
+
 class Battery:
     """A battery that stays between 0 and 100."""
-    def __init__(self, level):
-        self._level = 0
-        self.___ = level
+    def __init__(self, charge):
+        self._charge = 0
+        self.___ = charge
 
     @property
-    def level(self):
-        """Read the level."""
+    def charge(self):
+        """Read the charge."""
         return self.___
 
-    @level.setter
-    def level(self, value):
+    @charge.setter
+    def charge(self, value):
         """Store only a valid level."""
         if 0 <= value <= ___:
-            self._level = value
+            self._charge = value
 
-battery = Battery(80)
-battery.level = 150
-print(battery.level)
-battery.level = 30
-print(battery.level)
+battery = Battery(start_charge)
+battery.charge = 150
+print(battery.charge)
+battery.charge = 30
+print(battery.charge)
 '''
 reference = '''
+start_charge = 80
+
 class Battery:
     """A battery that stays between 0 and 100."""
-    def __init__(self, level):
-        self._level = 0
-        self.level = level
+    def __init__(self, charge):
+        self._charge = 0
+        self.charge = charge
 
     @property
-    def level(self):
-        """Read the level."""
-        return self._level
+    def charge(self):
+        """Read the charge."""
+        return self._charge
 
-    @level.setter
-    def level(self, value):
+    @charge.setter
+    def charge(self, value):
         """Store only a valid level."""
         if 0 <= value <= 100:
-            self._level = value
+            self._charge = value
 
-battery = Battery(80)
-battery.level = 150
-print(battery.level)
-battery.level = 30
-print(battery.level)
+battery = Battery(start_charge)
+battery.charge = 150
+print(battery.charge)
+battery.charge = 30
+print(battery.charge)
 '''
 wrong = '''
+start_charge = 80
+
 class Battery:
     """A battery that stays between 0 and 100."""
-    def __init__(self, level):
-        self._level = 0
-        self.level = level
+    def __init__(self, charge):
+        self._charge = 0
+        self.charge = charge
 
     @property
-    def level(self):
-        """Read the level."""
-        return self._level
+    def charge(self):
+        """Read the charge."""
+        return self._charge
 
-    @level.setter
-    def level(self, value):
+    @charge.setter
+    def charge(self, value):
         """Store only a valid level."""
         if 0 <= value <= 200:
-            self._level = value
+            self._charge = value
 
-battery = Battery(80)
-battery.level = 150
-print(battery.level)
-battery.level = 30
-print(battery.level)
+battery = Battery(start_charge)
+battery.charge = 150
+print(battery.charge)
+battery.charge = 30
+print(battery.charge)
 '''
 hints = [
   "Which name is the guarded door, and which is the private storage behind it?",
   "__init__ should go through the setter, the getter returns the private value, and the limit is the top of the range.",
-  "The first two blanks are level and _level.",
+  "The first two blanks are charge and _charge.",
 ]
 
 [[wave.test]]
 expected_stdout = "80\n30\n"
+
+[[wave.test]]
+expected_stdout = "0\n30\n"
+values = { start_charge = 120 }
 
 [[wave.test]]
 require = ["ClassDef", "If"]
@@ -129,7 +139,7 @@ goal = "Build a Robot with guarded battery and speed."
 brief = """
 Write class Robot(battery, speed) with properties battery and speed, stored in _battery and _speed, and have __init__ assign through the setters.
 The battery setter raises ValueError outside 0 to 100, and the speed setter raises ValueError outside 0 to 10.
-Set start_battery = 60 and make robot = Robot(start_battery, 3).
+Keep start_battery = 60 and start_speed = 3 first, make robot = Robot(start_battery, 0), then set robot.speed = start_speed in a try/except that prints "BLOCKED".
 Then try robot.battery = 500, robot.speed = 50 and Robot(-1, 3), each in its own try/except ValueError that prints "BLOCKED".
 Finally print robot.battery and robot.speed, one per line.
 """
@@ -169,7 +179,12 @@ class Robot:
 
 
 start_battery = 60
-robot = Robot(start_battery, 3)
+start_speed = 3
+robot = Robot(start_battery, 0)
+try:
+    robot.speed = start_speed
+except ValueError:
+    print("BLOCKED")
 try:
     robot.battery = 500
 except ValueError:
@@ -219,7 +234,12 @@ class Robot:
 
 
 start_battery = 60
-robot = Robot(start_battery, 3)
+start_speed = 3
+robot = Robot(start_battery, 0)
+try:
+    robot.speed = start_speed
+except ValueError:
+    print("BLOCKED")
 try:
     robot.battery = 500
 except ValueError:
@@ -259,6 +279,18 @@ values = { start_battery = 0 }
 [[wave.test]]
 expected_stdout = "BLOCKED\nBLOCKED\nBLOCKED\n100\n3\n"
 values = { start_battery = 100 }
+
+[[wave.test]]
+expected_stdout = "BLOCKED\nBLOCKED\nBLOCKED\n60\n0\n"
+values = { start_speed = 0 }
+
+[[wave.test]]
+expected_stdout = "BLOCKED\nBLOCKED\nBLOCKED\n60\n10\n"
+values = { start_speed = 10 }
+
+[[wave.test]]
+expected_stdout = "BLOCKED\nBLOCKED\nBLOCKED\nBLOCKED\n60\n0\n"
+values = { start_speed = 11 }
 
 [[wave]]
 kind = "debug"

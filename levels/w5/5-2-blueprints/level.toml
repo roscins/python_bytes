@@ -107,7 +107,7 @@ class Arm:
 
 first = Arm(first_label)
 second = Arm(second_label)
-first.__init__(weight)
+first.lift = weight
 print(first.label, first.lifted)
 print(second.label, second.lifted)
 '''
@@ -135,7 +135,7 @@ Write a class Robot with a class attribute count that goes up by 1 for each new 
 move(steps) adds steps to position and takes steps from battery, but does nothing if battery is less than steps.
 report() prints name, position and battery on one line, separated by spaces.
 Build one robot from first_name and first_battery and another from second_name and second_battery, then call move(steps) on the first only.
-Call report() on both and print Robot.count.
+Build spares more robots in a loop, call report() on the first two and print Robot.count.
 '''
 starter = '''
 first_name = "R1"
@@ -143,6 +143,7 @@ first_battery = 10
 second_name = "R2"
 second_battery = 7
 steps = 4
+spares = 0
 '''
 reference = '''
 first_name = "R1"
@@ -150,6 +151,7 @@ first_battery = 10
 second_name = "R2"
 second_battery = 7
 steps = 4
+spares = 0
 
 class Robot:
     """A robot printed by the foundry."""
@@ -176,6 +178,8 @@ class Robot:
 first = Robot(first_name, first_battery)
 second = Robot(second_name, second_battery)
 first.move(steps)
+for number in range(spares):
+    Robot("spare", 0)
 first.report()
 second.report()
 print(Robot.count)
@@ -186,6 +190,7 @@ first_battery = 10
 second_name = "R2"
 second_battery = 7
 steps = 4
+spares = 0
 
 class Robot:
     """A robot printed by the foundry."""
@@ -212,6 +217,8 @@ class Robot:
 first = Robot(first_name, first_battery)
 second = Robot(second_name, second_battery)
 first.move(steps)
+for number in range(spares):
+    Robot("spare", 0)
 first.report()
 second.report()
 print(Robot.count)
@@ -232,6 +239,10 @@ values = { first_name = "Ax", first_battery = 3, second_name = "By", second_batt
 [[wave.test]]
 expected_stdout = "Cy 8 0\nDu 0 1\n2\n"
 values = { first_name = "Cy", first_battery = 8, second_name = "Du", second_battery = 1, steps = 8 }
+
+[[wave.test]]
+expected_stdout = "R1 4 6\nR2 0 7\n5\n"
+values = { spares = 3 }
 
 [[wave.test]]
 require = ["ClassDef"]

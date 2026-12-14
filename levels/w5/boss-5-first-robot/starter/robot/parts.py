@@ -1,1 +1,1 @@
-"""The robot parts: Vector, Battery and CommandQueue."""
+"""The robot parts: Vector2D, Battery and CommandQueue."""

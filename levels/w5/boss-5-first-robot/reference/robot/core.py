@@ -1,5 +1,5 @@
 """The robot itself."""
-from robot.parts import Battery, CommandQueue, Vector
+from robot.parts import Battery, CommandQueue, Vector2D
 
 
 class Robot:
@@ -8,17 +8,17 @@ class Robot:
     def __init__(self, name, charge=100):
         """Build the robot at (0, 0)."""
         self.name = name
-        self.position = Vector(0, 0)
+        self.position = Vector2D(0, 0)
         self.battery = Battery(charge)
         self.queue = CommandQueue()
         self.skipped = 0
 
     def run(self):
         """Carry out every queued command."""
-        steps = {"N": Vector(0, 1), "E": Vector(1, 0),
-                 "S": Vector(0, -1), "W": Vector(-1, 0)}
+        steps = {"N": Vector2D(0, 1), "E": Vector2D(1, 0),
+                 "S": Vector2D(0, -1), "W": Vector2D(-1, 0)}
         while len(self.queue) > 0:
-            command = self.queue.next_command()
+            command = self.queue.take()
             if command == "CHARGE":
                 self.battery.charge = 100
             elif command in steps and self.battery.charge >= 10:

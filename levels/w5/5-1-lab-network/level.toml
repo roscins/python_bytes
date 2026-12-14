@@ -7,6 +7,7 @@ power_up = "project"
 
 cutscene = '''
 # >> The lab machines blink at each other. None of them shares any code.
+# >> The Robot Foundry cannot start until they do.
 import math  # a module: a file of code you can use
 
 
@@ -138,8 +139,12 @@ args = [[["a", "6", "5"], ["b", "x", "5"], ["c", "5", "5"]]]
 expected = ["WARN a 6.0", "EXCESS 1.0", "SKIPPED 1"]
 
 [[wave.test]]
-require = ["FunctionDef", "Try"]
+require = ["FunctionDef", "Try", "ImportFrom"]
 file = "lab/report.py"
+
+[[wave.test]]
+require = ["ImportFrom"]
+file = "main.py"
 
 [[wave]]
 kind = "debug"

@@ -23,18 +23,20 @@ print(f"PARTS FITTED: {len(Frame())}")
 [[wave]]
 kind = "boss"
 goal = "Build the robot package and its main program."
-project = ["main.py", "robot/__init__.py", "robot/parts.py", "robot/core.py"]
+project = ["main.py", "robot/__init__.py", "robot/parts.py", "robot/core.py", "test_robot.py"]
+readonly = ["test_robot.py"]
 brief = """
 robot/parts.py:
-Vector(x, y): v + w is a new Vector; == compares x and y; repr is Vector(1, 2).
+Vector2D(x, y): v + w is new; == and hash use (x, y); str is (1, 2),
+repr is Vector2D(1, 2). distinct_positions(pairs): count different [x, y].
 Battery(charge=100): property charge; its setter raises ValueError outside 0-100.
-CommandQueue(): add(command); next_command() removes and returns the oldest,
+CommandQueue(): add(command); take() removes and returns the oldest (use a deque),
 or None if empty; len(queue) counts the waiting commands.
 accepts_charge(value): True if a Battery's charge can be set to value, else False.
-vector_sum(pairs): add [x, y] pairs as Vectors, from Vector(0, 0); return its repr.
+vector_sum(pairs): add [x, y] pairs as Vector2Ds, from Vector2D(0, 0); return its repr.
 serve(commands): queue them all, return them as a list in the order served.
 robot/core.py:
-Robot(name, charge=100) has position (a Vector at 0, 0), battery, queue, skipped.
+Robot(name, charge=100) has position (a Vector2D at 0, 0), battery, queue, skipped.
 run() empties the queue. N, E, S, W move 1 (N is y+1, E is x+1) and cost 10;
 with under 10 charge the move is skipped. CHARGE sets 100. Others are skipped.
 str(robot) is: Bolt at (1, 2), charge 70%
@@ -43,11 +45,12 @@ main.py:
 Under a main guard, read a name, a charge (int) and a line of space-separated
 commands with input() (no prompt text). Run the robot, print it, then SKIPPED n.
 Start main.py with at least 3 comment lines of plan.
+test_robot.py is read-only: it shows part of what is checked.
 """
 hints = [
-  "Build from the bottom: the three classes in parts.py first, then Robot, then main.py. Which end of a list is the oldest?",
+  "Build from the bottom: the three classes in parts.py first, then Robot, then main.py. Which container serves the oldest in one step?",
   "The setter checks the range and raises; accepts_charge catches it with try. Robot.run loops while len(self.queue) > 0.",
-  "In core.py: from robot.parts import Battery, CommandQueue, Vector. A move is self.position = self.position + step.",
+  "In core.py: from robot.parts import Battery, CommandQueue, Vector2D. A move is self.position = self.position + step.",
 ]
 
 [[wave.test]]
@@ -78,7 +81,20 @@ expected = false
 call = "vector_sum"
 module = "robot.parts"
 args = [[[1, 2], [3, -5], [0, 4]]]
-expected = "Vector(4, 1)"
+expected = "Vector2D(4, 1)"
+
+[[wave.test]]
+call = "distinct_positions"
+module = "robot.parts"
+args = [[[1, 2], [3, 4], [1, 2]]]
+expected = 2
+
+[[wave.test]]
+unittest = "test_robot.py"
+
+[[wave.test]]
+require_call = ["deque"]
+file = "robot/parts.py"
 
 [[wave.test]]
 call = "serve"

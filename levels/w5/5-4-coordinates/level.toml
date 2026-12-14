@@ -7,11 +7,11 @@ power_up = "plot"
 
 cutscene = '''
 # >> Two robots report the same spot. The foundry counts them twice.
-class Point:
+class Vector2D:
     def __init__(self, x):
         self.x = x
     def __repr__(self):
-        return f"Point({self.x})"       # for programmers
+        return f"Vector2D({self.x})"       # for programmers
     def __str__(self):
         return f"at {self.x}"           # for print()
     def __eq__(self, other):
@@ -21,13 +21,13 @@ class Point:
     def __lt__(self, other):
         return self.x < other.x         # used by sorted()
     def __add__(self, other):
-        return Point(self.x + other.x)
+        return Vector2D(self.x + other.x)
     def __radd__(self, other):
-        return Point(other + self.x)    # sum() starts with 0 + point
+        return Vector2D(other + self.x)    # sum() starts with 0 + point
     def is_close(self, other):
         return abs(self.x - other.x) < 0.001
-a, b = Point(3), Point(1)
-print(a, repr(a), len({a, Point(3)}))
+a, b = Vector2D(3), Vector2D(1)
+print(a, repr(a), len({a, Vector2D(3)}))
 print(sorted([a, b]), sum([a, b]))
 # >> Snek: "ONE SPOT. ONE ROBOT. CORRECT."
 '''
