@@ -95,9 +95,9 @@ class TestSaveVersionThree(unittest.TestCase):
         """Return a fresh game with the same level."""
         return GameState([make_full_level()])
 
-    def test_version_is_three(self):
-        """Saves are written as version 3."""
-        self.assertEqual(SAVE_VERSION, 3)
+    def test_version_is_four(self):
+        """Saves are written as version 4."""
+        self.assertEqual(SAVE_VERSION, 4)
 
     def test_wave_mode_and_buffers_round_trip(self):
         """Level, wave, code mode and the typed lines come back exactly."""

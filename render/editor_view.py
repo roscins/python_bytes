@@ -30,6 +30,8 @@ class Mark:
         """Remember the place."""
         self.row = row
         self.column = column
+        # The file of a project the error is in, or None.
+        self.path = None
 
 
 class View:

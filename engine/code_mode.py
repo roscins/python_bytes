@@ -72,6 +72,8 @@ def add_code_line(state, line):
     level, number = current_context(state)
     if level is None:
         return NOT_PLAYING
+    if state.is_readonly(level, number):
+        return read_only_message(state)
     wave = level.waves[number - 1]
     text = state.wave_text(level, number)
     if is_filling(wave, text):
@@ -101,7 +103,43 @@ def show_wave(state):
     level, number = current_context(state)
     if level is None:
         return NOT_PLAYING
-    return wave_screen_text(level, number, state.wave_text(level, number), state.plain, state.color)
+    screen = wave_screen_text(level, number, state.wave_text(level, number), state.plain, state.color)
+    if level.waves[number - 1].is_project():
+        screen = screen + "\n" + tab_line(state, level, number) + "   (:file <name>)"
+    return screen
+
+
+def tab_line(state, level, number):
+    """Return the files of a project wave: [open one], and * on the read-only ones."""
+    wave = level.waves[number - 1]
+    names = []
+    for path in wave.project:
+        name = path + ("*" if path in wave.readonly else "")
+        if path == state.open_file(level, number):
+            name = f"[{name}]"
+        names.append(name)
+    return "Files: " + "  ".join(names)
+
+
+def read_only_message(state):
+    """Return why the shown file cannot be changed."""
+    level, number = current_context(state)
+    return f"{state.open_file(level, number)} is read-only."
+
+
+def do_file(state, text):
+    """:file <name> - show another file of a project wave."""
+    level, number = current_context(state)
+    if level is None:
+        return NOT_PLAYING
+    wave = level.waves[number - 1]
+    if not wave.is_project():
+        return "This wave has only one file."
+    name = text.strip()
+    if name not in wave.project:
+        return tab_line(state, level, number)
+    state.select_file(level, number, name)
+    return show_wave(state)
 
 
 def split_number(text):
@@ -152,6 +190,8 @@ def do_clear(state, text):
     level, number = current_context(state)
     if level is None:
         return NOT_PLAYING
+    if state.is_readonly(level, number):
+        return read_only_message(state)
     state.set_wave_text(level, number, "")
     return "Cleared. Type :undo to bring your code back.\n" + show_wave(state)
 
@@ -161,6 +201,8 @@ def apply_edit(state, line_number, new_text):
     level, number = current_context(state)
     if level is None:
         return NOT_PLAYING
+    if state.is_readonly(level, number):
+        return read_only_message(state)
     lines = buffer_lines(state.wave_text(level, number))
     problem = check_line_number(lines, line_number)
     if problem:
@@ -175,6 +217,8 @@ def apply_insert(state, line_number, new_text):
     level, number = current_context(state)
     if level is None:
         return NOT_PLAYING
+    if state.is_readonly(level, number):
+        return read_only_message(state)
     lines = buffer_lines(state.wave_text(level, number))
     problem = check_line_number(lines, line_number, allow_end=True)
     if problem:
@@ -226,6 +270,8 @@ def do_del(state, text):
     level, number = current_context(state)
     if level is None:
         return NOT_PLAYING
+    if state.is_readonly(level, number):
+        return read_only_message(state)
     line_number, _ = split_number(text)
     if line_number is None:
         return "Usage: :del <line>, for example: :del 2"
@@ -263,6 +309,7 @@ CODE_COMMANDS = {
     "edit": (do_edit, "replace a line, for example: :edit 2     print(x)"),
     "ins": (do_ins, "add a line before line n, for example: :ins 1 import math"),
     "del": (do_del, "remove a line, for example: :del 2"),
+    "file": (do_file, "show another file of this wave, for example: :file lab/robot.py"),
     "wave": (do_wave, "go to another wave, for example: :wave 2"),
 }
 

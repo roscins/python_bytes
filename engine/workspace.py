@@ -39,14 +39,25 @@ def starting_text(wave):
     others start empty. A build wave does not start with the brief as a
     comment, because then "add a comment" would pass for free.
     """
+    if wave.is_project():
+        return {path: wave.starter[path] for path in wave.editable()}
     if wave.starter is not None:
         return wave.starter.strip() + "\n"
     return ""
 
 
 def export_wave(level, number, text, root):
-    """Write `text` as the file of wave `number` of `level` in `root`; return the file's path."""
+    """Write `text` as the file of wave `number` of `level` in `root`; return the file's path.
+
+    A project's `text` is {path: text}; its files go in a folder wave<number>.
+    """
     folder = level_folder(level, root)
+    if isinstance(text, dict):
+        folder = folder / f"wave{number}"
+        for name, source in text.items():
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_text(source, encoding="utf-8")
+        return folder
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / wave_file_name(level.waves[number - 1], number)
     path.write_text(text, encoding="utf-8")

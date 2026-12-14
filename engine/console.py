@@ -24,7 +24,8 @@ from engine.code_mode import (
 from engine.friendly import format_friendly, friendly_for_source, friendly_timeout
 from engine.predict_lock import locked_message
 from engine.suggest import MAP_WORDS, did_you_mean
-from runner.process import DEFAULT_TIME_LIMIT, run_code
+from engine.wave_report import explain_project_error
+from runner.process import DEFAULT_TIME_LIMIT, Project, run_code
 from runner.repl import ReplSession, classify
 
 BLANK = "___"
@@ -162,7 +163,11 @@ def continue_run_input(state, line):
     if level is None:
         return NOT_PLAYING
     stdin_text = "\n".join(pending["lines"]) + "\n"
-    return run_wave_code(state, state.wave_text(level, number), stdin_text)
+    wave = level.waves[number - 1]
+    code = state.wave_code(level, number)
+    if wave.is_project():
+        code = wave.as_project(code)
+    return run_wave_code(state, code, stdin_text)
 
 
 def continue_pending(state, line):
@@ -190,7 +195,11 @@ def run_wave_code(state, code, stdin_text):
     if result.timed_out:
         lines.append(friendly_timeout(DEFAULT_TIME_LIMIT).headline)
     elif result.exit_code != 0:
-        lines.append(show_error(state, code, result.stderr))
+        if isinstance(code, Project):
+            explained, _ = explain_project_error(result.stderr, code.all_files())
+            lines.extend(explained)
+        else:
+            lines.append(show_error(state, code, result.stderr))
     return "\n".join(lines)
 
 
@@ -207,12 +216,16 @@ def do_run(state, text):
     locked = locked_message(state)
     if locked:
         return locked
-    code = state.wave_text(level, number)
-    if code.strip() == "":
+    code = state.wave_code(level, number)
+    source = code
+    if wave.is_project():
+        source = "\n".join(code.values())
+        code = wave.as_project(code)
+    if source.strip() == "":
         return "Your code is empty. Type your first line, then :run."
-    if BLANK in code:
+    if BLANK in source and not wave.is_project():
         return f"There is still a {BLANK} blank in your code. Replace it first, for example with :edit."
-    if "input(" in code:
+    if "input(" in source:
         state.pending = {"kind": "run_input", "lines": []}
         return ("This program asks for input. Type the lines it will read, one at a time. "
                 "Press Enter on an empty line to run it.")

@@ -275,7 +275,7 @@ def do_submit(state, arguments):
     progress = state.progress_for(level)
     if progress.wave_is_perfect(number, wave):
         return f"Wave {number} already passed \u2713. Type :wave <n> to go to another wave."
-    submission = grade_text(wave, number, state.wave_text(level, number))
+    submission = grade_text(wave, number, state.wave_code(level, number))
     if submission.result is None:
         return submission.problem or "Your code is empty. Type your first line, then :submit."
     reward = apply_submission(state, level, [submission])
@@ -330,6 +330,15 @@ def do_hint(state, arguments):
     return ask_for_hint(state, level, number)
 
 
+def export_code(state, level, number):
+    """Return what :where writes: the wave's text, or every file of a project."""
+    wave = level.waves[number - 1]
+    code = state.wave_code(level, number)
+    if wave.is_project():
+        return wave.as_project(code).all_files()
+    return code
+
+
 def do_where(state, arguments):
     """Save the code of the current wave to a file you can open in an editor; return its path."""
     if arguments:
@@ -339,9 +348,9 @@ def do_where(state, arguments):
         return NOT_PLAYING
     if state.workspace_root is None:
         return "There is no workspace folder."
-    path = export_wave(level, number, state.wave_text(level, number), state.workspace_root)
+    path = export_wave(level, number, export_code(state, level, number), state.workspace_root)
     for name, text in level.waves[number - 1].files.items():
-        (path.parent / name).write_text(text, encoding="utf-8")
+        ((path if path.is_dir() else path.parent) / name).write_text(text, encoding="utf-8")
     return f"Saved the code of wave {number} to {path.resolve()}"
 
 

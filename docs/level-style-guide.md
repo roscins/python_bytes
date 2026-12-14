@@ -243,3 +243,21 @@ A level may have extra review waves after its three waves (3-4 does). A fault ma
 ## Code quality and clearing
 
 From World 3, a level with a build wave is cleared only when build code that passes every test also meets at least 50 % of the code-quality rules. Three stars always need full quality.
+
+## Project waves (several files)
+
+A build, debug or boss wave may be a program of several files:
+
+```toml
+[[wave]]
+kind = "build"
+project = ["main.py", "lab/__init__.py", "lab/robot.py", "test_robot.py"]
+readonly = ["test_robot.py"]
+
+[[wave.test]]
+unittest = "test_robot.py"
+```
+
+The files live next to `level.toml`: `starter/` holds every listed file, `reference/` and `wrong/` only the editable files that differ. These folders replace the `starter`, `reference` and `wrong` keys. Paths are `.py`, at most one folder deep, and `main.py` is required. In a build wave, every editable starter file holds only a docstring. Read-only files are shown to the player, cannot be changed and are not held to the construct rule. The player cannot create files (not in D1; revisit before World 9).
+
+The tests of a project wave: `unittest` runs a read-only `test_*.py` file in the top folder, and `main.py` never runs it. A module without a main guard only fails if the test notices: importing it must crash, hang, or print something the test captures and asserts on. `call` needs `module = "lab.robot"`. `require`, `forbid`, `require_comment` and `require_call` read all editable files, or the one named by `file`; `require_plan` reads `main.py`. `values` and `catches` cannot be used.

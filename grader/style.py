@@ -141,3 +141,30 @@ def style_checks(code):
         return failed_rules("Python cannot read your code, so its quality cannot be checked.")
     return [check_naming(code), check_indentation(code), check_comment(code),
             check_docstrings(code)]
+
+
+def project_style_checks(files):
+    """Check every file of a project; return one CheckResult per code-quality rule.
+
+    Names, indentation and docstrings must be right in every file. One
+    comment anywhere in the project is enough.
+    """
+    checked = {}
+    for path, code in files.items():
+        if code.strip() != "":
+            checked[path] = style_checks(code)
+    if not checked:
+        return failed_rules("Write some code first.")
+    results = []
+    for index, rule in enumerate(ALL_RULES):
+        failures = []
+        passes = 0
+        for path, checks in checked.items():
+            if checks[index].passed:
+                passes = passes + 1
+            else:
+                failures.append(f"{path}: {checks[index].message}")
+        passed = not failures or (rule == COMMENT_RULE and passes > 0)
+        message = "" if passed else failures[0]
+        results.append(CheckResult(passed, rule, message))
+    return results

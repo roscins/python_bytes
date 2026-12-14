@@ -12,6 +12,7 @@ the same functions as the typed commands of line mode.
 
 from engine.boss import BossFight
 from engine.boss_turns import submit_to_boss
+from engine.code_mode import tab_line
 from engine.choice_picker import ChoicePicker
 from engine.commands import clear_frames, reveal_text, run_command
 from engine.console import continue_pending
@@ -154,9 +155,7 @@ class WaveScreen:
         self.number = self.state.current_wave
         wave = self.wave()
         text = self.state.wave_text(self.level, self.number)
-        self.editor = Editor(text, blanks=wave.kind == "fill-in")
-        self.synced = list(self.editor.lines)
-        self.place_cursor()
+        self.load_editor()
         self.picker = None
         if wave.mode == "choice":
             self.picker = ChoicePicker(wave, text)
@@ -179,6 +178,34 @@ class WaveScreen:
         elif self.state.boss_fight is None and not self.passed():
             self.state.boss_fight = BossFight(self.level)
         self.buttons = Choice(self.labels())
+
+    def load_editor(self):
+        """Put the wave's text, or the open file of its project, in the editor."""
+        text = self.state.wave_text(self.level, self.number)
+        self.editor = Editor(text, blanks=self.wave().kind == "fill-in")
+        self.synced = list(self.editor.lines)
+        self.place_cursor()
+        self.view = View()
+
+    def switch_file(self, path=None):
+        """Show the file `path` of a project, or the one after the open file."""
+        self.sync()
+        paths = self.wave().project
+        if path is None:
+            path = paths[(paths.index(self.open_path()) + 1) % len(paths)]
+        self.state.select_file(self.level, self.number, path)
+        self.load_editor()
+
+    def open_path(self):
+        """Return the path of the file shown, or None if the wave has one text."""
+        return self.state.open_file(self.level, self.number)
+
+    def checked_code(self):
+        """Return a copy of all the code that Submit and Run use."""
+        if not self.wave().is_project():
+            return list(self.editor.lines)
+        self.sync()
+        return self.state.wave_code(self.level, self.number)
 
     def task_lines(self):
         """Return the task as lines, with the data files named first."""
@@ -234,6 +261,8 @@ class WaveScreen:
     def labels(self):
         """Return the buttons, with the way onward first once the wave is passed."""
         labels = list(BUTTONS)
+        if self.wave().is_project():
+            labels.insert(2, "File")
         onward = self.next_label()
         if onward is not None:
             labels.insert(0, onward)
@@ -257,6 +286,8 @@ class WaveScreen:
         """Return how many rows of text the editor frame gets out of `total` screen rows."""
         # The GOAL line and the two borders of the frame.
         room = total - 3
+        if self.wave().is_project():
+            room = room - 1
         if not self.panel_open():
             return room
         if self.picker is not None:
@@ -283,6 +314,8 @@ class WaveScreen:
         mark = self.mark
         # Just after Submit or Run, scroll so that the failing line is seen.
         follow = None
+        if mark is not None and mark.path not in (None, self.open_path()):
+            mark = None
         if self.show_mark and mark is not None:
             follow = (mark.row, mark.column or 0)
         rows = []
@@ -316,7 +349,10 @@ class WaveScreen:
         """Return the `total` rows above the buttons."""
         goal = self.wave().goal or self.wave().brief.strip().splitlines()[0]
         height = self.editor_rows(total)
-        lines = [f" GOAL: {goal}"] + self.editor_frame(height)
+        lines = [f" GOAL: {goal}"]
+        if self.wave().is_project():
+            lines.append(" " + tab_line(self.state, self.level, self.number))
+        lines = lines + self.editor_frame(height)
         room = total - len(lines) - 2
         if not self.panel_open():
             return lines + [""] * (total - len(lines))
@@ -330,7 +366,7 @@ class WaveScreen:
             room = min(room, self.panel_rows())
         rows = self.panel.shown(room)
         heading = self.panel.heading(room)
-        if self.panel.is_outdated(self.editor.lines):
+        if self.panel.is_outdated(self.checked_code()):
             heading = f"{self.panel.title} · edited since last check"
             rows = [dimmed(row) for row in rows]
         lines = lines + frame(heading, rows, WIDTH)
@@ -393,8 +429,10 @@ class WaveScreen:
         if self.editor.lines == self.synced:
             return
         self.synced = list(self.editor.lines)
-        self.state.wave_text(self.level, self.number)
-        self.state.buffers[self.level.id][self.number] = self.editor.text()
+        if self.state.is_readonly(self.level, self.number):
+            return
+        self.state.buffer_for(self.level, self.number)
+        self.state.store_text(self.level, self.number, self.open_path(), self.editor.text())
 
     def press(self, key):
         """Handle one key."""
@@ -433,6 +471,11 @@ class WaveScreen:
             editor.undo()
         else:
             editor.press(key)
+        if editor is self.editor and self.state.is_readonly(self.level, self.number):
+            if before != editor.lines:
+                self.load_editor()
+                self.say("SNEK", f"{self.open_path()} is read-only.")
+                return
         if editor is self.editor:
             self.forget_mark(before, min(row, editor.row))
             if before != editor.lines:
@@ -532,6 +575,8 @@ class WaveScreen:
             self.submit()
         elif label == "Run":
             self.run_code()
+        elif label == "File":
+            self.switch_file()
         elif label == "Hint":
             self.hint()
         elif label == "Restart wave":
@@ -558,7 +603,7 @@ class WaveScreen:
         """Put a result in the panel and mark the failing line, if there is one."""
         self.input_editor = None
         self.new_panel(title, lines)
-        self.panel.checked = list(self.editor.lines)
+        self.panel.checked = self.checked_code()
         self.mark = mark
         self.show_mark = True
         self.on_buttons = False
@@ -572,7 +617,10 @@ class WaveScreen:
         if progress.wave_is_perfect(self.number, self.wave()):
             self.say("RESULTS", f"Wave {self.number} already passed ✓.")
             return
-        submission = grade_text(self.wave(), self.number, self.editor.text())
+        text = self.editor.text()
+        if self.wave().is_project():
+            text = self.state.wave_code(self.level, self.number)
+        submission = grade_text(self.wave(), self.number, text)
         if submission.result is None:
             self.say("RESULTS", submission.problem
                      or "Your code is empty. Type your first line, then press Ctrl-S.")
@@ -584,6 +632,7 @@ class WaveScreen:
             lines = lines[:1] + reveal_text(self.wave()).split("\n") + lines[1:]
         if self.passed():
             lines = lines + comparison_lines(self.wave(), self.editor.text())
+        self.show_error_file(mark)
         self.show_result("RESULTS", lines, mark)
         if self.passed():
             if self.number == len(self.level.waves):
@@ -594,6 +643,11 @@ class WaveScreen:
         self.draw()
         self.display.after_command(combo)
 
+    def show_error_file(self, mark):
+        """Open the file an error is in."""
+        if mark is not None and mark.path is not None:
+            self.switch_file(mark.path)
+
     def celebrate(self, reward):
         """Play the level-clear animation if this submit earned it."""
         frames = clear_frames(self.state, self.level, reward)
@@ -603,6 +657,8 @@ class WaveScreen:
     def submit_boss(self):
         """A hit on the boss. Only a crash or a syntax error is marked, so its tests stay hidden."""
         code = self.editor.text()
+        if self.wave().is_project():
+            code = "\n".join(self.state.wave_code(self.level, 1).values())
         if code.strip() == "":
             self.say("RESULTS", "Type your code first, then press Ctrl-S.")
             return
@@ -615,7 +671,14 @@ class WaveScreen:
         lines = message.split("\n")
         mark = None
         crashed = "stopped with an error" in message or "Snek tripped" in message
-        if syntax_error_of(code):
+        if self.wave().is_project():
+            if crashed:
+                project = self.wave().as_project(self.state.wave_code(self.level, 1))
+                explained, mark = run_report(project, data=self.wave().files)
+                if mark is not None:
+                    lines = lines[:1] + explained
+                    self.show_error_file(mark)
+        elif syntax_error_of(code):
             explained, mark = explain_error(syntax_error_of(code), code)
             lines = lines[:1] + explained
         elif crashed:
@@ -630,6 +693,11 @@ class WaveScreen:
     def run_code(self):
         """Try the code without grading it; ask for its input first if it reads any."""
         code = self.editor.text()
+        project = None
+        if self.wave().is_project():
+            files = self.state.wave_code(self.level, self.number)
+            project = self.wave().as_project(files)
+            code = "\n".join(files.values())
         problem = ""
         if self.wave().mode == "predict":
             problem = "Snek will not tell you what that code prints. Type your answer and press Ctrl-S."
@@ -652,7 +720,8 @@ class WaveScreen:
                 self.on_buttons = False
                 return
             stdin_text = self.input_editor.text()
-        lines, mark = run_report(code, stdin_text, self.wave().files)
+        lines, mark = run_report(project or code, stdin_text, self.wave().files)
+        self.show_error_file(mark)
         self.show_result("RUN (not graded)", lines, mark)
 
     def hint(self):
@@ -721,6 +790,11 @@ class WaveScreen:
                      self.restart_level)
         elif name == "play" and len(words) == 2 and self.can_play(words[1]):
             self.leave = f":{line}"
+        elif name == "file" and self.wave().is_project():
+            if len(words) == 2 and words[1] in self.wave().project:
+                self.switch_file(words[1])
+            else:
+                self.switch_file()
         elif name == "wave":
             answer = run_command(self.state, line, colon=True)
             if self.state.current_wave != self.number:

@@ -5,6 +5,7 @@ list means the level keeps every limit. The limits that a machine cannot
 count, such as the number of bugs in a debug wave, are not checked.
 """
 
+import ast
 import re
 
 from grader.answer_sheet import sheet_problem
@@ -129,9 +130,12 @@ def check_wave(world, number, wave):
         if not is_valid_python(wave.code):
             problems.append(f"{place} code is not valid Python")
     else:
-        if wave.reference.strip() == wave.wrong.strip():
+        references = [wave.reference]
+        if wave.is_project():
+            references = list(wave.reference.values())
+        if wave.reference == wave.wrong:
             problems.append(f"{place} wrong solution is the same as the reference")
-        if not is_valid_python(wave.reference):
+        if not all(is_valid_python(code) for code in references):
             problems.append(f"{place} reference is not valid Python")
         test_count = len(wave.tests)
         if test_count < MIN_TESTS_PER_WAVE:
@@ -150,6 +154,8 @@ def check_wave(world, number, wave):
         sentences = count_sentences(wave.brief)
         if sentences > MAX_BRIEF_SENTENCES:
             problems.append(f"{place} brief has {sentences} sentences (at most {MAX_BRIEF_SENTENCES})")
+    if wave.kind == "build" and wave.is_project():
+        problems.extend(check_skeletons(place, wave))
     if wave.kind == "debug":
         problems.extend(check_debug_size(world, place, wave))
     return problems
@@ -199,12 +205,27 @@ def check_fill_in(place, wave):
     return problems
 
 
+def check_skeletons(place, wave):
+    """Return a problem for each file of a build project that starts with code in it."""
+    problems = []
+    for path in wave.editable():
+        code = wave.starter[path]
+        if is_valid_python(code):
+            tree = ast.parse(code)
+            if len(tree.body) == 1 and ast.get_docstring(tree) is not None:
+                continue
+        problems.append(f"{place} starter/{path} must hold only a docstring")
+    return problems
+
+
 def check_debug_size(world, place, wave):
     """Return a problem if a debug wave's code is longer than the world allows."""
     if wave.mode == "predict":
         code = wave.code
     else:
         code = wave.starter
+    if wave.is_project():
+        code = "\n".join(wave.starter[path].strip() for path in wave.editable())
     if code is None:
         return [f"{place} has no code"]
     lines = count_lines(code)

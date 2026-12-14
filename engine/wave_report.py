@@ -8,7 +8,7 @@ from engine.results_screen import CROSS, TICK, results_text
 from engine.scoring import GUESSES_BEFORE_REVEAL
 from render.compare_view import first_difference
 from render.editor_view import Mark
-from runner.process import DEFAULT_TIME_LIMIT, run_code
+from runner.process import DEFAULT_TIME_LIMIT, PROJECT_PLACE, Project, run_code
 
 GREY = "\x1b[90m"
 RESET = "\x1b[0m"
@@ -81,6 +81,36 @@ def explain_error(error_text, code):
     return lines, Mark(error.line - 1, column)
 
 
+def explain_project_error(error_text, files):
+    """Return (panel lines, Mark or None) for an error in a project.
+
+    The Mark's `path` says which file it is in. A file Python cannot read is
+    reported first; otherwise the last project file of the traceback is.
+    """
+    for path, source in files.items():
+        broken = syntax_error_of(source)
+        if broken:
+            lines, mark = explain_error(broken, source)
+            return name_file(lines, mark, path)
+    found = None
+    for match in PROJECT_PLACE.finditer(error_text):
+        if match.group(1).replace("\\", "/") in files:
+            found = match
+    last = (error_text.strip().splitlines() or [""])[-1]
+    if found is None:
+        return [last], None
+    path = found.group(1).replace("\\", "/")
+    lines, mark = explain_error(f'File "main.py", line {found.group(2)}\n{last}', files[path])
+    return name_file(lines, mark, path)
+
+
+def name_file(lines, mark, path):
+    """Return the explanation with the file's name in front, and the mark in that file."""
+    if mark is not None:
+        mark.path = path
+    return [f"In {path}:"] + lines, mark
+
+
 def error_text_of(result, code):
     """Return the error to explain for a graded wave: a syntax error, or a crash, or ""."""
     broken = syntax_error_of(code)
@@ -111,10 +141,23 @@ def submit_report(level, submission, reward, progress):
     # The first two lines are the heading, which the panel's title replaces.
     full = results_text(level, [submission], [], reward)[len(f"LEVEL {level.id} · RESULTS\n\n"):]
     error_text = ""
-    if wave.mode is None and "___" not in submission.code:
+    if wave.is_project():
+        files = wave.as_project(submission.code).all_files()
+        broken = any(syntax_error_of(source) for source in files.values())
+        for check in result.checks:
+            error_text = error_text or check.error_text
+        # A failed assert in the tests is not a place in the player's code.
+        if "AssertionError" in error_text and not broken:
+            error_text = ""
+        if broken:
+            error_text = error_text or "SyntaxError"
+    elif wave.mode is None and "___" not in submission.code:
         error_text = error_text_of(result, submission.code)
     if error_text:
-        lines, mark = explain_error(error_text, submission.code)
+        if wave.is_project():
+            lines, mark = explain_project_error(error_text, files)
+        else:
+            lines, mark = explain_error(error_text, submission.code)
         lines.append(f"{result.passed_count()}/{result.test_count()} tests passed {CROSS}")
         for check in result.checks:
             if not check.passed:
@@ -149,6 +192,9 @@ def run_report(code, stdin_text="", data=None):
     if result.timed_out:
         lines.append(friendly_timeout(DEFAULT_TIME_LIMIT).headline)
     elif result.exit_code != 0:
-        explained, mark = explain_error(syntax_error_of(code) or result.stderr, code)
+        if isinstance(code, Project):
+            explained, mark = explain_project_error(result.stderr, code.all_files())
+        else:
+            explained, mark = explain_error(syntax_error_of(code) or result.stderr, code)
         lines = lines + explained
     return lines, mark

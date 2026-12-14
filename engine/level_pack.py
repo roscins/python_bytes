@@ -16,6 +16,7 @@ from pathlib import Path
 
 from grader.answer_sheet import LETTERS, fault_sheet, key_sheet
 from grader.checks import TEST_KINDS
+from runner.process import Project
 
 # The three kinds of wave a level can have, in the order the guide lists them.
 WAVE_KINDS = ["fill-in", "build", "debug"]
@@ -34,6 +35,16 @@ MIN_OPTIONS, MAX_OPTIONS = 2, len(LETTERS)
 MIN_FAULTS, MAX_FAULTS = 1, 4
 
 # A data file has a plain name: no folders, and not a name the runner uses.
+# A file of a project: a Python file, at most one folder deep.
+PROJECT_PATH = re.compile(r"(?:[A-Za-z_]\w*/)?[A-Za-z_]\w*\.py")
+# The folders of a level that hold a project wave's files.
+STARTER_FOLDER = "starter"
+REFERENCE_FOLDER = "reference"
+WRONG_FOLDER = "wrong"
+# The tests that can grade a project wave.
+PROJECT_TEST_KINDS = ["expected_stdout", "expected_stdout_contains", "expected_file", "unittest",
+                      "call", "require", "forbid", "require_comment", "require_call",
+                      "require_plan"]
 DATA_FILE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 RESERVED_FILE_NAMES = ["call.json", "catch.json"]
 MAX_DATA_FILE_BYTES = 100_000
@@ -91,7 +102,8 @@ class Wave:
     def __init__(self, kind, brief, mode=None, starter=None, code=None,
                  reference=None, wrong=None, answer=None, tests=None, hints=None,
                  time_limit=None, explanation=None, goal=None, questions=None,
-                 lock=False, faults=None, categories=None, files=None):
+                 lock=False, faults=None, categories=None, files=None, project=None,
+                 readonly=None):
         """Remember every part of the wave. Parts a wave does not have are None."""
         self.kind = kind
         self.brief = brief
@@ -115,6 +127,23 @@ class Wave:
         self.faults = list(faults or [])
         self.categories = list(categories or [])
         self.files = dict(files or {})
+        # The paths of a project wave, and the ones the player cannot change.
+        # starter, reference and wrong are then {path: text}.
+        self.project = list(project or [])
+        self.readonly = list(readonly or [])
+
+    def is_project(self):
+        """Return True if the wave is a program of several files."""
+        return bool(self.project)
+
+    def editable(self):
+        """Return the paths of a project wave that the player can change."""
+        return [path for path in self.project if path not in self.readonly]
+
+    def as_project(self, files):
+        """Return the runnable Project of `files`; read-only files come from the level."""
+        own = {path: files.get(path, self.starter[path]) for path in self.editable()}
+        return Project(own, {path: self.starter[path] for path in self.readonly})
 
     def code_lines(self):
         """Return the lines of the code the player reads, numbered from 1 in a review."""
@@ -264,8 +293,15 @@ def make_wave(table, place, allowed_kinds=WAVE_KINDS, folder=None):
         raise LevelError(f"{place}: kind must be one of {allowed_kinds}, got {kind!r}")
     brief = get_text(table, "brief", place)
     mode = get_mode(table, kind, place)
-    check_needed_parts(table, mode, place)
+    project, readonly, sources = [], [], {}
+    if "project" in table:
+        if mode is not None or kind == "fill-in":
+            raise LevelError(f"{place}: a project wave is a build, debug or boss code wave")
+        project, readonly, sources = get_project(table, place, folder)
+    else:
+        check_needed_parts(table, mode, place)
     tests = get_tests(table, place, folder)
+    check_project_tests(tests, project, readonly, place)
 
     answer = table.get("answer")
     questions = []
@@ -285,10 +321,10 @@ def make_wave(table, place, allowed_kinds=WAVE_KINDS, folder=None):
         kind,
         brief,
         mode=mode,
-        starter=table.get("starter"),
+        starter=sources.get(STARTER_FOLDER, table.get("starter")),
         code=table.get("code"),
-        reference=table.get("reference"),
-        wrong=table.get("wrong"),
+        reference=sources.get(REFERENCE_FOLDER, table.get("reference")),
+        wrong=sources.get(WRONG_FOLDER, table.get("wrong")),
         answer=answer,
         tests=tests,
         hints=get_hints(table, place),
@@ -300,7 +336,81 @@ def make_wave(table, place, allowed_kinds=WAVE_KINDS, folder=None):
         faults=faults,
         categories=categories,
         files=get_data_files(table, place, folder),
+        project=project,
+        readonly=readonly,
     )
+
+
+def get_project(table, place, folder):
+    """Return (paths, read-only paths, sources) of a project wave.
+
+    sources is {folder name: {path: text}} for starter, reference and wrong.
+    starter/ holds every file. reference/ and wrong/ hold only the files the
+    player can edit that differ from the starter.
+    """
+    for key in ("starter", "reference", "wrong"):
+        if key in table:
+            raise LevelError(f"{place}: a project wave has a {key}/ folder, not a {key} key")
+    paths = get_list_of_text(table, "project", place)
+    readonly = []
+    if "readonly" in table:
+        readonly = get_list_of_text(table, "readonly", place)
+    for path in paths:
+        if not PROJECT_PATH.fullmatch(path):
+            raise LevelError(f"{place}: {path!r} is not a project path like lab/robot.py")
+    if len(set(paths)) != len(paths) or "main.py" not in paths:
+        raise LevelError(f"{place}: project lists each file once, and main.py")
+    for path in readonly:
+        if path not in paths:
+            raise LevelError(f"{place}: readonly names {path!r}, which project does not list")
+    if folder is None:
+        raise LevelError(f"{place}: a project needs a level folder")
+    starter = {path: read_project_file(folder, STARTER_FOLDER, path, place) for path in paths}
+    sources = {STARTER_FOLDER: starter}
+    for name in (REFERENCE_FOLDER, WRONG_FOLDER):
+        files = {path: text for path, text in starter.items() if path not in readonly}
+        changed = 0
+        for path in files:
+            if (folder / name / path).is_file():
+                files[path] = read_project_file(folder, name, path, place)
+                changed = changed + 1
+        if changed == 0:
+            raise LevelError(f"{place}: {name}/ holds none of the files the player can edit")
+        sources[name] = files
+    return paths, readonly, sources
+
+
+def read_project_file(folder, name, path, place):
+    """Return the text of the file `path` in the level's `name` folder, checked."""
+    source = folder / name / path
+    if not source.is_file() or not source.resolve().is_relative_to(folder.resolve()):
+        raise LevelError(f"{place}: there is no file {name}/{path}")
+    if source.stat().st_size > MAX_DATA_FILE_BYTES:
+        raise LevelError(f"{place}: {name}/{path} is larger than {MAX_DATA_FILE_BYTES} bytes")
+    try:
+        return source.read_text(encoding="utf-8")
+    except UnicodeDecodeError as error:
+        raise LevelError(f"{place}: {name}/{path} is not UTF-8 text") from error
+
+
+def check_project_tests(tests, project, readonly, place):
+    """Raise LevelError if a test does not fit the wave being a project or not."""
+    for test in tests:
+        kind = next(kind for kind in TEST_KINDS if kind in test)
+        if not project:
+            if kind == "unittest":
+                raise LevelError(f"{place}: a unittest test needs a project wave")
+            continue
+        if kind not in PROJECT_TEST_KINDS or "values" in test:
+            raise LevelError(f"{place}: a project wave cannot use {kind} this way")
+        if "file" in test and test["file"] not in project:
+            raise LevelError(f"{place}: a test's file must be one of the project's")
+        if kind == "call" and not isinstance(test.get("module"), str):
+            raise LevelError(f"{place}: a call test of a project needs a module")
+        if kind == "unittest":
+            name = test["unittest"]
+            if name not in readonly or "/" in name or not name.startswith("test_"):
+                raise LevelError(f"{place}: unittest names a read-only test_*.py file")
 
 
 def get_mode(table, kind, place):
