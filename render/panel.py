@@ -11,7 +11,7 @@ the box characters.
 
 import textwrap
 
-from render.ansi import fit, pad, visible_length
+from render.ansi import fit, pad, split_cells, visible_length
 
 BOX = {"tl": "┌", "tr": "┐", "bl": "└", "br": "┘", "h": "─", "v": "│"}
 ASCII_BOX = {"tl": "+", "tr": "+", "bl": "+", "br": "+", "h": "-", "v": "|"}
@@ -28,12 +28,12 @@ def wrap_lines(lines, width):
     for line in lines:
         if "\x1b" in line:
             result.append(fit(line, width))
-        elif len(line) <= width:
+        elif visible_length(line) <= width:
             result.append(line)
         else:
             indent = " " * (len(line) - len(line.lstrip()))
-            wrapped = textwrap.wrap(line, width=width, subsequent_indent=indent)
-            result.extend(wrapped)
+            for wrapped in textwrap.wrap(line, width=width, subsequent_indent=indent):
+                result.extend(split_cells(wrapped, width))
     return result
 
 

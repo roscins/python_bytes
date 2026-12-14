@@ -11,7 +11,7 @@ from engine.game_state import GameState
 from engine.level_pack import LevelError, load_levels
 from engine.screens import join_screens
 from engine.tutorial import tutorial_text
-from engine.loop import run, start_text
+from engine.loop import plain_writer, run, start_text
 from engine.save_file import DEFAULT_SAVE_PATH, load_progress, set_aside_broken_save
 from engine.key_display import KeyDisplay
 from engine.key_screens import PLAIN, title_menu, wait_for_window_keys
@@ -152,6 +152,8 @@ def run_game(levels_folder=LEVELS_FOLDER, save_path=DEFAULT_SAVE_PATH,
             state.plain = False
             state.color = True
             state.keys = True
+    if state.plain:
+        write = plain_writer(write)
     guard = ShutdownGuard()
     autosaver = AutoSaver(state, save_path)
     close_handler = None

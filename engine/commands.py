@@ -35,6 +35,7 @@ from engine.submission import grade_text
 from engine.suggest import CODE_WORDS, closest, did_you_mean
 from engine.workspace import export_wave
 from grader.answer_sheet import LETTERS, comparison_lines
+from render.ansi import clean
 from render.level_clear import level_clear_frames, level_clear_text, load_clear_art
 from render.world_map import load_map_art, map_screen, slither_frames, text_map
 
@@ -461,6 +462,8 @@ def handle_line(state, line):
     - Otherwise it is a command, or Python for the quick console.
     A blank line outside code mode returns an empty string.
     """
+    # Pasted escape codes must not reach the code or the screen. Tabs stay.
+    line = "\t".join(clean(part) for part in line.split("\t"))
     if state.pending is not None:
         if not line.startswith(":"):
             return continue_pending(state, line)
