@@ -1,0 +1,254 @@
+[level]
+id = "7-3"
+title = "Functions as Data"
+world = 7
+new_concepts = ["first-class functions and lambda", "callables: callable() and __call__", "map, filter and zip as one-shot iterators", "comprehensions with functools.reduce, any and all"]
+power_up = "pipe"
+
+cutscene = '''
+# >> Ten thousand readings flood in every second. You build a pipeline.
+import functools
+
+class Scale:
+    def __init__(self, factor):
+        self.factor = factor
+
+    def __call__(self, value):
+        return value * self.factor
+
+double = Scale(2)
+halve = lambda value: value / 2     # a function with no def
+steps = [double, halve, abs]        # functions are values
+print(callable(double), double(21))
+evens = filter(lambda v: v % 2 == 0, [1, 2, 3, 4])
+print(list(evens))                  # [2, 4]
+print(list(evens))                  # [] because it is used up
+for name, step in zip(["double", "halve", "abs"], steps):
+    print(name, step(-8))
+print(functools.reduce(lambda total, v: total + v, [1, 2, 3], 0))
+print(any([v > 2 for v in [1, 2, 3]]), all([v > 2 for v in [1, 2, 3]]))
+# >> Snek: "PIPELINE FLOWING."
+'''
+
+tips = [
+  "A function is a value: store it, pass it on. lambda x: x * 2 is a small function without a name.",
+  "callable(x) is True if x can be called. A class with __call__ makes objects you call like functions.",
+  "map, filter and zip give their items once. Use list() to keep them.",
+  "functools.reduce(f, items, start) folds items into one value. any() and all() test a list of bools.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Filter out bad readings and double the rest."
+brief = '''
+Keep the readings that are 0 or more, then double each one.
+The last line must show what is left in valid after map has read it all.
+'''
+starter = '''
+readings = [12, -1, 47, 88, -1, 30]
+valid = filter(___, readings)
+doubled = list(map(___, valid))
+print(doubled)
+print(list(___))
+'''
+reference = '''
+readings = [12, -1, 47, 88, -1, 30]
+valid = filter(lambda value: value >= 0, readings)
+doubled = list(map(lambda value: value * 2, valid))
+print(doubled)
+print(list(valid))
+'''
+wrong = '''
+readings = [12, -1, 47, 88, -1, 30]
+valid = filter(lambda value: value > 0, readings)
+doubled = list(map(lambda value: value * 2, valid))
+print(doubled)
+print(list(readings))
+'''
+hints = [
+  "filter and map each want a function first. A lambda fits in the blank.",
+  "The blanks are: a lambda testing value >= 0, a lambda doubling value, and a name.",
+  "The first blank is: lambda value: value >= 0",
+]
+
+[[wave.test]]
+expected_stdout = "[24, 94, 176, 60]\n[]\n"
+
+[[wave.test]]
+expected_stdout = "[0, 10]\n[]\n"
+values = { readings = [-5, 0, 5] }
+
+[[wave.test]]
+require = ["Lambda"]
+
+[[wave.test]]
+require_call = ["filter", "map"]
+
+[[wave]]
+kind = "build"
+goal = "Build a pipeline that cleans and sums readings."
+brief = '''
+Write clean(texts), which strips each text and returns the all-digit ones as ints, using map and filter.
+Write total(readings), which adds them with functools.reduce and a lambda.
+Write a class Above(limit) whose objects, when called with a reading, return True if it is over the limit.
+Then print the five lines listed in the starter, using any and all with list comprehensions.
+'''
+starter = '''
+import functools
+
+raw = [" 40 ", "ERR", "75", "120", "", " 8"]
+limit = 50
+
+# Write clean, total and Above here.
+
+# Then set rule = Above(limit) and print:
+# 1. callable(rule)
+# 2. the list of clean readings that rule accepts
+# 3. the total of that list
+# 4. True if any clean reading is over 100
+# 5. True if all clean readings are at least 10
+'''
+reference = '''
+import functools
+
+raw = [" 40 ", "ERR", "75", "120", "", " 8"]
+limit = 50
+
+
+def clean(texts):
+    """Return the texts that are whole numbers, as ints."""
+    stripped = map(lambda text: text.strip(), texts)
+    digits = filter(lambda text: text.isdigit(), stripped)
+    return list(map(int, digits))
+
+
+def total(readings):
+    """Return the sum of the readings."""
+    return functools.reduce(lambda result, value: result + value, readings, 0)
+
+
+class Above:
+    """A rule that accepts readings over a limit."""
+
+    def __init__(self, limit):
+        """Remember the limit."""
+        self.limit = limit
+
+    def __call__(self, reading):
+        """Return True if the reading is over the limit."""
+        return reading > self.limit
+
+
+# Run the pipeline
+rule = Above(limit)
+readings = clean(raw)
+high = list(filter(rule, readings))
+print(callable(rule))
+print(high)
+print(total(high))
+print(any([value > 100 for value in readings]))
+print(all([value >= 10 for value in readings]))
+'''
+wrong = '''
+import functools
+
+raw = [" 40 ", "ERR", "75", "120", "", " 8"]
+limit = 50
+
+
+def clean(texts):
+    """Return the texts that are whole numbers, as ints."""
+    stripped = map(lambda text: text.strip(), texts)
+    digits = filter(lambda text: text.isdigit(), stripped)
+    return list(map(int, digits))
+
+
+def total(readings):
+    """Return the sum of the readings."""
+    return functools.reduce(lambda result, value: result + value, readings, 0)
+
+
+class Above:
+    """A rule that accepts readings over a limit."""
+
+    def __init__(self, limit):
+        """Remember the limit."""
+        self.limit = limit
+
+    def __call__(self, reading):
+        """Return True if the reading is over the limit."""
+        return reading > self.limit
+
+
+# Run the pipeline
+rule = Above(limit)
+readings = clean(raw)
+high = filter(rule, readings)
+print(callable(rule))
+print(list(high))
+print(total(high))
+print(any([value > 100 for value in readings]))
+print(all([value >= 10 for value in readings]))
+'''
+hints = [
+  "A filter object gives its items once. What do you need if you read them twice?",
+  "clean: map to strip, filter with isdigit, map int. total: reduce with start 0. Above: __init__ and __call__.",
+  "In total: return functools.reduce(lambda result, value: result + value, readings, 0)",
+]
+
+[[wave.test]]
+expected_stdout = "True\n[75, 120]\n195\nTrue\nFalse\n"
+
+[[wave.test]]
+expected_stdout = "True\n[90, 100]\n190\nFalse\nTrue\n"
+values = { raw = ["5x", "90", " 100 ", "60", "-3"], limit = 60 }
+
+[[wave.test]]
+call = "clean"
+args = [["  7", "7.5", "NaN", "300  ", ""]]
+expected = [7, 300]
+
+[[wave.test]]
+call = "total"
+args = [[4, 5, 6]]
+expected = 15
+
+[[wave.test]]
+call = "total"
+args = [[]]
+expected = 0
+
+[[wave.test]]
+require = ["Lambda", "ListComp", "ClassDef"]
+
+[[wave.test]]
+require_call = ["map", "filter", "functools.reduce", "any", "all", "callable"]
+
+[[wave]]
+kind = "debug"
+goal = "Type exactly what the program prints."
+mode = "predict"
+brief = "What does this program print? Type the output exactly."
+code = '''
+readings = [3, 8, 5]
+names = ["a", "b", "c"]
+doubled = map(lambda value: value * 2, readings)
+print(max(doubled))
+print(list(doubled))
+pairs = zip(names, readings)
+print(any([value > 4 for name, value in pairs]))
+print(list(pairs))
+print(callable(max), callable(readings))
+'''
+answer = "16\n[]\nTrue\n[]\nTrue False"
+wrong = "16\n[6, 16, 10]\nTrue\n[('c', 5)]\nTrue False"
+explanation = '''
+max() reads every item of the map, so list(doubled) finds nothing left.
+The list comprehension reads all of pairs before any() starts, so pairs is used up too.
+max is a function and can be called; a list cannot.
+'''
+hints = [
+  "How many times can you read through a map or a zip?",
+  "max() and the list comprehension each read every item.",
+  "The first two lines are 16 and an empty list.",
+]
