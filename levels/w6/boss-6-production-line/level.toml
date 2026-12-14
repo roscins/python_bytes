@@ -1,0 +1,144 @@
+[level]
+id = "boss-6"
+title = "The Production Line"
+world = 6
+boss = true
+time_limit = 1800
+sprite = "boss-production-line"
+
+cutscene = '''
+# >> The assembly line wakes. Welders swing, the belt lurches, alarms chirp.
+class Jam(Exception):
+    pass
+
+
+try:
+    raise Jam("part stuck on the belt")
+except Jam as fault:
+    print(f"ALARM: {fault}")
+# >> Snek: "NO BRAIN ON THIS LINE. RUN IT SAFELY, TECHNICIAN."
+'''
+
+[[wave]]
+kind = "boss"
+goal = "Build the plant package that runs the line."
+project = ["main.py", "plant/__init__.py", "plant/faults.py", "plant/robots.py", "plant/modes.py", "plant/belt.py", "plant/line.py", "test_line.py"]
+readonly = ["test_line.py"]
+brief = """
+faults.py: LineFault(Exception); JamFault and OverloadFault are LineFaults.
+SafeStop(belt, log) is a context manager that gives belt. On exit it always sets
+belt.speed to 0.0. It logs str(error) and swallows it only for a LineFault.
+robots.py: abstract Worker(name) has done = 0 and an abstract work(weight).
+Welder(name) returns "Arc welds 20"; over 50 it raises OverloadFault with
+"Arc overload at 60". Gripper(limit).holds(weight) is True up to the limit.
+Courier(name, gripper) returns "Bolt carries 20", or raises JamFault with
+"Bolt cannot hold 40". done counts finished parts.
+modes.py: an Enum Mode: IDLE, RUNNING, PAUSED, FAULT. next_mode(mode, event):
+IDLE start RUNNING; RUNNING pause PAUSED, stop IDLE; PAUSED start RUNNING,
+stop IDLE; FAULT reset IDLE; fail always FAULT; anything else: no change.
+run_events(events): start IDLE, return the mode name after each event.
+belt.py: Belt() has speed 0.0 and load 0.0. step(drive, dt) is one Euler step
+of d(speed)/dt = (drive - load - speed) / 0.5.
+PID(kp, ki, kd).control(target, measured, dt) returns kp*e + ki*sum + kd*slope,
+e = target - measured; sum adds e*dt before use; slope is the change in e
+divided by dt, and 0 on the first call.
+simulate(kp, ki, kd, target, load, steps, dt): new Belt and PID; return the
+speed after each step, rounded to 3 decimals.
+pid_outputs(kp, ki, kd, target, readings, dt): one PID, one output per reading,
+rounded to 3 decimals. TUNED = (kp, ki, kd): see the tuning test.
+line.py: default_workers(): [Welder "Arc", Courier "Bolt" with limit 30].
+Line(target, workers) has belt, mode (IDLE), log, parts (0). handle(item)
+returns a list of lines. An event (not digits) changes mode: ["MODE RUNNING"].
+A weight when not RUNNING: ["SKIP 20"]. Else, inside SafeStop: load = weight/10,
+a new TUNED PID drives the belt 200 steps of 0.05, add "BELT 50" (speed, no
+decimals), then each worker's report. On a fault the mode gets "fail" and
+"FAULT: <message>" is added; otherwise parts goes up by 1.
+try_stop(kind): belt at speed 5.0, empty log; in a SafeStop raise JamFault("jam")
+for "jam", OverloadFault("overload") for "overload", nothing otherwise.
+Return [speed, log].
+main.py: under a main guard, read the target (a float) and a line of items with
+input() (no prompt). Run a Line with default_workers(), print every report line,
+then PARTS 2 FAULTS 1 (parts, logged faults). Start with 3 comment lines of plan.
+"""
+hints = [
+  "Build from the bottom: faults, robots, modes, belt, then line and main. Test each part against the brief.",
+  "__exit__ gets the error: check it with isinstance and return True only then. Modes fit a dict keyed by (mode, event).",
+  "In line.py: note len(self.log) before the with block; if it grew afterwards, a fault happened.",
+]
+
+[[wave.test]]
+unittest = "test_line.py"
+
+[[wave.test]]
+call = "try_stop"
+module = "plant.line"
+args = ["jam"]
+expected = [0.0, ["jam"]]
+
+[[wave.test]]
+call = "try_stop"
+module = "plant.line"
+args = ["overload"]
+expected = [0.0, ["overload"]]
+
+[[wave.test]]
+call = "try_stop"
+module = "plant.line"
+args = ["none"]
+expected = [0.0, []]
+
+[[wave.test]]
+call = "run_events"
+module = "plant.modes"
+args = [["pause", "start", "pause", "start", "stop", "start", "pause", "stop"]]
+expected = ["IDLE", "RUNNING", "PAUSED", "RUNNING", "IDLE", "RUNNING", "PAUSED", "IDLE"]
+
+[[wave.test]]
+call = "run_events"
+module = "plant.modes"
+args = [["reset", "fail", "start", "pause", "stop", "reset", "start", "reset", "fail"]]
+expected = ["IDLE", "FAULT", "FAULT", "FAULT", "FAULT", "IDLE", "RUNNING", "RUNNING", "FAULT"]
+
+[[wave.test]]
+call = "simulate"
+module = "plant.belt"
+args = [2, 4, 0, 50, 5, 6, 0.05]
+expected = [10.5, 18.64, 24.965, 29.894, 33.746, 36.767]
+
+[[wave.test]]
+call = "simulate"
+module = "plant.belt"
+args = [1, 0, 0.1, 10, 0, 5, 0.1]
+expected = [2.0, 2.8, 3.52, 3.968, 4.291]
+
+[[wave.test]]
+call = "pid_outputs"
+module = "plant.belt"
+args = [2, 1, 0.5, 10, [0, 4, 9, 12], 0.5]
+expected = [25.0, 16.0, 5.5, 0.5]
+
+[[wave.test]]
+stdin = "50\n10 start 20 40 10 reset start 30 stop\n"
+expected_stdout = "SKIP 10\nMODE RUNNING\nBELT 50\nArc welds 20\nBolt carries 20\nBELT 50\nArc welds 40\nFAULT: Bolt cannot hold 40\nSKIP 10\nMODE IDLE\nMODE RUNNING\nBELT 50\nArc welds 30\nBolt carries 30\nMODE IDLE\nPARTS 2 FAULTS 1\n"
+
+[[wave.test]]
+stdin = "12\nstart 60 pause reset 5 start 5\n"
+expected_stdout = "MODE RUNNING\nBELT 12\nFAULT: Arc overload at 60\nMODE FAULT\nMODE IDLE\nSKIP 5\nMODE RUNNING\nBELT 12\nArc welds 5\nBolt carries 5\nPARTS 1 FAULTS 1\n"
+
+[[wave.test]]
+stdin = "25\nstart pause 8 start 31 fail reset start 30 50\n"
+expected_stdout = "MODE RUNNING\nMODE PAUSED\nSKIP 8\nMODE RUNNING\nBELT 25\nArc welds 31\nFAULT: Bolt cannot hold 31\nMODE FAULT\nMODE IDLE\nMODE RUNNING\nBELT 25\nArc welds 30\nBolt carries 30\nBELT 25\nArc welds 50\nFAULT: Bolt cannot hold 50\nPARTS 1 FAULTS 2\n"
+
+[[wave.test]]
+require = ["ClassDef", "With"]
+file = "plant/line.py"
+
+[[wave.test]]
+require = ["ClassDef", "Raise"]
+file = "plant/robots.py"
+
+[[wave.test]]
+require_call = ["super", "isinstance"]
+
+[[wave.test]]
+require_plan = 3
