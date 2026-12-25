@@ -1,0 +1,385 @@
+[level]
+id = "6-2"
+title = "One Interface"
+world = 6
+new_concepts = ["polymorphism and duck typing", "abstract base classes", "type hints", "typing.Protocol"]
+power_up = "sensors"
+
+cutscene = '''
+# >> Three sensors chatter at once, each in its own dialect.
+from abc import ABC, abstractmethod
+from typing import Protocol
+class Speaker(Protocol):
+    def speak(self) -> str:
+        """Say something."""
+class Probe(ABC):
+    @abstractmethod
+    def speak(self) -> str:
+        """Every probe must write its own."""
+class Thermo(Probe):
+    def speak(self) -> str:
+        return "21 degrees"
+class OldRadio:  # not a Probe, but it can speak
+    def speak(self) -> str:
+        return "bzzt 7"
+devices: list[Speaker] = [Thermo(), OldRadio()]
+for device in devices:
+    print(device.speak())
+# >> Snek: "ONE QUESTION. MANY ANSWERS. ALL UNDERSTOOD."
+'''
+
+tips = [
+  "Polymorphism: one call like device.speak() runs each object's own method. Duck typing: having the method is enough.",
+  "class Probe(ABC) with @abstractmethod cannot be built itself; subclasses must write the marked methods.",
+  "Type hints say what is expected: def f(x: int) -> str. Python does not enforce them.",
+  "class Speaker(Protocol) names the methods an object needs. It matches without inheriting.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Make Sensor abstract and report through read()."
+brief = "Fill the blanks so a bare Sensor cannot be built and report() shows each sensor's own reading."
+starter = '''
+from abc import ABC, abstractmethod
+
+raw_heat = 215
+raw_light = 80
+
+
+class Sensor(___):
+    """A sensor that can report its reading."""
+
+    @abstractmethod
+    def ___(self) -> float:
+        """Return the reading."""
+
+    def report(self) -> str:
+        """Return the reading as text."""
+        return f"value {self.___()}"
+
+
+class HeatSensor(Sensor):
+    """Counts in tenths of a degree."""
+
+    def read(self) -> float:
+        return raw_heat / 10
+
+
+class LightSensor(Sensor):
+    """Counts in raw steps of light."""
+
+    def read(self) -> float:
+        return raw_light * 2
+
+
+def can_build_bare() -> bool:
+    """Say whether a plain Sensor can be built."""
+    try:
+        Sensor()
+    except TypeError:
+        return False
+    return True
+
+
+for sensor in [HeatSensor(), LightSensor()]:
+    print(sensor.report())
+'''
+reference = '''
+from abc import ABC, abstractmethod
+
+raw_heat = 215
+raw_light = 80
+
+
+class Sensor(ABC):
+    """A sensor that can report its reading."""
+
+    @abstractmethod
+    def read(self) -> float:
+        """Return the reading."""
+
+    def report(self) -> str:
+        """Return the reading as text."""
+        return f"value {self.read()}"
+
+
+class HeatSensor(Sensor):
+    """Counts in tenths of a degree."""
+
+    def read(self) -> float:
+        return raw_heat / 10
+
+
+class LightSensor(Sensor):
+    """Counts in raw steps of light."""
+
+    def read(self) -> float:
+        return raw_light * 2
+
+
+def can_build_bare() -> bool:
+    """Say whether a plain Sensor can be built."""
+    try:
+        Sensor()
+    except TypeError:
+        return False
+    return True
+
+
+for sensor in [HeatSensor(), LightSensor()]:
+    print(sensor.report())
+'''
+wrong = '''
+from abc import ABC, abstractmethod
+
+raw_heat = 215
+raw_light = 80
+
+
+class Sensor:
+    """A sensor that can report its reading."""
+
+    def read(self) -> float:
+        """Return the reading."""
+
+    def report(self) -> str:
+        """Return the reading as text."""
+        return f"value {self.read()}"
+
+
+class HeatSensor(Sensor):
+    """Counts in tenths of a degree."""
+
+    def read(self) -> float:
+        return raw_heat / 10
+
+
+class LightSensor(Sensor):
+    """Counts in raw steps of light."""
+
+    def read(self) -> float:
+        return raw_light * 2
+
+
+def can_build_bare() -> bool:
+    """Say whether a plain Sensor can be built."""
+    try:
+        Sensor()
+    except TypeError:
+        return False
+    return True
+
+
+for sensor in [HeatSensor(), LightSensor()]:
+    print(sensor.report())
+'''
+hints = [
+  "Which parent class makes @abstractmethod count, and what does report() call?",
+  "The first blank is imported on line one. The other two are the method every subclass writes.",
+  "The class line is: class Sensor(ABC):",
+]
+
+[[wave.test]]
+expected_stdout = "value 21.5\nvalue 160\n"
+
+[[wave.test]]
+expected_stdout = "value 30.0\nvalue 14\n"
+values = { raw_heat = 300, raw_light = 7 }
+
+[[wave.test]]
+call = "can_build_bare"
+args = []
+expected = false
+
+[[wave]]
+kind = "build"
+goal = "Read any mix of sensors through one interface."
+brief = """
+In sensors.py write an ABC Sensor(name, raw) with abstract read() and report() giving "name: reading", plus HeatSensor (reading raw / 10) and LightSensor (raw * 2).
+Write BeaconTag(name), not a Sensor, whose report() gives "name: here".
+Write a Protocol Reportable with report(), and read_all(devices: list[Reportable]) returning the list of reports.
+Give every method and read_all a return type hint.
+In main.py, print each line of read_all for HeatSensor("core", 215), LightSensor("eye", 80) and BeaconTag("dock").
+"""
+project = ["main.py", "sensors.py", "test_sensors.py"]
+readonly = ["test_sensors.py"]
+hints = [
+  "Does read_all need to know which class each device is?",
+  "Sensor holds __init__, abstract read() and report(). read_all loops and collects device.report().",
+  "The protocol starts: class Reportable(Protocol): then def report(self) -> str: ...",
+]
+
+[[wave.test]]
+unittest = "test_sensors.py"
+
+[[wave.test]]
+expected_stdout = "core: 21.5\neye: 160\ndock: here\n"
+
+[[wave.test]]
+require = ["For"]
+file = "main.py"
+
+[[wave]]
+kind = "debug"
+goal = "Fix the one sensor that speaks the wrong dialect."
+brief = "The controller asks every device for read(), but the program crashes. Fix the device, not the controller."
+starter = '''
+from typing import Protocol
+
+tilt_raw = 45
+range_raw = 300
+
+
+class Readable(Protocol):
+    """Anything with a read() method."""
+
+    def read(self) -> int:
+        """Return the reading."""
+
+
+class Tilt:
+    """A tilt sensor."""
+
+    def angle(self) -> int:
+        return tilt_raw
+
+
+class Range:
+    """A distance sensor."""
+
+    def read(self) -> int:
+        return range_raw
+
+
+devices: list[Readable] = [Tilt(), Range()]
+for device in devices:
+    print(device.read())
+'''
+reference = '''
+from typing import Protocol
+
+tilt_raw = 45
+range_raw = 300
+
+
+class Readable(Protocol):
+    """Anything with a read() method."""
+
+    def read(self) -> int:
+        """Return the reading."""
+
+
+class Tilt:
+    """A tilt sensor."""
+
+    def read(self) -> int:
+        return tilt_raw
+
+
+class Range:
+    """A distance sensor."""
+
+    def read(self) -> int:
+        return range_raw
+
+
+devices: list[Readable] = [Tilt(), Range()]
+for device in devices:
+    print(device.read())
+'''
+wrong = '''
+from typing import Protocol
+
+tilt_raw = 45
+range_raw = 300
+
+
+class Readable(Protocol):
+    """Anything with a read() method."""
+
+    def read(self) -> int:
+        """Return the reading."""
+
+
+class Tilt:
+    """A tilt sensor."""
+
+    def angle(self) -> int:
+        return tilt_raw
+
+
+class Range:
+    """A distance sensor."""
+
+    def read(self) -> int:
+        return range_raw
+
+
+devices: list[Readable] = [Tilt(), Range()]
+for device in devices:
+    try:
+        print(device.read())
+    except AttributeError:
+        print(device.angle())
+'''
+hints = [
+  "What does the Protocol say a device must have?",
+  "Compare the method names in Tilt and Readable.",
+  "In Tilt, the def line becomes: def read(self) -> int:",
+]
+
+[[wave.test]]
+expected_stdout = "45\n300\n"
+
+[[wave.test]]
+expected_stdout = "12\n9\n"
+values = { tilt_raw = 12, range_raw = 9 }
+
+[[wave.test]]
+require = ["For"]
+
+[[wave.test]]
+forbid = ["Try", "If", "IfExp"]
+
+[[wave]]
+kind = "debug"
+mode = "review"
+goal = "Mark the lines that break one shared interface."
+brief = "New sensors must work without changing the controller. Compare ABC and Protocol: mark each line that breaks the promise."
+code = '''
+class Sensor(ABC):
+    @abstractmethod
+    def read(self) -> int:
+        """Return the reading."""
+
+
+class Heat(Sensor):
+    def measure(self) -> int:
+        return 20
+
+
+def total(sensors):
+    result = 0
+    for sensor in sensors:
+        if isinstance(sensor, Heat):
+            result += sensor.measure()
+    return result
+'''
+categories = ["the abstract method is not provided", "the controller asks for the type", "the controller is tied to one class"]
+wrong = "8: c"
+hints = ["What would happen to a new Sensor subclass in this code?", "Look at the method name in Heat, the test inside the loop and the call after it.", "Line 8 has the wrong method name."]
+
+[[wave.fault]]
+line = 8
+category = "a"
+explanation = "Heat must define read(); without it Heat() raises TypeError."
+
+[[wave.fault]]
+line = 15
+category = "b"
+explanation = "A new sensor is skipped silently. Duck typing just calls read()."
+
+[[wave.fault]]
+line = 16
+category = "c"
+explanation = "measure() exists only on Heat. Call sensor.read()."
