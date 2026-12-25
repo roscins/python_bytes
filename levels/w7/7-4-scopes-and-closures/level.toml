@@ -139,6 +139,7 @@ Write make_reader(port): it returns a function read() that counts its own calls 
 Keep the starter list ports and build a list readers with one reader per port, in a loop.
 Then loop over readers twice and print what each call returns.
 Last, print [cell.cell_contents for cell in readers[0].__closure__].
+Add a # comment.
 '''
 starter = '''
 ports = [3, 5, 8]

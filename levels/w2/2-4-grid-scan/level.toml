@@ -86,7 +86,7 @@ The string grid holds a 5 x 5 floor, row after row, where # is an obstacle.
 Scan it with two nested loops over range(5); the cell is grid[row * 5 + column].
 For every obstacle print its row and column, counted from 0, like 1,3.
 Scan row by row, left to right.
-After the scan, print TOTAL: and the number of obstacles, like TOTAL: 4.
+After the scan, print TOTAL: and the number of obstacles, like TOTAL: 4, and add a # comment.
 '''
 starter = '''
 grid = "..#.......#...#.....#...."
