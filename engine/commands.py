@@ -513,6 +513,19 @@ def code_mode_line(state, line):
     return add_code_line(state, line)
 
 
+def answers_blank_with_colon(state, line):
+    """Return True if `line` starts with ":" but is the text of a blank, such as ":" or "::2".
+
+    A command always has a letter right after its colon.
+    """
+    if not state.coding or state.pending is not None or not line.startswith(":"):
+        return False
+    level, number = current_context(state)
+    if level is None or line[1:2].isalpha():
+        return False
+    return is_filling(level.waves[number - 1], state.wave_text(level, number))
+
+
 def handle_line(state, line):
     """Run the line the player typed and return the text to show.
 
@@ -526,6 +539,8 @@ def handle_line(state, line):
     """
     # Pasted escape codes must not reach the code or the screen. Tabs stay.
     line = "\t".join(clean(part) for part in line.split("\t"))
+    if answers_blank_with_colon(state, line):
+        return code_mode_line(state, line)
     if state.pending is not None:
         if not line.startswith(":"):
             return continue_pending(state, line)
