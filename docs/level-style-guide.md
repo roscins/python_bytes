@@ -54,7 +54,7 @@ Two scripts in `tools/` help while writing a level:
 
 ## Kinds of test
 
-Each `[[wave.test]]` table has exactly one of these keys (`expected_file` is under Data files and `catches` under Testing the player's tests, below). Two more: `require_call = ["csv.reader"]` passes when the code calls those names, and `require_plan = 3` when at least 3 comment lines come before the first statement (say so in the brief):
+Each `[[wave.test]]` table has exactly one of these keys (`expected_file` is under Data files and `catches` under Testing the player's tests, below). Two more: `require_call = ["csv.reader"]` passes when the code calls those names, and `require_plan = 3` when at least 3 comment lines come before the first statement, above or below a module docstring (say so in the brief):
 
 | Key | Passes when |
 | --- | --- |

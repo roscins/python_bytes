@@ -68,9 +68,9 @@ values = { goal = "C" }
 kind = "build"
 goal = "Find the cheapest cost to each station."
 brief = '''
-Write costs(graph, start) with heapq: it returns a dict of the cheapest cost to every node that can be reached.
+Write costs(graph, start), taking the cheapest node with heapq.heappop: it returns a dict of the cheapest cost to every node that can be reached.
 Each edge is a (neighbour, weight) pair.
-Then print costs(graph, start).
+Then print sorted(costs(graph, start).items()).
 '''
 grid = ["S....", ".###.", "....G"]
 path = [[1, 0], [2, 0], [2, 1], [2, 2], [2, 3]]
@@ -95,7 +95,7 @@ def costs(graph, start):
                 best[other] = new
                 heapq.heappush(queue, (new, other))
     return best
-print(costs(graph, start))
+print(sorted(costs(graph, start).items()))
 '''
 wrong = '''
 # Cheapest cost to every station
@@ -114,13 +114,13 @@ def costs(graph, start):
                 best[other] = new
                 heapq.heappush(queue, (new, other))
     return best
-print(costs(graph, start))
+print(sorted(costs(graph, start).items()))
 '''
 hints = ["A cheaper way can be found later.", "Update when the new cost is lower.", "if other not in best or new < best[other]:"]
 [[wave.test]]
-expected_stdout = "{'A': 0, 'B': 3, 'C': 1, 'D': 4}\n"
+expected_stdout = "[('A', 0), ('B', 3), ('C', 1), ('D', 4)]\n"
 [[wave.test]]
-expected_stdout = "{'C': 0, 'B': 2, 'D': 3}\n"
+expected_stdout = "[('B', 2), ('C', 0), ('D', 3)]\n"
 values = { start = "C" }
 [[wave.test]]
 require_call = ["heapq.heappop"]

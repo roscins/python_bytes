@@ -2,8 +2,14 @@
 
 
 def normalise_output(text):
-    """Make line endings and trailing space not matter."""
-    lines = [line.rstrip() for line in text.replace("\r\n", "\n").split("\n")]
+    """Return `text` without spaces at the ends of lines or blank lines at the end.
+
+    Output is compared after this, so an invisible trailing space or a
+    missing last new line never fails a player.
+    """
+    lines = []
+    for line in text.splitlines():
+        lines.append(line.rstrip())
     while lines and lines[-1] == "":
         lines.pop()
     return "\n".join(lines)

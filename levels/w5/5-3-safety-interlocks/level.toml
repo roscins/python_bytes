@@ -295,7 +295,7 @@ values = { start_speed = 11 }
 [[wave]]
 kind = "debug"
 goal = "Fix the interlock so bad speeds are refused."
-brief = "The speed must stay from 0 to 10, but a new Motor accepts anything. Fix the one bug; keep start_speed."
+brief = "The speed must stay from 0 to 10, but a new Motor accepts anything. A refused speed is stored as 0. Fix the one bug; keep start_speed."
 starter = '''
 class Motor:
     """A motor with a safe speed."""
