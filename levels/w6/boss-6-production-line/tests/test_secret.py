@@ -33,3 +33,14 @@ class SecretTest(unittest.TestCase):
         line.handle("20")
         self.assertEqual(line.belt.speed, 0.0)
         self.assertEqual(line.parts, 1)
+
+
+    def test_failed_part_is_not_done(self):
+        """A worker that raises a fault has not finished the part."""
+        from plant.line import Line, default_workers
+
+        workers = default_workers()
+        line = Line(20.0, workers)
+        line.handle("start")
+        line.handle("60")
+        self.assertEqual([workers[0].done, workers[1].done], [0, 0])

@@ -270,4 +270,4 @@ args = [["dust", "light"]]
 expected = ["1. dust", "2. light"]
 
 [[wave.test]]
-require = ["BitAnd", "BitXor", "BitOr"]
+require = ["BitAnd", "BitOr"]

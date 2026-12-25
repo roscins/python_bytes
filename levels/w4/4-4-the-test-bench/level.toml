@@ -256,6 +256,9 @@ def count_safe(readings, low, high):
 [[wave.test]]
 require = ["Assert", "FunctionDef"]
 
+[[wave.test]]
+require_call = ["test_count_safe"]
+
 [[wave]]
 kind = "debug"
 mode = "review"
