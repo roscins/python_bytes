@@ -159,7 +159,11 @@ def shorten_paths(text, folder):
     A traceback then says File "main.py" instead of a long path like
     File "/tmp/tmpab12cd/main.py", which means nothing to the player.
     """
-    return text.replace(str(folder) + "/", "").replace(str(folder) + "\\", "")
+    # macOS reaches the temporary folder through a link, so a traceback may name
+    # the real path (/private/var/...). It is the longer one, so it goes first.
+    for path in (os.path.realpath(folder), str(folder)):
+        text = text.replace(path + "/", "").replace(path + "\\", "")
+    return text
 
 
 def read_written(folder, code_files, data):
