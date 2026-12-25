@@ -51,7 +51,9 @@ def inspect_save(path, levels, curriculum):
         load_progress(scratch, path)
     except (SaveError, OSError) as error:
         return SaveInfo("damaged", message=str(error))
-    return SaveInfo("ok", scratch.current_level, scratch.current_wave,
+    # A player who left from the map resumes there, not on their last level.
+    level_id = scratch.current_level if scratch.coding else None
+    return SaveInfo("ok", level_id, scratch.current_wave,
                     exam_pool=build_pool(levels, scratch.cleared))
 
 
