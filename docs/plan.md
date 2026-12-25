@@ -623,7 +623,8 @@ Phase 7 – Worlds 5–8 (content and art)
 [ ] Build Bosses 5–7 and Boss 8 (the final boss), with its specification and test suite
 [ ] Draw paths on the pixel map (Level 8-4)
 [ ] Optional time limit per wave (Level 8-2 timing missions); pdb in Level 7-4 is graded as a predict/explain wave, not run
-[ ] Draw the factory tileset and the remaining boss sprites
+[x] Draw the factory tileset
+[ ] Draw the remaining boss sprites
 [ ] Make the engine readable for World 7: split functions over ~40 lines
 Gate: Advanced tier playable end to end.
 Phase 8 – Playtest round 2 and balancing

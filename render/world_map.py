@@ -10,9 +10,9 @@ objects, so the renderer does not depend on the engine.
 
 from pathlib import Path
 
-from render.canvas import draw_line, new_canvas, paste
+from render.canvas import draw_line, new_canvas, paste, set_pixel
 from render.palette import load_palette
-from render.sprite import load_sprite, render_sprite
+from render.sprite import TRANSPARENT, load_sprite, render_sprite
 
 ART_FOLDER = Path(__file__).parent.parent / "art"
 
@@ -54,9 +54,10 @@ class MapArt:
         snek: the sprite for Snek.
         node_locked: the sprite for a locked level node (the open node's
             sprite if none is given).
+        path: the world's path tile, or None for a plain line.
     """
 
-    def __init__(self, palette, node, snek, node_locked=None):
+    def __init__(self, palette, node, snek, node_locked=None, path=None):
         """Remember the palette and the sprites."""
         self.palette = palette
         self.node = node
@@ -64,6 +65,7 @@ class MapArt:
         if node_locked is None:
             node_locked = node
         self.node_locked = node_locked
+        self.path = path
 
 
 class MapStatus:
@@ -86,16 +88,36 @@ class MapStatus:
         self.stars = list(stars)
 
 
-def load_map_art(art_folder=ART_FOLDER, skin=None):
-    """Read the palette, the node tile and Snek from the art folder."""
+def load_map_art(art_folder=ART_FOLDER, skin=None, world=None):
+    """Read the palette, the tiles and Snek from the art folder.
+
+    A world with tiles of its own uses them; otherwise the common node tiles
+    and a plain path are used.
+    """
     palette = load_palette(art_folder / "palette.txt")
-    node = load_sprite(art_folder / "node-open.txt", palette)
     snek = load_sprite(art_folder / "snek-offline.txt", palette)
     if skin is not None:
         # A shop colour takes the place of Snek's green.
         snek = [row.replace("9", skin) for row in snek]
-    node_locked = load_sprite(art_folder / "node-locked.txt", palette)
-    return MapArt(palette, node, snek, node_locked)
+    names = ["node-open.txt", "node-locked.txt"]
+    path = None
+    if (art_folder / f"path-w{world}.txt").is_file():
+        names = [f"node-w{world}-open.txt", f"node-w{world}-locked.txt"]
+        path = load_sprite(art_folder / f"path-w{world}.txt", palette)
+    node, node_locked = [load_sprite(art_folder / name, palette) for name in names]
+    return MapArt(palette, node, snek, node_locked, path)
+
+
+def draw_path(canvas, tile, left, right):
+    """Draw the path from column `left` to `right`, repeating the tile if there is one."""
+    if tile is None:
+        draw_line(canvas, PATH_CODE, left, right, PATH_TOP, PATH_THICKNESS)
+        return
+    for row in range(len(tile)):
+        for column in range(left, right + 1):
+            code = tile[row][(column - left) % len(tile[row])]
+            if code != TRANSPARENT:
+                set_pixel(canvas, column, NODE_TOP + row, code)
 
 
 def node_centre(index, node_count):
@@ -210,7 +232,7 @@ def map_frame(world, level_ids, snek_column, art, status=None):
     if node_count > 1:
         first = node_centre(0, node_count)
         last = node_centre(node_count - 1, node_count)
-        draw_line(canvas, PATH_CODE, first, last, PATH_TOP, PATH_THICKNESS)
+        draw_path(canvas, art.path, first, last)
     for index in range(node_count):
         left = node_centre(index, node_count) - NODE_SIZE // 2
         node = art.node

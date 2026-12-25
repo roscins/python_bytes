@@ -17,8 +17,7 @@ anvil, conveyor crate, gear, data streams, magnifying glass, server rack.
   different, and `node-open.txt` and `node-locked.txt` stay as a fallback.
 - Rejected: one shared factory set. It adds little to the two tiles we have.
 
-## Not done here
+## In the map
 
-The map does not draw these files yet. `render/world_map.py` needs
-`load_map_art` to take the world number, load its three tiles, and repeat the
-path tile between the first and last node.
+`load_map_art(world=n)` reads the world's three tiles and repeats the path tile
+between the first and last node.
