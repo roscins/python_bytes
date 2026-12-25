@@ -249,5 +249,28 @@ class TestTimeLimit(unittest.TestCase):
         self.assertTrue(run_check({"require": ["Call"]}, self.SLEEPY, time_limit=0.2).passed)
 
 
+class ImportedCallTests(unittest.TestCase):
+    """require_call accepts every way of importing a function."""
+
+    def passes(self, wanted, code):
+        """Return True if `code` calls `wanted`."""
+        return run_check({"require_call": [wanted]}, code).passed
+
+    def test_from_import_counts_as_the_module_call(self):
+        """from heapq import heappop, then heappop(), calls heapq.heappop."""
+        self.assertTrue(self.passes("heapq.heappop", "from heapq import heappop\nheappop([1])"))
+        self.assertTrue(self.passes("heapq.heappop", "import heapq as h\nh.heappop([1])"))
+
+    def test_module_call_counts_as_the_short_name(self):
+        """import pathlib, then pathlib.Path(), calls Path."""
+        self.assertTrue(self.passes("Path", "import pathlib\npathlib.Path('a')"))
+
+    def test_another_function_does_not_count(self):
+        """A method or a function from another module is not the wanted one."""
+        self.assertFalse(self.passes("count", "[1].count(1)"))
+        self.assertFalse(self.passes("copy.deepcopy", "from mine import deepcopy\ndeepcopy([])"))
+        self.assertFalse(self.passes("heapq.heappop", "def heappop(a):\n    pass\nheappop([])"))
+
+
 if __name__ == "__main__":
     unittest.main()

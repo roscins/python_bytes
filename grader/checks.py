@@ -551,6 +551,39 @@ def check_require_comment(test, code):
     return CheckResult(False, name, "Add a # comment that says what your code does.")
 
 
+def imported_names(tree):
+    """Return {name in the code: full dotted name} for every import in `tree`."""
+    names = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.asname:
+                    names[alias.asname] = alias.name
+                else:
+                    first = alias.name.split(".")[0]
+                    names[first] = first
+        elif isinstance(node, ast.ImportFrom) and node.level == 0:
+            for alias in node.names:
+                names[alias.asname or alias.name] = f"{node.module}.{alias.name}"
+    return names
+
+
+def names_of_call(written, imports):
+    """Return every name a call written as `written` goes by.
+
+    The same function can be imported in more than one way: after
+    `from heapq import heappop`, heappop() is also heapq.heappop(), and after
+    `import pathlib`, pathlib.Path() is also Path().
+    """
+    names = {written}
+    first, dot, rest = written.partition(".")
+    if first in imports:
+        full = imports[first] + dot + rest
+        names.add(full)
+        names.add(full.split(".")[-1])
+    return names
+
+
 def check_require_call(test, code):
     """The code must call every name in test["require_call"], for example "csv.reader"."""
     wanted = test["require_call"]
@@ -558,10 +591,12 @@ def check_require_call(test, code):
     problem = parse_problem(code)
     if problem:
         return CheckResult(False, name, problem)
+    tree = ast.parse(code)
+    imports = imported_names(tree)
     called = set()
-    for node in ast.walk(ast.parse(code)):
+    for node in ast.walk(tree):
         if isinstance(node, ast.Call):
-            called.add(ast.unparse(node.func))
+            called.update(names_of_call(ast.unparse(node.func), imports))
     missing = [call for call in wanted if call not in called]
     if not missing:
         return CheckResult(True, name)
