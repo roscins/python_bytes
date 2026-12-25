@@ -136,7 +136,7 @@ def ask_question(question, heading, ask):
         return ask(screen + "\nType a letter.")
     typed = []
     while True:
-        shown = screen + "\nType the output. An empty line ends it.\n" + "\n".join(typed[-4:])
+        shown = screen + "\nType the output. An empty line ends it.\n" + "\n".join(typed[-3:])
         line = ask(shown)
         if line == "":
             return "\n".join(typed)
