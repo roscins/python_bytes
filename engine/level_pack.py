@@ -50,6 +50,8 @@ PROJECT_TEST_KINDS = ["expected_stdout", "expected_stdout_contains", "expected_f
 DATA_FILE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 RESERVED_FILE_NAMES = ["call.json", "catch.json"]
 MAX_DATA_FILE_BYTES = 100_000
+# The shortest countdown a wave may have, in seconds.
+MIN_TIMER = 10
 # The folder of a level that holds its data files.
 DATA_FOLDER = "files"
 
@@ -104,7 +106,7 @@ class Wave:
     def __init__(self, kind, brief, mode=None, starter=None, code=None,
                  reference=None, wrong=None, answer=None, tests=None, hints=None,
                  time_limit=None, explanation=None, goal=None, questions=None,
-                 lock=False, faults=None, categories=None, files=None, project=None,
+                 lock=False, timer=None, faults=None, categories=None, files=None, project=None,
                  readonly=None):
         """Remember every part of the wave. Parts a wave does not have are None."""
         self.kind = kind
@@ -132,6 +134,7 @@ class Wave:
         # The paths of a project wave, and the ones the player cannot change.
         # starter, reference and wrong are then {path: text}.
         self.project = list(project or [])
+        self.timer = timer
         self.readonly = list(readonly or [])
 
     def is_project(self):
@@ -331,6 +334,7 @@ def make_wave(table, place, allowed_kinds=WAVE_KINDS, folder=None):
         tests=tests,
         hints=get_hints(table, place),
         time_limit=get_time_limit(table, place),
+        timer=get_timer(table, place, allowed_kinds == ["boss"]),
         explanation=get_optional_text(table, "explanation", place),
         goal=get_optional_text(table, "goal", place),
         questions=questions,
@@ -531,6 +535,18 @@ def get_time_limit(table, place):
     if time_limit < 1:
         raise LevelError(f"{place}: time_limit must be at least 1 second")
     return time_limit
+
+
+def get_timer(table, place, boss):
+    """Return the wave's countdown in seconds, or None."""
+    if "timer" not in table:
+        return None
+    if boss:
+        raise LevelError(f"{place}: a boss has the level's time_limit, not a wave timer")
+    timer = get_whole_number(table, "timer", place)
+    if timer < MIN_TIMER:
+        raise LevelError(f"{place}: timer must be at least {MIN_TIMER} seconds")
+    return timer
 
 
 def read_data_file(name, place, folder):
@@ -738,19 +754,29 @@ def get_list_of_text(table, key, place):
     return value
 
 
+def map_order(path):
+    """Sort key of a level file: world number first, then the folder's name.
+
+    By name alone, w10 would come before w2.
+    """
+    world = path.parts[-3].removeprefix("w")
+    number = int(world) if world.isdigit() else 0
+    return number, path.parts[-3], path.parts[-2]
+
+
 def load_levels(folder):
     """Read every level in `folder` and return them as a list, in map order.
 
     Levels live in folder/w<world>/<level-id>-<short-name>/level.toml. They
-    are read in folder-name order, so 1-1-... comes before 1-2-... and
-    boss-1-.... A folder that does not exist gives an empty list.
+    are read world by world (by number) and within a world by folder name,
+    so 1-1-... comes before 1-2-... and boss-1-.... A folder that does not exist gives an empty list.
 
     Raises LevelError if a level is broken or two levels have the same id.
     """
     folder = Path(folder)
     levels = []
     seen_ids = []
-    for path in sorted(folder.glob("w*/*/level.toml")):
+    for path in sorted(folder.glob("w*/*/level.toml"), key=map_order):
         level = load_level(path)
         if level.id in seen_ids:
             raise LevelError(f"{path}: level id {level.id} is used twice")
