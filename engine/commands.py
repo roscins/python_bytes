@@ -11,6 +11,7 @@ import ast
 import re
 
 from render.grid_path import path_lines
+from engine.codex import do_codex
 from engine.badges import do_badges
 from engine.shop import SKINS, do_buy, do_shop, do_wear
 from engine.ending import do_credits
@@ -404,6 +405,7 @@ COMMANDS = {
     "buy": (do_buy, "buy from the shop, for example: buy cyan"),
     "wear": (do_wear, "wear a colour you own"),
     "badges": (do_badges, "show your badges"),
+    "codex": (do_codex, "read what you have learned, for example: codex print"),
     "credits": (do_credits, "show the ending, after the last boss"),
     "where": (do_where, "save this wave's code in a file to open in an editor"),
     "quit": (do_quit, "leave the game"),
