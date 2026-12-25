@@ -1,0 +1,144 @@
+[level]
+id = "9-3"
+title = "The Test Bench II"
+world = 9
+new_concepts = ["unittest and fixtures", "test-first fixing", "dependency injection and mocks", "pdb as a predict/explain wave"]
+power_up = "mock"
+cutscene = '''
+# >> The test bench blinks green while a motor smokes beside it.
+import unittest
+from unittest.mock import Mock
+def stop_if_hot(temperature, motor):   # the motor is injected
+    if temperature > 90:
+        motor.stop()
+class StopTest(unittest.TestCase):
+    def setUp(self):                   # a fixture: fresh for each test
+        self.motor = Mock()
+    def test_hot(self):
+        stop_if_hot(95, self.motor)
+        self.motor.stop.assert_called_once()
+motor = Mock()
+stop_if_hot(20, motor)
+print(motor.stop.called)
+# >> Snek: "A TEST THAT CANNOT FAIL TESTS NOTHING."
+'''
+tips = [
+  "A TestCase groups tests. setUp runs before each one, so no test depends on another.",
+  "Test first: write the test that shows the bug, see it fail, then fix the code.",
+  "Pass in what a function uses. A test can then give it a Mock and ask what was called.",
+  "breakpoint() opens pdb: n is the next line, s steps into a call, p shows a value, c continues.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Check a call on a mock motor."
+brief = "Fill the blanks so the mock records the stop and the program says so."
+starter = '''
+from unittest.mock import Mock
+temperature = 95
+def stop_if_hot(value, motor):
+    if value > 90:
+        motor.stop()
+motor = ___()
+stop_if_hot(temperature, ___)
+print(motor.stop.___)
+'''
+reference = '''
+from unittest.mock import Mock
+temperature = 95
+def stop_if_hot(value, motor):
+    if value > 90:
+        motor.stop()
+motor = Mock()
+stop_if_hot(temperature, motor)
+print(motor.stop.called)
+'''
+wrong = '''
+from unittest.mock import Mock
+temperature = 95
+def stop_if_hot(value, motor):
+    if value > 90:
+        motor.stop()
+motor = Mock()
+stop_if_hot(temperature, motor)
+print(motor.stop.call_count)
+'''
+hints = ["A Mock accepts any call and remembers it.", "Hand the mock to the function.", "The blanks are Mock, motor and called."]
+[[wave.test]]
+expected_stdout = "True\n"
+[[wave.test]]
+expected_stdout = "False\n"
+values = { temperature = 40 }
+
+[[wave]]
+kind = "build"
+goal = "Fix the cooling rule, test first."
+brief = '''
+The rule is that control(temperature, fan) calls fan.start() at 70 or more and fan.stop() below that.
+The function given here gets the edge wrong.
+Fix it, then make a Mock fan for each value in readings, call control, and print fan.start.called.
+'''
+starter = '''
+readings = [69, 70, 85]
+def control(temperature, fan):
+    if temperature > 70:
+        fan.start()
+    else:
+        fan.stop()
+'''
+reference = '''
+# The fan starts at 70 or more
+from unittest.mock import Mock
+readings = [69, 70, 85]
+def control(temperature, fan):
+    """Start the fan at 70 or more, else stop it."""
+    if temperature >= 70:
+        fan.start()
+    else:
+        fan.stop()
+for value in readings:
+    fan = Mock()
+    control(value, fan)
+    print(fan.start.called)
+'''
+wrong = '''
+# The fan starts at 70 or more
+from unittest.mock import Mock
+readings = [69, 70, 85]
+def control(temperature, fan):
+    """Start the fan above 70, else stop it."""
+    if temperature > 70:
+        fan.start()
+    else:
+        fan.stop()
+for value in readings:
+    fan = Mock()
+    control(value, fan)
+    print(fan.start.called)
+'''
+hints = ["Which reading sits exactly on the edge?", "Change the comparison, then loop with a fresh Mock.", "if temperature >= 70:"]
+[[wave.test]]
+expected_stdout = "False\nTrue\nTrue\n"
+[[wave.test]]
+expected_stdout = "True\nFalse\n"
+values = { readings = [70, 10] }
+[[wave.test]]
+require_call = ["Mock", "control"]
+
+[[wave]]
+kind = "debug"
+mode = "choice"
+goal = "Read a pdb session."
+brief = "A program stopped at breakpoint(). Answer about this session."
+wrong = "1: a\n2: a"
+hints = ["n runs the whole line, s goes inside it.", "p prints the value as it is now.", "The line shown has not run yet."]
+[[wave.question]]
+ask = "pdb shows '-> total = add(total, 5)'. You want to see the lines inside add. What do you type?"
+options = ["n", "s", "c"]
+answer = "b"
+explanation = "s steps into the call. n runs it as one step, and c runs on."
+[[wave.question]]
+ask = "At that same stop total was 10. What does p total show?"
+options = ["15", "add(total, 5)", "10"]
+answer = "c"
+explanation = "The line with the arrow has not run yet, so total is still 10."

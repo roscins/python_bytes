@@ -1,0 +1,176 @@
+[level]
+id = "9-4"
+title = "The Legacy Controller"
+world = 9
+new_concepts = ["reading unfamiliar code", "documenting a module", "code smells and refactoring under tests", "writing a code-review report"]
+power_up = "review"
+cutscene = '''
+# >> Deep in the cabinet runs a controller nobody dares to touch.
+def f(a, b):                # what are a and b?
+    r = 0
+    for x in a:
+        if x > b:
+            r = r + 1
+    return r
+def count_above(readings, limit):
+    """Count the readings above the limit."""
+    return sum(1 for value in readings if value > limit)
+print(f([1, 5, 9], 4), count_above([1, 5, 9], 4))
+# >> Same answer. Only one of them can be read.
+# >> Snek: "RENAME. TEST. CHANGE ONE THING. TEST."
+'''
+tips = [
+  "Read from the outside in: what goes in, what comes out, then how.",
+  "A module docstring says what the file is for; a function docstring says what it returns.",
+  "Smells: unclear names, repeated code, magic numbers. Change one thing, then run the tests.",
+  "A review report names the line, the problem, why it matters and a fix.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Give the old function honest names."
+brief = "Fill the blanks with names that say what each thing is."
+starter = '''
+limit = 4
+def count_above(readings, limit):
+    """Count the readings above the limit."""
+    count = 0
+    for value in ___:
+        if value > ___:
+            count = count + 1
+    return ___
+print(count_above([1, 5, 9], limit))
+'''
+reference = '''
+limit = 4
+def count_above(readings, limit):
+    """Count the readings above the limit."""
+    count = 0
+    for value in readings:
+        if value > limit:
+            count = count + 1
+    return count
+print(count_above([1, 5, 9], limit))
+'''
+wrong = '''
+limit = 4
+def count_above(readings, limit):
+    """Count the readings above the limit."""
+    count = 0
+    for value in readings:
+        if value > limit:
+            count = count + 1
+    return limit
+print(count_above([1, 5, 9], limit))
+'''
+hints = ["Follow each name to where it comes from.", "The loop walks the list and compares with the limit.", "The blanks are readings, limit and count."]
+[[wave.test]]
+expected_stdout = "2\n"
+[[wave.test]]
+expected_stdout = "3\n"
+values = { limit = 0 }
+
+[[wave]]
+kind = "build"
+goal = "Refactor without changing what it does."
+brief = '''
+f(a, b) counts the items of a above b, but nobody can tell.
+Replace it with count_above(readings, limit) that returns the same count, with a docstring.
+Then print count_above(readings, limit).
+'''
+starter = '''
+readings = [70, 90, 95]
+limit = 80
+def f(a, b):
+    r = 0
+    for x in a:
+        if x > b:
+            r = r + 1
+    return r
+print(f(readings, limit))
+'''
+reference = '''
+# Count the readings above the limit
+readings = [70, 90, 95]
+limit = 80
+def count_above(readings, limit):
+    """Return how many readings are above the limit."""
+    count = 0
+    for value in readings:
+        if value > limit:
+            count = count + 1
+    return count
+print(count_above(readings, limit))
+'''
+wrong = '''
+# Count the readings above the limit
+readings = [70, 90, 95]
+limit = 80
+def count_above(readings, limit):
+    """Return how many readings are at or above the limit."""
+    count = 0
+    for value in readings:
+        if value >= limit:
+            count = count + 1
+    return count
+print(count_above(readings, limit))
+'''
+hints = ["Keep the logic; change the names.", "The comparison must stay as it was.", "def count_above(readings, limit):"]
+[[wave.test]]
+call = "count_above"
+args = [[80, 81], 80]
+expected = 1
+[[wave.test]]
+expected_stdout = "2\n"
+[[wave.test]]
+expected_stdout = "0\n"
+values = { limit = 100 }
+
+[[wave]]
+kind = "debug"
+mode = "written"
+goal = "Report one finding to the team."
+brief = "Write a short review report about the line total = v in average(values): where it is, what goes wrong, why it matters, and how to fix it."
+model = "In average, the line total = v replaces the total instead of adding to it, so the result is only the last value divided by the length. The controller would read a wrong temperature. Fix it with total = total + v and add a test with several values."
+wrong = "This code is bad."
+min_words = 25
+hints = ["Name the function or line first.", "Say what comes out and why that is a risk.", "Offer a fix and a test."]
+[[wave.rubric]]
+point = "where the problem is"
+words = ["average", "line", "total"]
+[[wave.rubric]]
+point = "what goes wrong"
+words = ["replace", "overwrite", "last", "only", "wrong"]
+[[wave.rubric]]
+point = "a fix"
+words = ["+=", "total + v", "add", "fix", "sum"]
+[[wave.rubric]]
+point = "a test that would catch it"
+words = ["test"]
+
+[[wave]]
+kind = "debug"
+mode = "review"
+goal = "Mark the faults in the old controller."
+brief = "Review this controller. Mark each faulty line and choose its category."
+code = '''
+def average(values):
+    total = 0
+    for v in values:
+        total = v
+    return total / len(values)
+
+def is_hot(temp):
+    return temp > 87
+'''
+categories = ["wrong result", "magic number", "style only"]
+wrong = "1: a"
+hints = ["One line throws away what was added before.", "A number with no name hides its meaning.", "Look at lines 4 and 8."]
+[[wave.fault]]
+line = 4
+category = "a"
+explanation = "total = v keeps only the last value. It should add v."
+[[wave.fault]]
+line = 8
+category = "b"
+explanation = "87 has no name. A constant such as MAX_TEMPERATURE says why."

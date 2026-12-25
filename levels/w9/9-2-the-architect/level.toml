@@ -1,0 +1,163 @@
+[level]
+id = "9-2"
+title = "The Architect"
+world = 9
+new_concepts = ["coupling and cohesion", "SOLID in plain terms", "strategy, factory and observer patterns", "comparing two designs"]
+power_up = "design"
+cutscene = '''
+# >> The Architect unrolls a wiring plan with every box joined to every box.
+def fastest(jobs):              # a strategy: one way to choose
+    return min(jobs)
+def longest(jobs):              # another, used the same way
+    return max(jobs)
+STRATEGIES = {"fast": fastest, "long": longest}
+def make_picker(name):          # a factory: it builds by name
+    return STRATEGIES[name]
+class Bell:                     # a subject: it tells its observers
+    def __init__(self):
+        self.listeners = []
+    def ring(self, news):
+        for listener in self.listeners:
+            listener(news)
+bell = Bell()
+bell.listeners.append(print)
+bell.ring(make_picker("fast")([30, 10]))
+# >> Snek: "LOOSE WIRES ARE GOOD WIRES, TECHNICIAN."
+'''
+tips = [
+  "Low coupling: parts know little of each other. High cohesion: one part does one job.",
+  "SOLID in short: one reason to change, add rather than edit, and depend on what a part does, not on which class it is.",
+  "Strategy: swap the function. Factory: build by name. Observer: tell everyone who signed up.",
+  "To compare designs, ask what changes when a new feature arrives.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Let a factory hand out a strategy."
+brief = "Fill the blanks so the picker chosen by name picks a job."
+starter = '''
+mode = "fast"
+def fastest(jobs):
+    return min(jobs)
+def longest(jobs):
+    return max(jobs)
+strategies = {"fast": fastest, "long": ___}
+def make_picker(name):
+    return strategies[___]
+picker = make_picker(mode)
+print(___([30, 10, 20]))
+'''
+reference = '''
+mode = "fast"
+def fastest(jobs):
+    return min(jobs)
+def longest(jobs):
+    return max(jobs)
+strategies = {"fast": fastest, "long": longest}
+def make_picker(name):
+    return strategies[name]
+picker = make_picker(mode)
+print(picker([30, 10, 20]))
+'''
+wrong = '''
+mode = "fast"
+def fastest(jobs):
+    return min(jobs)
+def longest(jobs):
+    return max(jobs)
+strategies = {"fast": fastest, "long": fastest}
+def make_picker(name):
+    return strategies[name]
+picker = make_picker(mode)
+print(picker([30, 10, 20]))
+'''
+hints = ["Functions are values: store them without calling.", "The factory looks up its parameter.", "The blanks are longest, name and picker."]
+[[wave.test]]
+expected_stdout = "10\n"
+[[wave.test]]
+expected_stdout = "30\n"
+values = { mode = "long" }
+
+[[wave]]
+kind = "build"
+goal = "Build an alarm that tells its observers."
+brief = '''
+Make class Alarm with subscribe(listener) and raise_alarm(text), which calls every listener with text in the order they signed up.
+Make a list log and subscribe log.append, then subscribe a second listener that appends the text in capitals to log.
+Raise an alarm for every text in alarms, then print log.
+Alarm must not print anything itself.
+'''
+starter = '''
+alarms = ["heat", "jam"]
+'''
+reference = '''
+# Observers of the line alarm
+alarms = ["heat", "jam"]
+class Alarm:
+    """Tell every listener about an alarm."""
+    def __init__(self):
+        """Start without listeners."""
+        self.listeners = []
+    def subscribe(self, listener):
+        """Add a listener."""
+        self.listeners.append(listener)
+    def raise_alarm(self, text):
+        """Call each listener with the text."""
+        for listener in self.listeners:
+            listener(text)
+log = []
+alarm = Alarm()
+alarm.subscribe(log.append)
+alarm.subscribe(lambda text: log.append(text.upper()))
+for text in alarms:
+    alarm.raise_alarm(text)
+print(log)
+'''
+wrong = '''
+# Observers of the line alarm
+alarms = ["heat", "jam"]
+class Alarm:
+    """Tell one listener about an alarm."""
+    def __init__(self):
+        """Start without a listener."""
+        self.listener = None
+    def subscribe(self, listener):
+        """Keep the listener."""
+        self.listener = listener
+    def raise_alarm(self, text):
+        """Call the listener with the text."""
+        self.listener(text)
+log = []
+alarm = Alarm()
+alarm.subscribe(log.append)
+alarm.subscribe(lambda text: log.append(text.upper()))
+for text in alarms:
+    alarm.raise_alarm(text)
+print(log)
+'''
+hints = ["One alarm can have many listeners: what holds them?", "raise_alarm loops over the list and calls each one.", "alarm.subscribe(lambda text: log.append(text.upper()))"]
+[[wave.test]]
+expected_stdout = "['heat', 'HEAT', 'jam', 'JAM']\n"
+[[wave.test]]
+expected_stdout = "['low', 'LOW']\n"
+values = { alarms = ["low"] }
+[[wave.test]]
+require = ["ClassDef", "For"]
+
+[[wave]]
+kind = "debug"
+mode = "choice"
+goal = "Compare two designs."
+brief = "Answer about the two designs."
+wrong = "1: a\n2: a"
+hints = ["Ask what you must edit to add a feature.", "A part with many jobs has many reasons to change.", "Adding beats editing."]
+[[wave.question]]
+ask = "A new report format is needed. Which design lets you add it without editing old code?"
+options = ["One function with an if for every format", "A dictionary of format functions", "A copy of the program for each format"]
+answer = "b"
+explanation = "Adding a function and one dictionary entry leaves the old formats untouched."
+[[wave.question]]
+ask = "A class reads sensors, sends e-mail and draws charts. What is wrong with it?"
+options = ["It has too few methods", "It is loosely coupled", "It has low cohesion: many unrelated jobs"]
+answer = "c"
+explanation = "Each unrelated job is one more reason to change the class."

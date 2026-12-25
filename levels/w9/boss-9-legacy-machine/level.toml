@@ -1,0 +1,63 @@
+[level]
+id = "boss-9"
+title = "The Legacy Machine"
+world = 9
+boss = true
+time_limit = 1500
+
+cutscene = '''
+# >> The oldest machine on the floor wakes up and prints nonsense.
+def f(t):
+    return t > 87 or t < 0
+
+
+print(f(90))
+# >> Snek: "NOBODY WROTE IT DOWN. NOW YOU WILL."
+'''
+
+[[wave]]
+kind = "boss"
+goal = "Review, test and repair the legacy controller."
+project = ["main.py", "legacy/__init__.py", "legacy/text.py", "legacy/controller.py", "test_controller.py"]
+readonly = ["legacy/text.py", "test_controller.py"]
+exempt = ["legacy/text.py"]
+brief = """
+legacy/text.py is taken from Python Bytes itself: normalise_output(text).
+Do not change it. Use it in matches(expected, printed): True if both are
+equal after normalise_output.
+Repair legacy/controller.py:
+average(values): the mean, or 0.0 for an empty list.
+is_hot(value): True above MAX_TEMPERATURE, which is 87.
+alarms(readings): the hot readings, in order, without changing readings.
+summary(readings): "n=3 avg=50.0 hot=1", avg with one decimal.
+main.py: at least 3 comment lines of plan first. Under a main guard, read a
+line of space-separated whole numbers with input() (no prompt text) and print
+the summary. Document the module with a docstring.
+test_controller.py is read-only: it shows part of what is checked.
+"""
+hints = [
+  "Read each function against its sentence in the brief, then run the tests.",
+  "An empty list needs its own answer before any division.",
+  "matches is one line: compare the two normalised texts.",
+]
+
+[[wave.test]]
+unittest = "test_controller.py"
+
+[[wave.test]]
+hidden = "test_secret.py"
+
+[[wave.test]]
+stdin = "70 90 95\n"
+expected_stdout = "n=3 avg=85.0 hot=2\n"
+
+[[wave.test]]
+stdin = "87\n"
+expected_stdout = "n=1 avg=87.0 hot=0\n"
+
+[[wave.test]]
+require_call = ["normalise_output"]
+file = "legacy/controller.py"
+
+[[wave.test]]
+require_plan = 3
