@@ -325,9 +325,9 @@ def make_output_safe(streams=None):
     """
     for stream in (sys.stdout, sys.stderr) if streams is None else streams:
         try:
-            "★☆".encode(stream.encoding or "utf-8")
+            "★☆·".encode(stream.encoding or "utf-8")
         except UnicodeEncodeError:
-            stream.reconfigure(encoding="utf-8")
+            stream.reconfigure(encoding="utf-8", errors=stream.errors)
 
 
 def main(argv=None):
