@@ -129,6 +129,17 @@ class ExamBankTest(unittest.TestCase):
             if item["kind"] == "explain":
                 self.assertEqual(len(set(item["options"])), 3, item["ask"])
 
+    def test_length_does_not_give_the_answer(self):
+        """The right option is rarely told apart by being the longest or the shortest."""
+        explains = [item for item in self.bank if item["kind"] == "explain"]
+        for pick in (max, min):
+            hits = 0
+            for item in explains:
+                sizes = [len(option) for option in item["options"]]
+                right = sizes["ABC".index(item["answer"])]
+                hits += right == pick(sizes) and sizes.count(right) == 1
+            self.assertLessEqual(hits / len(explains), 0.45, pick.__name__)
+
     def test_outputs_do_not_depend_on_the_hash_seed(self):
         """Another Python process prints the same, so no answer is left to chance."""
         program = ("import json; from tests.test_exam_bank import every_output; "

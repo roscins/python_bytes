@@ -107,7 +107,7 @@ b.items.append(2)
 print(a.items is b.items)
 print(a.items[0], a.items[1])
 '''
-options = ["append copies the list", "The list belongs to the class and is shared", "b was made from a"]
+options = ["append copies the list", "The list belongs to the class and is shared", "b gets its own copy of a's list when b is created"]
 answer = "B"
 shows = "True\n1 2"
 proof = 'assert a.items is Box.items and "items" not in vars(a)'
@@ -128,7 +128,7 @@ try:
 except AttributeError:
     print("hidden")
 '''
-options = ["__init__ never ran", "Private values are deleted", "The name is stored as _Safe__pin"]
+options = ["__init__ only runs the first time that s is printed", "Private values are deleted", "The name is stored as _Safe__pin"]
 answer = "C"
 shows = "hidden"
 proof = 'assert vars(s) == {"_Safe__pin": 42}'
@@ -626,7 +626,7 @@ b = Count()
 a.value += 1
 print(b.value, a.value)
 '''
-options = ["Every object copies all class attributes when it is made", "self.value += 1 creates an attribute on a, hiding the class attribute", "b was created before a changed"]
+options = ["Every object copies all class attributes when it is made", "self.value += 1 creates an attribute on a, hiding the class attribute", "b was made before a changed, so it stored the old value for itself"]
 answer = "B"
 shows = "0 1"
 proof = '''assert vars(a) == {"value": 1} and vars(b) == {}'''
@@ -643,7 +643,7 @@ class Bot:
 
 print(Bot().show())
 '''
-options = ["show returns nothing, so print receives None", "name is never set", "Methods cannot return strings"]
+options = ["show returns nothing, so print receives None", "name is set, but print cannot show a variable made in a method", "Methods cannot return strings"]
 answer = "A"
 shows = "None"
 proof = "assert Bot().show() is None"
@@ -663,7 +663,7 @@ try:
 except TypeError:
     print("TypeError")
 '''
-options = ["The class has no __init__", "greet is private", "The object is passed as a first argument, but greet takes none"]
+options = ["The class has no __init__", "Methods without a leading underscore are private to the class", "The object is passed as a first argument, but greet takes none"]
 answer = "C"
 shows = "TypeError"
 proof = "assert Bot.greet() is None"
@@ -684,7 +684,7 @@ t = Tank()
 t.fill()
 print(t.level)
 '''
-options = ["level = 5 makes a local name, not an attribute of the object", "The class attribute cannot be read through an object", "fill is never run"]
+options = ["level = 5 makes a local name, not an attribute of the object", "The class attribute cannot be read through an object", "fill runs, but changes to attributes are undone when a method returns"]
 answer = "A"
 shows = "0"
 proof = "assert vars(t) == {}"
@@ -728,7 +728,7 @@ d = Door()
 d._code = 2
 print(d._code)
 '''
-options = ["The object was created in the same file", "Underscored names are public until __init__ ends", "One underscore is only a convention; Python does not enforce it"]
+options = ["Code in the same file as a class may change its private attributes", "Underscored names are public until __init__ ends", "One underscore is only a convention; Python does not enforce it"]
 answer = "C"
 shows = "2"
 proof = '''assert vars(d) == {"_code": 2}'''
@@ -1585,7 +1585,7 @@ try:
 except AttributeError:
     print("AttributeError")
 '''
-options = ["Attributes are not inherited by any subclass", "Child.__init__ replaces Base.__init__ and never calls it", "self.x is private to Base"]
+options = ["Attributes are not inherited by any subclass", "Child.__init__ replaces Base.__init__ and never calls it", "self.x is private to Base, so no subclass is ever allowed to read it"]
 answer = "B"
 shows = "AttributeError"
 proof = '''assert "x" not in vars(c) and Base().x == 1'''
@@ -1609,7 +1609,7 @@ class D(B, C):
 
 print(D().f())
 '''
-options = ["B was defined before C", "B comes before C in the method resolution order of D", "Python picks the class with the shortest name"]
+options = ["B was defined later in the file than C, so its method replaces C's", "B comes before C in the method resolution order of D", "Python picks the class with the shortest name"]
 answer = "B"
 shows = "B"
 proof = "assert D.__mro__.index(B) < D.__mro__.index(C)"
@@ -1648,7 +1648,7 @@ try:
 except TypeError:
     print("unhashable")
 '''
-options = ["The two objects are equal", "A set cannot hold objects, only numbers", "Defining __eq__ without __hash__ makes objects unhashable"]
+options = ["The two objects are equal, and a set refuses the same value twice", "A set cannot hold objects, only numbers", "Defining __eq__ without __hash__ makes objects unhashable"]
 answer = "C"
 shows = "unhashable"
 proof = "assert P.__hash__ is None"
@@ -1672,7 +1672,7 @@ class Dog(Pet):
 
 print(Dog().introduce())
 '''
-options = ["Pet.sound is deleted when Dog is defined", "introduce was copied into Dog", "self.sound() looks up the method on the object's own class first"]
+options = ["Pet.sound is deleted when Dog is defined", "introduce was copied into Dog, with the word woof written into it", "self.sound() looks up the method on the object's own class first"]
 answer = "C"
 shows = "Rex says woof"
 proof = "assert Dog.introduce is Pet.introduce"
@@ -1696,7 +1696,7 @@ try:
 except TypeError:
     print("TypeError")
 '''
-options = ["A class with a base class cannot be created", "It does not implement every abstract method", "abc classes are only type hints"]
+options = ["A class with a base class cannot be created", "It does not implement every abstract method", "Classes that import abc are only type hints and can never be created"]
 answer = "B"
 shows = "TypeError"
 proof = '''assert Half.__abstractmethods__ == {"stop"}'''
@@ -1813,7 +1813,7 @@ class Dog(Animal):
 
 print(isinstance(Dog(), Animal))
 '''
-options = ["Dog and Animal have the same methods", "isinstance is True for any two classes", "A subclass object is also an instance of its base classes"]
+options = ["isinstance compares the methods, and both of the classes have none", "isinstance is True for any two classes", "A subclass object is also an instance of its base classes"]
 answer = "C"
 shows = "True"
 proof = "assert Dog.__mro__[1] is Animal"
@@ -1913,7 +1913,7 @@ grid = [[]] * 2
 grid[0].append(7)
 print(grid)
 '''
-options = ["Both places refer to one inner list", "append adds to every list in grid", "* 2 doubles each value"]
+options = ["Both places refer to one inner list", "append adds to every list in grid", "* 2 makes two separate lists, and append is then run on both"]
 answer = "A"
 shows = "[[7], [7]]"
 proof = "assert grid[0] is grid[1]"
@@ -2230,7 +2230,7 @@ b = copy.copy(a)
 b[0].append(2)
 print(a)
 '''
-options = ["copy.copy copies only the outer list; the inner lists are shared", "copy.copy returns the same list", "append changes every list of equal value"]
+options = ["copy.copy copies only the outer list; the inner lists are shared", "copy.copy returns the very same outer list under a second name, b", "append changes every list of equal value"]
 answer = "A"
 shows = "[[1, 2]]"
 proof = "assert b is not a and b[0] is a[0]"
@@ -2239,16 +2239,17 @@ proof = "assert b is not a and b[0] is a[0]"
 week = 36
 level = "7-1"
 kind = "explain"
-ask = "Why do all three rows change?"
+ask = "Why does small still hold 1 after big changed?"
 code = '''
-rows = [[]] * 3
-rows[0].append(1)
-print(rows)
+small = [1]
+big = small
+big = big + [2]
+print(small)
 '''
-options = ["* repeats the reference to one list three times", "append works on all lists in the outer list", "The three lists are equal, so Python merges them"]
-answer = "A"
-shows = "[[1], [1], [1]]"
-proof = "assert rows[0] is rows[1] is rows[2]"
+options = ["small was copied at the moment the second name was made", "Lists stop being shared as soon as one of them is printed", "+ built a new list and only the name big was moved to it"]
+answer = "C"
+shows = "[1]"
+proof = "assert small is not big"
 
 [[question]]
 week = 36
@@ -2279,7 +2280,7 @@ before = sys.getrefcount(a)
 b = a
 print(sys.getrefcount(a) - before)
 '''
-options = ["The list was copied, and the copy is counted", "A new name is one more reference to the same object", "getrefcount counts the items in the list"]
+options = ["The list was copied, and the copy is counted", "A new name is one more reference to the same object", "getrefcount counts how many lines of the program have used the name a"]
 answer = "B"
 shows = "1"
 proof = "assert b is a"
@@ -2355,19 +2356,16 @@ answer = "111\n103\n107\n11"
 week = 37
 level = "7-2"
 kind = "explain"
-ask = "Why is the second line [1, 2] and not [2]?"
+ask = "Why does the program print 1 [2, 3]?"
 code = '''
-def add(n, seen=[]):
-    seen.append(n)
-    return seen
-
-print(add(1))
-print(add(2))
+def f(first, *rest):
+    print(first, rest and list(rest))
+f(1, 2, 3)
 '''
-options = ["append returns the old list", "The default list is made once, at def", "seen is a global name"]
-answer = "B"
-shows = "[1]\n[1, 2]"
-proof = "assert add.__defaults__[0] == [1, 2]"
+options = ["A list is made of the arguments only when there are exactly three", "*rest takes the first two, and first is given whatever remains", "first takes one argument, and *rest collects all that are left"]
+answer = "C"
+shows = "1 [2, 3]"
+proof = "assert f.__code__.co_argcount == 1"
 
 [[question]]
 week = 37
@@ -2383,7 +2381,7 @@ try:
 except TypeError:
     print("TypeError")
 '''
-options = ["y has no value", "x is a reserved name", "x is positional-only"]
+options = ["y has no value", "x is a reserved name that Python keeps for positional arguments", "x is positional-only"]
 answer = "C"
 shows = "TypeError"
 proof = "assert move(1) == 1\nassert move.__code__.co_posonlyargcount == 1"
@@ -2683,16 +2681,15 @@ week = 37
 level = "7-2"
 kind = "trace"
 line = 2
-watch = "box"
+watch = "len(args), sorted(kwargs)"
 code = '''
-def tally(key, box={}):
-    box[key] = box.get(key, 0) + 1
-
-tally("a")
-tally("b")
-tally("a")
+def note(*args, **kwargs):
+    pass
+note(1, a=2)
+note(z=0, b=1)
+note(*[1, 2], **{"c": 3})
 '''
-answer = "{'a': 1}\n{'a': 1, 'b': 1}\n{'a': 2, 'b': 1}"
+answer = "(1, ['a'])\n(0, ['b', 'z'])\n(2, ['c'])"
 
 [[question]]
 week = 37
@@ -2708,7 +2705,7 @@ try:
 except TypeError:
     print("TypeError")
 '''
-options = ["The default of b cannot be replaced", "Parameters after * can only be given by keyword", "f takes no positional arguments at all"]
+options = ["The default of b is fixed when def runs and can never be replaced", "Parameters after * can only be given by keyword", "f takes no positional arguments at all"]
 answer = "B"
 shows = "TypeError"
 proof = "assert f(1, b=2) == 3"
@@ -2717,19 +2714,17 @@ proof = "assert f(1, b=2) == 3"
 week = 37
 level = "7-2"
 kind = "explain"
-ask = "Why is the second result 2?"
+ask = "Why does f(**d) print 3 7?"
 code = '''
-def f(seen=[]):
-    seen.append(1)
-    return len(seen)
-
-print(f())
-print(f())
+def f(width, height):
+    print(width, height)
+d = {"height": 7, "width": 3}
+f(**d)
 '''
-options = ["The default list is created once and reused between calls", "append returns the old length", "len counts the arguments of the call"]
-answer = "A"
-shows = "1\n2"
-proof = "assert len(f.__defaults__[0]) == 2"
+options = ["** passes the values of d in the order they were stored in", "** gives f the whole dictionary as its first argument, width", "** passes each key of d as the name of a keyword argument"]
+answer = "C"
+shows = "3 7"
+proof = '''assert f(**{"height": 2, "width": 1}) is None'''
 
 [[question]]
 week = 37
@@ -2742,7 +2737,7 @@ def count(*args):
 
 print(count([1, 2, 3]))
 '''
-options = ["*args counts only the first item of a list", "len(args) is always 1", "The list arrives as one argument, not three"]
+options = ["*args counts only the first item of a list", "len(args) gives the number of parameters written after the star", "The list arrives as one argument, not three"]
 answer = "C"
 shows = "1"
 proof = "assert count(*[1, 2, 3]) == 3"
@@ -2780,7 +2775,7 @@ def f(n=x):
 x = 9
 print(f())
 '''
-options = ["x = 9 makes a second x inside f", "A default value is evaluated when def runs", "Parameters cannot see global names"]
+options = ["x = 9 makes a second x inside f", "A default value is evaluated when def runs", "A parameter cannot see global names, so Python guesses the value 5"]
 answer = "B"
 shows = "5"
 proof = "assert f.__defaults__ == (5,)"
@@ -2863,7 +2858,7 @@ pairs = zip([1, 2], "ab")
 print(list(pairs))
 print(list(pairs))
 '''
-options = ["zip is an iterator and is used up", "list() empties the input lists", "zip only works with lists"]
+options = ["zip is an iterator and is used up", "list() empties the input lists", "zip pairs the items only the first time that a list is printed"]
 answer = "A"
 shows = "[(1, 'a'), (2, 'b')]\n[]"
 proof = "assert iter(pairs) is pairs\nassert next(pairs, None) is None"
@@ -3212,16 +3207,16 @@ answer = "('h', 2)\n('e', 1)\n('y', 4)"
 week = 38
 level = "7-3"
 kind = "explain"
-ask = "Why is the second list empty?"
+ask = "Why does the program print [3, 1, 2] after sorted?"
 code = '''
-m = map(lambda n: n, [1, 2])
-print(list(m))
-print(list(m))
+a = [3, 1, 2]
+sorted(a, key=lambda n: n)
+print(a)
 '''
-options = ["A map object is an iterator and is already used up", "list() deletes the items of its argument", "The lambda only works once"]
+options = ["sorted returns a new list and the result was not stored", "sorted only works on lists that hold words, not numbers", "A key function stops sorted from moving any of the items"]
 answer = "A"
-shows = "[1, 2]\n[]"
-proof = "assert iter(m) is m"
+shows = "[3, 1, 2]"
+proof = "assert sorted(a) == [1, 2, 3]"
 
 [[question]]
 week = 38
@@ -3236,7 +3231,7 @@ m = map(show, [1, 2])
 print("start")
 left = list(m)
 '''
-options = ["map runs after the program has ended", "map is lazy: it calls the function when a value is asked for", "print inside map is ignored"]
+options = ["map runs after the program has ended", "map is lazy: it calls the function when a value is asked for", "print inside a function given to map is ignored until the program ends"]
 answer = "B"
 shows = "start\n1\n2"
 proof = "assert list(m) == []"
@@ -3267,7 +3262,7 @@ ask = "Why does all([]) give True?"
 code = '''
 print(all([]))
 '''
-options = ["There is no item that is false", "An empty list counts as true", "all returns True when it has nothing to return"]
+options = ["There is no item that is false", "An empty list counts as true", "all looks only at the first item, and a missing item is skipped as true"]
 answer = "A"
 shows = "True"
 proof = "assert bool([]) is False and any([]) is False"
@@ -3284,7 +3279,7 @@ def check(n):
 m = map(check, [1, 2])
 print("done")
 '''
-options = ["The list is empty", "map never ran, because nothing asked for its values", "check returns None"]
+options = ["map skips the call when the function does not return a value", "map never ran, because nothing asked for its values", "check returns None"]
 answer = "B"
 shows = "done"
 proof = '''assert hasattr(m, "__next__")'''
@@ -3438,7 +3433,7 @@ try:
 except UnboundLocalError:
     print("UnboundLocalError")
 '''
-options = ["Globals cannot be read in functions", "Assigning makes n local in all of bump", "n was deleted"]
+options = ["Globals cannot be read in functions", "Assigning makes n local in all of bump", "n was removed when the def of bump was run"]
 answer = "B"
 shows = "UnboundLocalError"
 proof = 'assert "n" in bump.__code__.co_varnames'
@@ -3904,22 +3899,18 @@ proof = "assert fs[0] is not fs[1] and fs[0].__closure__[0] is fs[1].__closure__
 week = 39
 level = "7-4"
 kind = "explain"
-ask = "Why does bump() raise UnboundLocalError?"
+ask = "Why does the program print 2 although add() set count to 7?"
 code = '''
-n = 0
-
-def bump():
-    n = n + 1
-
-try:
-    bump()
-except UnboundLocalError:
-    print("error")
+count = 2
+def add():
+    count = 7
+add()
+print(count)
 '''
-options = ["Global names cannot be read in functions", "The assignment makes n local in the whole function body", "n is an int, and ints cannot change"]
+options = ["A global keeps its first value until the program has finished", "add made its own local count, so the global was never changed", "print runs before add, because the def comes first in the file"]
 answer = "B"
-shows = "error"
-proof = '''assert "n" in bump.__code__.co_varnames'''
+shows = "2"
+proof = '''assert "count" in add.__code__.co_varnames'''
 
 [[question]]
 week = 39
@@ -3934,7 +3925,7 @@ def read():
 
 print(read())
 '''
-options = ["n is copied into the function when def runs", "Every global is also a local", "A function may read a global name it never assigns"]
+options = ["n is copied into the function when def runs", "Every global name is also made as a local name in each function", "A function may read a global name it never assigns"]
 answer = "C"
 shows = "4"
 proof = "n = 9; assert read() == 9"
@@ -3956,7 +3947,7 @@ def make():
 step = make()
 print(step())
 '''
-options = ["n became a global variable", "make never really returns", "The closure keeps the cell that holds n alive"]
+options = ["n became a global variable", "make has not returned yet, so all its local names still exist", "The closure keeps the cell that holds n alive"]
 answer = "C"
 shows = "8"
 proof = '''assert step.__closure__[0].cell_contents == 8 and "n" not in globals()'''
@@ -4611,20 +4602,22 @@ proof = '''assert hi.__closure__[0].cell_contents.__name__ == "hi"'''
 week = 41
 level = "7-5"
 kind = "explain"
-ask = "Why is ready printed before anything calls f?"
+ask = "Why does f(3) print 7 and not 8?"
 code = '''
-def deco(g):
-    print("ready")
-    return g
-
-@deco
-def f():
-    return 1
+def inc(g):
+    return lambda x: g(x) + 1
+def dbl(g):
+    return lambda x: g(x) * 2
+@inc
+@dbl
+def f(x):
+    return x
+print(f(3))
 '''
-options = ["A decorator runs when the function is defined", "print is run while the file is being read, not executed", "Python calls every function once to test it"]
-answer = "A"
-shows = "ready"
-proof = "assert f() == 1"
+options = ["Python applies stacked decorators in alphabetical order of names", "The decorator nearest the def wraps first, so 1 is added after doubling", "Only the top decorator is used, and it adds one to the argument"]
+answer = "B"
+shows = "7"
+proof = "assert f(0) == 1"
 
 [[question]]
 week = 41
@@ -4642,7 +4635,7 @@ def f(n):
 f(1)
 f(1)
 '''
-options = ["The second call is removed by Python", "print works only once in each function", "lru_cache returns the stored result for the same argument"]
+options = ["Python notices that the line is repeated and removes the second call", "print works only once in each function", "lru_cache returns the stored result for the same argument"]
 answer = "C"
 shows = "run"
 proof = "assert f.cache_info().hits == 1"
@@ -4685,7 +4678,7 @@ def f():
 
 print(f())
 '''
-options = ["Decorated functions cannot return values", "f has no parameters", "The wrapper does not return what f returns"]
+options = ["Decorated functions cannot return values", "f has no parameters, so there is nothing for it to give back", "The wrapper does not return what f returns"]
 answer = "C"
 shows = "None"
 proof = "assert f() is None"
@@ -4867,7 +4860,7 @@ try:
 except AttributeError:
     print("AttributeError")
 '''
-options = ["x is private", "A named tuple is immutable", "P has no field x"]
+options = ["x is private", "A named tuple is immutable", "P has no field called x until it has been assigned once"]
 answer = "B"
 shows = "AttributeError"
 proof = "assert isinstance(p, tuple) and p.x == 1"
@@ -5172,21 +5165,17 @@ answer = "2\n7\n8"
 week = 42
 level = "8-1"
 kind = "explain"
-ask = "Why does p.x = 5 fail?"
+ask = "Why does P._make([1, 2]) work without calling P(1, 2)?"
 code = '''
 import collections
-
-P = collections.namedtuple("P", "x")
-p = P(1)
-try:
-    p.x = 5
-except AttributeError:
-    print("AttributeError")
+P = collections.namedtuple("P", "x y")
+p = P._make([1, 2])
+print(p)
 '''
-options = ["Fields can be read only once", "A named tuple is a tuple, so it is immutable", "x was never defined"]
+options = ["A list with two items is already the same type as a P", "_make builds a new P from the items of any iterable", "_make changes the last P that the program has created"]
 answer = "B"
-shows = "AttributeError"
-proof = "assert isinstance(p, tuple)"
+shows = "P(x=1, y=2)"
+proof = "assert type(p) is P and p == (1, 2)"
 
 [[question]]
 week = 42
@@ -5201,7 +5190,7 @@ a = P(1)
 b = a._replace(x=2)
 print(a.x)
 '''
-options = ["Names starting with _ never change anything", "It changes only copies made by make", "It returns a new tuple with the field replaced"]
+options = ["Names starting with _ never change anything", "It changes the tuple and then changes it back again when the line ends", "It returns a new tuple with the field replaced"]
 answer = "C"
 shows = "1"
 proof = "assert b is not a and b.x == 2"
@@ -5222,7 +5211,7 @@ a = P(1)
 b = P(1)
 print(a == b)
 '''
-options = ["@dataclass writes an __eq__ that compares the fields", "All instances of one class are equal", "Both names refer to the same object"]
+options = ["@dataclass writes an __eq__ that compares the fields", "All instances of one class are equal", "Python makes only one object when two calls get the same arguments"]
 answer = "A"
 shows = "True"
 proof = '''assert a is not b and "__eq__" in vars(P)'''
@@ -5239,7 +5228,7 @@ P = collections.namedtuple("P", "x y")
 p = P(1, 2)
 print(isinstance(p, tuple))
 '''
-options = ["Every object with fields is a tuple", "p has exactly two items", "namedtuple creates a subclass of tuple"]
+options = ["Every object with fields is a tuple", "Anything that holds exactly two items counts as a tuple in Python", "namedtuple creates a subclass of tuple"]
 answer = "C"
 shows = "True"
 proof = "assert P.__mro__[1] is tuple"
@@ -5351,16 +5340,14 @@ answer = "7 [5, 6]\nTrue [5, 6, 7]\n['a', 'bb', 'cc']"
 week = 43
 level = "8-2"
 kind = "trace"
-line = 4
-watch = "a, b"
+line = 3
+watch = "len(a), a[-1]"
 code = '''
-a = [1]
-b = a
-for n in [2, 3]:
-    a += [n]
-a = a + [4]
+a = [1, 2, 3]
+for i in range(3):
+    a[i:i + 1] = [a[i], a[i] * 10]
 '''
-answer = "([1, 2], [1, 2])\n([1, 2, 3], [1, 2, 3])"
+answer = "(4, 3)\n(5, 3)\n(6, 3)"
 
 [[question]]
 week = 43
@@ -5713,7 +5700,7 @@ try:
 except TypeError:
     print("TypeError")
 '''
-options = ["Tuples copy their lists before changing them", "The list grows first, then assigning into the tuple fails", "+= always raises on lists"]
+options = ["Tuples copy their lists before changing them", "The list grows first, then assigning into the tuple fails", "+= always raises an error when it is used on a list inside anything"]
 answer = "B"
 shows = "TypeError"
 proof = "assert a[0] == [1, 2]"
@@ -5764,7 +5751,7 @@ a = [2, 1]
 sorted(a)
 print(a)
 '''
-options = ["Lists are immutable inside function calls", "a is already sorted", "sorted builds a new list; only .sort() works in place"]
+options = ["Lists are immutable inside function calls", "sorted changes a, but print shows the value from before the call", "sorted builds a new list; only .sort() works in place"]
 answer = "C"
 shows = "[2, 1]"
 proof = "assert sorted(a) is not a"
@@ -5782,7 +5769,7 @@ try:
 except IndexError:
     print("IndexError")
 '''
-options = ["Slices are cut down to the length of the sequence", "Python adds empty items up to 5", "Index 5 is the same as index 0"]
+options = ["Slices are cut down to the length of the sequence", "Python adds empty items up to 5", "Index 5 wraps around to the start and the slice then stops at once"]
 answer = "A"
 shows = "[]\nIndexError"
 proof = "assert slice(5, None).indices(2) == (2, 2, 1)"
@@ -5848,22 +5835,23 @@ week = 44
 level = "8-3"
 kind = "predict"
 code = '''
-class Down:
-    def __init__(self, n):
-        self.n = n
+class Letters:
+    def __init__(self, word):
+        self.word = word
+    def __iter__(self):
+        return Walk(self.word)
+class Walk:
+    def __init__(self, word):
+        self.left = list(word)
     def __iter__(self):
         return self
     def __next__(self):
-        if self.n == 0:
+        if not self.left:
             raise StopIteration
-        self.n -= 1
-        return self.n
-
-d = Down(3)
-print(next(d))
-print(list(d), list(d))
+        return self.left.pop()
+print(list(zip(Letters("ab"), Letters("xyz"))))
 '''
-answer = "2\n[1, 0] []"
+answer = "[('b', 'z'), ('a', 'y')]"
 
 [[question]]
 week = 44
@@ -5937,7 +5925,7 @@ from itertools import count, islice
 evens = map(lambda n: n * 2, count())
 print(list(islice(evens, 3)))
 '''
-options = ["count() stops at 100", "Items are made only when asked for", "map stores three items"]
+options = ["count() stops by itself after as many steps as there are lines", "Items are made only when asked for", "map stores three items"]
 answer = "B"
 shows = "[0, 2, 4]"
 proof = "assert next(evens) == 6"
@@ -6271,16 +6259,17 @@ answer = "(1, 20)\n(4, 50)\n(7, 80)"
 week = 44
 level = "8-3"
 kind = "explain"
-ask = "Why is the second total 0?"
+ask = "Why does the loop print only 2 and 3?"
 code = '''
-it = iter([1, 2])
-print(sum(it))
-print(sum(it))
+it = iter([1, 2, 3])
+next(it)
+for x in it:
+    print(x)
 '''
-options = ["The iterator was reset to empty lists", "The first sum used the iterator up", "sum can only be called once in a program"]
-answer = "B"
-shows = "3\n0"
-proof = "assert next(it, None) is None"
+options = ["next had already taken the first value from the iterator", "The value 1 counts as false, so the loop leaves it out", "A for loop always skips the first item of an iterator"]
+answer = "A"
+shows = "2\n3"
+proof = "assert next(iter([1])) == 1"
 
 [[question]]
 week = 44
@@ -6294,7 +6283,7 @@ for x in a:
 for x in a:
     print(x)
 '''
-options = ["A list rewinds itself when a loop ends", "The second loop reads a copy of the list", "Each loop asks the list for a new iterator"]
+options = ["A list rewinds itself when a loop ends", "The first loop leaves a hidden copy of the list behind for the second", "Each loop asks the list for a new iterator"]
 answer = "C"
 shows = "1\n2\n1\n2"
 proof = "assert iter(a) is not iter(a)"
@@ -6311,7 +6300,7 @@ try:
 except TypeError:
     print("TypeError")
 '''
-options = ["A list is iterable but is not an iterator", "The list is empty", "next only works on numbers"]
+options = ["A list is iterable but is not an iterator", "next only works on a list that has at least two items left in it", "next only works on numbers"]
 answer = "A"
 shows = "TypeError"
 proof = '''assert not hasattr(a, "__next__")'''
@@ -6327,7 +6316,7 @@ import itertools
 c = itertools.count()
 print(list(itertools.islice(c, 3)))
 '''
-options = ["Python removes infinite loops", "islice takes only as many values as asked for", "count stops by itself at 1000"]
+options = ["Python finds endless loops while reading the file and removes them", "islice takes only as many values as asked for", "count stops by itself at 1000"]
 answer = "B"
 shows = "[0, 1, 2]"
 proof = "assert next(itertools.count()) == 0"
@@ -6499,7 +6488,7 @@ g = gen()
 print("made")
 next(g)
 '''
-options = ["print is delayed", "gen() failed silently", "The body runs only at next()"]
+options = ["print is held back until the program ends", "gen() failed silently", "The body runs only at next()"]
 answer = "C"
 shows = "made\ninside"
 proof = "import inspect\nassert inspect.getgeneratorstate(gen()) == 'GEN_CREATED'"
@@ -7430,25 +7419,21 @@ week = 41
 level = "7-5"
 kind = "predict"
 code = '''
-def a(func):
-    def w():
-        return "a" + func() + "a"
-    return w
-
-def b(func):
-    def w():
-        return "b" + func() + "b"
-    return w
-
-@a
-@b
-def f():
-    return "-"
-
-print(f())
+def numbered(f):
+    calls = []
+    def wrapper(word):
+        calls.append(word)
+        return f"{len(calls)}:{f(word)}"
+    return wrapper
+@numbered
+def up(word):
+    return word.upper()
+@numbered
+def same(word):
+    return word
+print(up("a"), up("b"), same("c"))
 '''
-answer = '''
-ab-ba'''
+answer = "1:A 2:B 1:c"
 
 [[question]]
 week = 41
@@ -8476,7 +8461,7 @@ def naturals():
 g = naturals()
 print(next(g), next(g))
 '''
-options = ["A generator makes one value at a time, when asked", "The values are stored on disk", "Python stops every loop after a while"]
+options = ["A generator makes one value at a time, when asked", "The values are written to a file on disk, so memory is never used up", "Python stops every loop after a while"]
 answer = "A"
 shows = "0 1"
 proof = "assert next(g) == 2"
