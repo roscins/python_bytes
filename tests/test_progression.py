@@ -101,12 +101,12 @@ class TestLoading(unittest.TestCase):
         cls.curriculum = load_curriculum()
 
     def test_all_items_are_loaded_in_file_order(self):
-        """48 items: 40 levels and 8 bosses, World 1 first."""
+        """60 items: 50 levels and 10 bosses, World 1 first."""
         ids = self.curriculum.ids()
-        self.assertEqual(len(ids), 48)
+        self.assertEqual(len(ids), 60)
         self.assertEqual(ids[0], "1-1")
         self.assertEqual(ids[5], "boss-1")
-        self.assertEqual(ids[-1], "boss-8")
+        self.assertEqual(ids[-1], "boss-10")
 
     def test_find_gives_the_item_or_none(self):
         """find() returns the item, or None for an unknown id."""
@@ -328,10 +328,16 @@ class TestRuleOne(unittest.TestCase):
         self.assertEqual(self.check("2-1", "x = round(2.5)\nprint(x)"), [])
 
     def test_unlisted_construct_is_reported_as_not_listed(self):
-        """`global` is in no level."""
-        problems = self.check("8-5", "def f():\n    global x\n    x = 1")
-        self.assertTrue(mentions(problems, "Global"))
+        """`async def` is in no level."""
+        problems = self.check("10-5", "async def f():\n    pass")
+        self.assertTrue(mentions(problems, "AsyncFunctionDef"))
         self.assertTrue(mentions(problems, "not listed"))
+
+    def test_global_waits_for_7_4(self):
+        """`global` is not allowed before the level that teaches scopes."""
+        code = "def f():\n    global x\n    x = 1"
+        self.assertTrue(mentions(self.check("7-3", code), "Global"))
+        self.assertEqual(self.check("7-4", code), [])
 
     def test_if_is_not_yet_allowed_in_1_4(self):
         """Comparisons arrive in 1-4, if only in 2-2."""
@@ -362,8 +368,8 @@ class TestRuleOne(unittest.TestCase):
         self.assertTrue(mentions(self.check("2-5", "x = 1\nx.append(1)"), "method:append"))
 
     def test_import_of_unlisted_module_is_reported(self):
-        """random is in no level."""
-        self.assertTrue(mentions(self.check("8-5", "import random"), "import:random"))
+        """socket is in no level."""
+        self.assertTrue(mentions(self.check("10-5", "import socket"), "import:socket"))
 
     def test_a_bare_node_allows_all_its_sub_forms(self):
         """If a level lists Compare itself, every comparison is allowed."""

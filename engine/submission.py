@@ -41,6 +41,8 @@ def grade_text(wave, number, text):
         problem = sheet_problem(wave, text or "")
         if problem:
             return WaveSubmission(number, wave, "your code", None, text or "", problem)
-    if text is not None and text.strip() != "":
+    if isinstance(text, dict):
+        result = grade_wave(wave, text)
+    elif text is not None and text.strip() != "":
         result = grade_wave(wave, text)
     return WaveSubmission(number, wave, "your code", result, text or "")

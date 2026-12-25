@@ -23,12 +23,13 @@ import time
 from pathlib import Path
 
 from engine.progress import is_number, progress_from_dict
+from engine.workspace import starting_text
 from engine.scoring import STARTING_COINS
 
-SAVE_VERSION = 3
+SAVE_VERSION = 4
 
 # The versions this game can still read.
-READABLE_VERSIONS = [1, 2, 3]
+READABLE_VERSIONS = [1, 2, 3, 4]
 
 # On Windows another program (a virus scanner, the indexer) can hold the save
 # file for a moment. Replacing it is tried this many times, this long apart.
@@ -229,12 +230,27 @@ def read_buffers(state, buffers, path):
         result[level_id] = {}
         for key in waves:
             text = waves[key]
-            if not key.isdigit() or not isinstance(text, str):
+            if not key.isdigit() or not is_buffer(text):
                 raise SaveError(f"{path}: level {level_id}: a wave's code must be text")
             number = int(key)
-            if 1 <= number <= len(level.waves):
+            if not 1 <= number <= len(level.waves):
+                continue
+            wave = level.waves[number - 1]
+            if wave.is_project() and isinstance(text, dict):
+                files = starting_text(wave)
+                for path in files:
+                    files[path] = text.get(path, files[path])
+                result[level_id][number] = files
+            elif not wave.is_project() and isinstance(text, str):
                 result[level_id][number] = text
     return result
+
+
+def is_buffer(value):
+    """Return True if `value` is a wave's code: a text, or {path: text}."""
+    if isinstance(value, dict):
+        return all(isinstance(text, str) for text in value.values())
+    return isinstance(value, str)
 
 
 def whole_number(data, key, path):

@@ -181,7 +181,7 @@ class TestKeepOldSave(unittest.TestCase):
         old = path.with_name("save.json.old")
         old.write_text("older", encoding="utf-8")
         keep_old_save(path)
-        self.assertEqual(json.loads(old.read_text(encoding="utf-8"))["version"], 3)
+        self.assertEqual(json.loads(old.read_text(encoding="utf-8"))["version"], 4)
 
 
 if __name__ == "__main__":

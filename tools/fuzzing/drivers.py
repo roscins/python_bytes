@@ -67,6 +67,11 @@ class Game:
             import termios
             master, self.slave = pty.openpty()
             self.set_size(master, *size)
+            # Without flow control: a typed Ctrl-S would freeze the pretend
+            # terminal for good, as it freezes a real one until Ctrl-Q.
+            settings = termios.tcgetattr(self.slave)
+            settings[0] = settings[0] & ~termios.IXON
+            termios.tcsetattr(self.slave, termios.TCSANOW, settings)
             self.settings = termios.tcgetattr(self.slave)
             self.process = subprocess.Popen(command, stdin=self.slave, stdout=self.slave, **options)
             self.writer = self.reader = master
@@ -124,8 +129,8 @@ class Game:
         # In the middle of a typed line, nothing new is reported until Enter.
         if self.mode == "key" and self.in_line and b"\r" not in data and b"\n" not in data:
             expect_ready = False
-        retries = 2
-        retry_at = time.monotonic() + 2
+        retries = 6
+        retry_at = time.monotonic() + 1
         deadline = time.monotonic() + limit
         while True:
             data = self.pump(data)
@@ -139,7 +144,7 @@ class Game:
             # The line editor can take an Enter as part of a key code: press it again.
             if self.mode == "key" and self.in_line and retries and time.monotonic() > retry_at:
                 data = data + b"\r"
-                retries, retry_at = retries - 1, time.monotonic() + 2
+                retries, retry_at = retries - 1, time.monotonic() + 0.7
             if time.monotonic() > deadline:
                 screen = self.screen.text() if self.mode == "key" else self.output[-300:]
                 last = [t for t in screen.split("\n") if t.strip()][-1:] or [""]
@@ -230,6 +235,10 @@ class Run:
         game = self.game
         self.report(invariants.traceback_problems(game.errors, game.output[-20000:]))
         if game.mode == "key":
+            # While a line is typed the terminal echoes it, and a long one is
+            # the line editor's to wrap: that is not the game's drawing.
+            if game.in_line:
+                game.screen.overflow = None
             self.report(invariants.screen_problems(game.screen))
         elif game.mode == "line":
             self.report(invariants.plain_problems(game.output))
@@ -323,13 +332,20 @@ class Run:
 
     def solve(self, step):
         """Go to a wave, type an answer and hand it in."""
-        text = step["text"].strip("\n")
+        answer = step["text"]
+        # A project wave has one text for each file the player can edit.
+        files = answer if isinstance(answer, dict) else {None: answer}
+        text = "" if isinstance(answer, dict) else answer.strip("\n")
         if self.game.mode != "key":
             # ":map" first: play works as a command only outside a wave.
-            for command in (":map", f"play {step['level']}", f":wave {step['wave']}", ":clear"):
+            for command in (":map", f"play {step['level']}", f":wave {step['wave']}"):
                 self.press_line(command)
-            for part in text.split("\n"):
-                self.press_line(part)
+            for path, source in files.items():
+                if path is not None:
+                    self.press_line(f":file {path}")
+                self.press_line(":clear")
+                for part in source.strip("\n").split("\n"):
+                    self.press_line(part)
             self.press_line(":submit")
             return
         self.go_to_wave(step)
@@ -337,8 +353,14 @@ class Run:
         if step["mode"] in ("choice", "review"):
             self.answer_quiz(step, text)
         else:
-            self.type(up * 40 + "\x1b[H" + "\x1b[3~" * step["starter"] + "\x1b[3~" * 300, STEP_LIMIT)
-            self.type(text.replace("\n", "\r"), STEP_LIMIT)
+            for path, source in files.items():
+                if path is not None:
+                    self.type("\x05", STEP_LIMIT)
+                    self.type(f"file {path}\r", STEP_LIMIT)
+                # A project's files are longer than the rows Up can cross at once.
+                self.type(up * 200 + "\x1b[H" + "\x1b[3~" * step["starter"] + "\x1b[3~" * 300,
+                          STEP_LIMIT)
+                self.type(source.strip("\n").replace("\n", "\r"), STEP_LIMIT)
         self.type("\x13", RUN_STEP_LIMIT)
         if step["level"].startswith("boss") and step["kind"] == "right":
             state = invariants.read_save(self.save)[0]

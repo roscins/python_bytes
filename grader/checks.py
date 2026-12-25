@@ -13,7 +13,7 @@ import math
 import re
 import tokenize
 
-from runner.process import DEFAULT_TIME_LIMIT, run_code, run_files
+from runner.process import DEFAULT_TIME_LIMIT, Project, run_code, run_files, run_project
 
 # The keys that say what kind of test a [[wave.test]] table is.
 TEST_KINDS = [
@@ -27,6 +27,7 @@ TEST_KINDS = [
     "catches",
     "require_call",
     "require_plan",
+    "unittest",
 ]
 
 # Friendly names for the Python constructs levels ask for most. Any other
@@ -88,9 +89,12 @@ def as_json_value(value):
 with open("call.json", encoding="utf-8") as call_file:
     call = json.load(call_file)
 
-spec = importlib.util.spec_from_file_location("player", "player.py")
-player = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(player)
+if "module" in call:
+    player = importlib.import_module(call["module"])
+else:
+    spec = importlib.util.spec_from_file_location("player", "player.py")
+    player = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(player)
 
 if not hasattr(player, call["name"]):
     print(MARKER + "MISSING")
@@ -196,6 +200,10 @@ def problem_with_run(result, time_limit=DEFAULT_TIME_LIMIT):
         return (f"Your program ran for more than {time_limit:g} seconds. "
                 "Is there a loop that never ends?")
     if result.exit_code != 0:
+        if result.project_paths:
+            place = result.error_place()
+            where = "" if place is None else f" in {place[0]} on line {place[1]}"
+            return f"Your program stopped with an error{where}: {result.error_line()}"
         number = result.error_line_number()
         if number is None:
             return f"Your program stopped with an error: {result.error_line()}"
@@ -428,10 +436,16 @@ def check_call(test, code, time_limit=DEFAULT_TIME_LIMIT):
     """Calling test["call"] with test["args"] must return test["expected"]."""
     call = call_text(test)
     name = f"{call} returns {test['expected']!r}"
-    call_json = json.dumps({"name": test["call"], "args": test.get("args", [])})
-    files = {PLAYER_FILE: code, CALL_FILE: call_json, CALL_SCRIPT_FILE: CALL_SCRIPT}
-    result = run_files(files, CALL_SCRIPT_FILE, test.get("stdin", ""), time_limit,
-                       test.get("data"))
+    wanted = {"name": test["call"], "args": test.get("args", [])}
+    if isinstance(code, Project):
+        wanted["module"] = test["module"]
+        extra = {CALL_FILE: json.dumps(wanted), CALL_SCRIPT_FILE: CALL_SCRIPT}
+        result = run_project(code, test.get("stdin", ""), time_limit, test.get("data"),
+                             ("run", CALL_SCRIPT_FILE), extra)
+    else:
+        files = {PLAYER_FILE: code, CALL_FILE: json.dumps(wanted), CALL_SCRIPT_FILE: CALL_SCRIPT}
+        result = run_files(files, CALL_SCRIPT_FILE, test.get("stdin", ""), time_limit,
+                           test.get("data"))
     problem = problem_with_run(result, time_limit)
     if problem:
         return CheckResult(False, name, problem, error_text=traceback_of(test, result))
@@ -582,6 +596,53 @@ def check_require_plan(test, code):
                                     f"your first line of code (found {found}).")
 
 
+def check_unittest(test, code, time_limit=DEFAULT_TIME_LIMIT):
+    """The tests of the file test["unittest"] must run and all pass."""
+    test_file = test["unittest"]
+    name = f"passes the tests in {test_file}"
+    result = run_project(code, test.get("stdin", ""), time_limit, test.get("data"),
+                         ("unittest", test_file))
+    count = re.search(r"^Ran (\d+) tests?", result.stderr, re.MULTILINE)
+    if result.finished_cleanly() and count is not None and int(count.group(1)) > 0:
+        return CheckResult(True, name)
+    if result.timed_out:
+        return CheckResult(False, name, problem_with_run(result, time_limit))
+    failed = re.findall(r"^(?:FAIL|ERROR): (\w+)", result.stderr, re.MULTILINE)
+    if not failed:
+        message = f"The tests did not run. {result.error_line()}".strip()
+        return CheckResult(False, name, message, error_text=result.stderr)
+    message = "These tests fail: " + ", ".join(failed)
+    # The exception says more than the test's name. No error_text is kept:
+    # the failure is not a crash to mark in the editor.
+    reason = re.search(r"^\w*(?:Error|Exception): .*$", result.stderr, re.MULTILINE)
+    if reason is not None:
+        message = f"{message}. {reason.group(0)}"
+    return CheckResult(False, name, message)
+
+
+def source_to_read(test, code):
+    """Return (the source a rule about the code reads, "") or (None, why it cannot).
+
+    For a project this is the test's `file`, or all the player's files. A
+    plan is looked for in main.py unless the test names another file.
+    """
+    if not isinstance(code, Project):
+        return code, ""
+    paths = list(code.files)
+    if "file" in test:
+        paths = [test["file"]]
+    elif "require_plan" in test:
+        paths = ["main.py"]
+    sources = []
+    for path in paths:
+        source = code.all_files()[path]
+        problem = parse_problem(source)
+        if problem:
+            return None, f"{path}: {problem}"
+        sources.append(source)
+    return "\n".join(sources), ""
+
+
 # Which function runs each kind of test.
 CHECK_FUNCTIONS = {
     "expected_stdout": check_expected_stdout,
@@ -594,6 +655,7 @@ CHECK_FUNCTIONS = {
     "require_comment": check_require_comment,
     "require_call": check_require_call,
     "require_plan": check_require_plan,
+    "unittest": check_unittest,
 }
 
 
@@ -606,7 +668,8 @@ def test_kind(test):
 
 
 # The kinds of test that run the player's program, and so have a time limit.
-RUNNING_KINDS = ["expected_stdout", "expected_stdout_contains", "call", "expected_file", "catches"]
+RUNNING_KINDS = ["expected_stdout", "expected_stdout_contains", "call", "expected_file", "catches",
+                 "unittest"]
 
 
 def run_check(test, code, time_limit=DEFAULT_TIME_LIMIT):
@@ -621,4 +684,7 @@ def run_check(test, code, time_limit=DEFAULT_TIME_LIMIT):
     check_function = CHECK_FUNCTIONS[kind]
     if kind in RUNNING_KINDS:
         return check_function(test, code, time_limit)
-    return check_function(test, code)
+    source, problem = source_to_read(test, code)
+    if problem:
+        return CheckResult(False, "can read your code", problem)
+    return check_function(test, source)

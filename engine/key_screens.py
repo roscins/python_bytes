@@ -206,7 +206,9 @@ class MapScreen:
         """Show the map until the player chooses something; return it as a command line."""
         self.follow_the_player()
         while True:
-            self.draw()
+            # Composing the map is slow: not for a frame that would be skipped.
+            if not self.display.keys_pending():
+                self.draw()
             line = self.press(self.display.wait_key())
             if line is not None:
                 self.message = ""

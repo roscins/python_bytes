@@ -22,6 +22,7 @@ class GameState:
         coding: True while the player is typing the code of a wave. Then
             every line that does not start with ":" is code.
         buffers: the code typed so far, {level id: {wave number: text}}.
+            A project wave has {path: text} instead of a text.
             It is saved with the progress, so unfinished code is never lost.
         undo_stack: earlier versions of a wave's code, newest last, as
             (level id, wave number, text). Not saved.
@@ -59,6 +60,8 @@ class GameState:
         self.coding = False
         self.buffers = {}
         self.undo_stack = []
+        # The file shown in each project wave, {(level id, number): path}. Not saved.
+        self.open_files = {}
         self.pending = None
         # (level id, wave number, code) right after the last blank was filled.
         self.just_filled = None
@@ -139,32 +142,80 @@ class GameState:
             return {}
         return level.waves[self.current_wave - 1].files
 
-    def wave_text(self, level, number):
-        """Return the code typed so far for wave `number` of `level`.
+    def buffer_for(self, level, number):
+        """Return the buffer of a wave: its text, or {path: text} for a project.
 
-        The first time, the buffer is made from the wave's starter code
-        (fill-in and fix-the-bug waves) or is empty. A buffer that exists is
-        never replaced, so going back to a wave never loses the player's work.
+        The first time, it is made from the wave's starter code (fill-in and
+        fix-the-bug waves) or is empty. A buffer that exists is never
+        replaced, so going back to a wave never loses the player's work.
         """
         waves = self.buffers.setdefault(level.id, {})
         if number not in waves:
             waves[number] = starting_text(level.waves[number - 1])
         return waves[number]
 
+    def open_file(self, level, number):
+        """Return the path of the file shown in a project wave, or None for other waves."""
+        wave = level.waves[number - 1]
+        if not wave.is_project():
+            return None
+        return self.open_files.get((level.id, number), wave.editable()[0])
+
+    def select_file(self, level, number, path):
+        """Show the file `path` of a project wave."""
+        self.open_files[(level.id, number)] = path
+
+    def is_readonly(self, level, number):
+        """Return True if the file shown in this wave cannot be changed."""
+        return self.open_file(level, number) in level.waves[number - 1].readonly
+
+    def wave_text(self, level, number):
+        """Return the code of wave `number` of `level`; for a project, of the file shown."""
+        buffer = self.buffer_for(level, number)
+        path = self.open_file(level, number)
+        if path is None:
+            return buffer
+        if path in level.waves[number - 1].readonly:
+            return level.waves[number - 1].starter[path]
+        return buffer[path]
+
+    def wave_code(self, level, number):
+        """Return what Submit grades: the wave's text, or a project's {path: text}."""
+        buffer = self.buffer_for(level, number)
+        if level.waves[number - 1].is_project():
+            return dict(buffer)
+        return buffer
+
+    def store_text(self, level, number, path, text):
+        """Put `text` in the buffer, in the file `path` for a project."""
+        if path is None:
+            self.buffers[level.id][number] = text
+        else:
+            self.buffers[level.id][number][path] = text
+
     def set_wave_text(self, level, number, text):
-        """Replace the code of wave `number` of `level`, remembering the old code for :undo."""
+        """Replace the code of wave `number` of `level`, remembering the old code for :undo.
+
+        A read-only file is left as it is.
+        """
+        if self.is_readonly(level, number):
+            return
         old_text = self.wave_text(level, number)
-        self.undo_stack.append((level.id, number, old_text))
+        path = self.open_file(level, number)
+        self.undo_stack.append((level.id, number, path, old_text))
         del self.undo_stack[:-UNDO_LIMIT]
-        self.buffers[level.id][number] = text
+        self.store_text(level, number, path, text)
 
     def undo_wave_text(self, level, number):
         """Go back to the code before the last change; return False if there is nothing to undo."""
         for index in range(len(self.undo_stack) - 1, -1, -1):
-            level_id, wave_number, text = self.undo_stack[index]
+            level_id, wave_number, path, text = self.undo_stack[index]
             if level_id == level.id and wave_number == number:
                 del self.undo_stack[index]
-                self.buffers[level.id][number] = text
+                self.buffer_for(level, number)
+                self.store_text(level, number, path, text)
+                if path is not None:
+                    self.select_file(level, number, path)
                 return True
         return False
 

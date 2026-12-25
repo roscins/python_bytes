@@ -140,7 +140,7 @@ class TestBrokenSaves(unittest.TestCase):
 
     def test_wrong_version_is_an_error(self):
         """A save from another version of the game is rejected."""
-        self.check_broken('{"version": 99}', "expected version 3")
+        self.check_broken('{"version": 99}', "expected version 4")
 
     def test_current_level_must_be_text_or_null(self):
         """current_level = 5 is rejected."""

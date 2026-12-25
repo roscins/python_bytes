@@ -7,7 +7,7 @@ Version 2 · Source of truth for what every level teaches. The machine-readable 
 The curriculum has two tiers.
 
 - **Basic tier (Worlds 1–4)** covers every learning outcome of OsloMet's *Introduction to Python Programming*.
-- **Advanced tier (Worlds 5–8)** covers every learning outcome of OsloMet's *Advanced Python Programming for Engineers*.
+- **Advanced tier (Worlds 5–10)** covers every learning outcome of OsloMet's *Advanced Python Programming for Engineers*.
 
 On top of the OsloMet outcomes, both tiers are raised to the level of first-year engineering and computer-science programming at leading universities. They are benchmarked against the publicly listed topics of:
 
@@ -24,13 +24,13 @@ On top of the OsloMet outcomes, both tiers are raised to the level of first-year
 
 ## 2. Structure
 
-- 8 worlds × 5 levels = **40 levels**, plus **8 bosses** (one per world, ids `boss-1` to `boss-8`).
+- 10 worlds × 5 levels = **50 levels**, plus **10 bosses** (one per world, ids `boss-1` to `boss-10`).
 - Every non-boss level has 2–4 headline **concepts** (the `concepts` field). The concepts are what the player is told they learn. The **constructs** in `concepts.toml` are the fine-grained syntax items the checker looks for, so one concept such as "string methods" can be many constructs. A level that teaches a method rather than syntax (an algorithm, a design approach) is marked `technique = true` and may add no constructs.
 - Difficulty is rated 1–5. Inside a world it never decreases, the boss is at least as hard as the hardest level in its world, and a new world starts at most one step below the previous boss.
 - Every 6th item is a boss: no new concepts, mixed tasks, time limit, 3 lives.
 - Every level has a power-up: the terminal command the player earns by clearing it. Bosses have none.
 
-This replaces the earlier 29-level layout in `docs/plan.md` (worlds had 2–4 levels). Level ids change accordingly, and the last boss is `boss-8`, not `final-boss`.
+This replaces the earlier 29-level layout in `docs/plan.md` (worlds had 2–4 levels). Level ids change accordingly, and the last boss is `boss-10`, not `final-boss`.
 
 ## 3. Outcome codes
 
@@ -130,11 +130,11 @@ Notes on the Basic tier:
 
 - **1-5** uses `split()` before lists exist. The result is only indexed (`parts[0]`) or passed to `join()`; list literals come in 3-1.
 - **3-3** holds the first tuples (returning and unpacking several values). 3-5 then teaches tuples properly, together with sets, `zip()` and `enumerate()`.
-- **4-1** is where timing (`time`) and the first Big-O words come in, because "choose the right structure" needs a measurement to argue with. The "justify" waves are multiple choice; written answers belong to Worlds 7–8.
+- **4-1** is where timing (`time`) and the first Big-O words come in, because "choose the right structure" needs a measurement to argue with. The "justify" waves are multiple choice; written answers belong to World 9 and later.
 - **3-4** first practises B12 with a review wave on aliasing faults; its comments are compared with a model, not graded.
 - **Plan first:** the build waves of 2-5, 4-5 and Boss 4 must start with at least 3 comment lines of plan.
 - **4-4** teaches B12 without written answers: the player reviews a provided solution by choosing the right feedback for each fault and marking the line that holds it.
-- **4-5** (recursion) is the last level of the world on purpose. Call counts are kept through return values or a mutable counter, because `global` is never taught (see the level style guide). There is no nested-list flattening: it needs `isinstance`, which comes in 6-1.
+- **4-5** (recursion) is the last level of the world on purpose. Call counts are kept through return values or a mutable counter, because `global` is not allowed before 7-4 (see the level style guide). There is no nested-list flattening: it needs `isinstance`, which comes in 6-1.
 - **Boss 4** is one project wave using data files. It is one file. The player cannot import their own modules before 5-1.
 
 ## 5. Advanced tier
@@ -154,43 +154,68 @@ Notes on the Basic tier:
 
 | Level | Title | Concepts | Difficulty | Outcomes | Power-up |
 | --- | --- | --- | --- | --- | --- |
-| 6-1 | Specialists | inheritance and super(); overriding; isinstance(); is-a versus has-a: composition | 3 | A2, A4 | `spawn` |
+| 6-1 | Specialists | inheritance, super() and overriding; multiple inheritance and the MRO; isinstance(); is-a versus has-a: composition | 3 | A2, A4 | `spawn` |
 | 6-2 | One Interface | polymorphism and duck typing; abstract base classes; type hints; typing.Protocol | 3 | A2, A9 | `sensors` |
 | 6-3 | Fail-safe Systems | custom exception hierarchies; class-based context managers; logging; EAFP versus LBYL | 4 | A4, A6 | `log` |
 | 6-4 | Operating Modes | finite state machines; enum.Enum; transition table versus the State pattern; match statements | 4 | A4, A9, R10 | `mode` |
 | 6-5 | The Control Loop | discrete-time simulation; Euler integration of a motor model; a PID controller class; step response and tuning | 5 | A1, R7, R10 | `pid` |
 | Boss 6 | The Production Line | No new concepts. Run a mixed robot line with state machines, a PID-controlled belt and fault handling. | 5 | A1, A4, R10 | – |
 
-### World 7 – Data Streams: functional style, testing, others' code
+### World 7 – Under the Hood: functions
 
 | Level | Title | Concepts | Difficulty | Outcomes | Power-up |
 | --- | --- | --- | --- | --- | --- |
-| 7-1 | Pipelines I | first-class functions and lambda; map and filter; list, dict and set comprehensions; conditional expressions, any() and all() | 3 | A3, A5 | `pipe` |
-| 7-2 | Pipelines II | closures and nonlocal; decorators, wraps and lru_cache; generators and yield; the iterator protocol | 4 | A3, R3 | `stream` |
-| 7-3 | Two Roads | functional versus object-oriented design of one system; dataclasses and NamedTuple; immutability; contextlib and itertools | 4 | A3, A9 | `twins` |
-| 7-4 | The Test Bench II | unittest and fixtures; test-first fixing; dependency injection and mocks; debugging with breakpoint() and pdb | 4 | A6, R5 | `mock` |
-| 7-5 | The Legacy Controller | reading unfamiliar code; documenting a module; code smells and refactoring under tests; writing a code-review report | 4 | A7, A8 | `review` |
-| Boss 7 | The Legacy Machine | No new concepts. Review, test and improve a provided mini-project, including parts of Python Bytes' own code (provided files are exempt from the construct rule). | 5 | A7, A8, A9 | – |
+| 7-1 | Names and Memory | names and objects: id(), is and interning; reference counting with sys.getrefcount; dynamic versus static typing; shared references, copy.copy versus copy.deepcopy | 3 | A2, A6, R4 | `memory-map` |
+| 7-2 | Arguments and Unpacking | positional, keyword, keyword-only (*) and positional-only (/) parameters; extended unpacking in assignment (a, *rest = ...); * and ** in calls and literals; *args and **kwargs | 3 | A2, A5 | `deal` |
+| 7-3 | Functions as Data | first-class functions and lambda; callables: callable() and __call__; map, filter and zip as one-shot iterators; comprehensions with functools.reduce, any and all | 3 | A3, A5 | `pipe` |
+| 7-4 | Scopes and Closures | LEGB, global and UnboundLocalError; nonlocal; closures, free variables and __closure__; shared cells and the late-binding loop trap | 4 | A3, A6 | `scope` |
+| 7-5 | Decorators | decorators and functools.wraps; stacking decorators; decorator factories (decorators with parameters); lru_cache and applications: timer, call counter, logger | 4 | A3, A5, R3 | `wrap` |
+| Boss 7 | The Instrument Panel | No new concepts. Build an instrumented robot-control library with closures and decorators. | 4 | A3, A6 | – |
 
-### World 8 – Factory Mainframe: algorithms and design
+### World 8 – Data Streams: data and iteration
 
 | Level | Title | Concepts | Difficulty | Outcomes | Power-up |
 | --- | --- | --- | --- | --- | --- |
-| 8-1 | The Architect | coupling and cohesion; SOLID in plain terms; strategy, factory and observer patterns; comparing two designs | 4 | A4, A9 | `design` |
-| 8-2 | Speed Run | Big-O and Big-Theta; analysing loops and recursion; timeit and cProfile; heapq and bisect | 4 | A5, R2 | `profile` |
-| 8-3 | Sorting Line | insertion sort; merge sort and divide and conquer; binary search; stability | 4 | A5, R2, R3 | `sort` |
-| 8-4 | Path Planning | graphs as adjacency dicts; BFS and DFS; Dijkstra with heapq; paths on a grid | 5 | A1, A5, R8 | `route` |
-| 8-5 | The Scheduler | greedy versus optimal; dynamic programming: memoised and tabulated; 0/1 knapsack as job scheduling; proving a greedy solution can fail | 5 | A5, A9, R2, R3 | `schedule` |
-| Boss 8 | The Factory Wakes | No new concepts. Full factory simulation: state machines, control loop, path planning, scheduling; design note, tests, review. | 5 | A1, A4, A8, R9, R10 | – |
+| 8-1 | Records | tuples as records and the _ dummy; namedtuple helpers: _fields, _replace, _make, _asdict, defaults=; extending a named tuple; named tuple versus class versus @dataclass | 3 | A2, A3, A9 | `record` |
+| 8-2 | Sequences | iterable versus sequence; mutable sequence operations and += on lists versus tuples; slice objects; a custom sequence with __len__ and __getitem__ (including slices) | 4 | A2, A5, R4 | `slicer` |
+| 8-3 | Iterators | iterable versus iterator protocol; iter(), next(), StopIteration and exhaustion; a custom iterator with a separate iterable; lazy and infinite iterables (itertools.count, islice) | 4 | A3, A5 | `step` |
+| 8-4 | Generators | generator functions and yield; __iter__ written as a generator; generator expressions; memory: list comprehension versus generator (sys.getsizeof) | 4 | A3, A5 | `stream` |
+| 8-5 | Self-aware Code | getattr, setattr, hasattr, vars() and __dict__; class decorators and __init_subclass__; type() as a class factory; descriptors and metaclasses | 4 | A2, A3 | `inspect` |
+| Boss 8 | The Output Gauntlet | No new concepts. A sensor-stream pipeline project, then a timed "what does this print?" round from Worlds 5–8. | 5 | A3, A5, A6 | – |
+
+### World 9 – Quality Control: design and quality
+
+| Level | Title | Concepts | Difficulty | Outcomes | Power-up |
+| --- | --- | --- | --- | --- | --- |
+| 9-1 | Two Roads | functional versus object-oriented design of one system; immutability with frozen dataclasses; @contextmanager and itertools pipelines; a written trade-off note | 4 | A3, A9 | `twins` |
+| 9-2 | The Architect | coupling and cohesion; SOLID in plain terms; strategy, factory and observer patterns; comparing two designs | 4 | A4, A9 | `design` |
+| 9-3 | The Test Bench II | unittest and fixtures; test-first fixing; dependency injection and mocks; pdb as a predict/explain wave | 4 | A6, R5 | `mock` |
+| 9-4 | The Legacy Controller | reading unfamiliar code; documenting a module; code smells and refactoring under tests; writing a code-review report | 4 | A7, A8 | `review` |
+| 9-5 | Speed Run | Big-O and Big-Theta; analysing loops and recursion; timeit and cProfile; heapq and bisect | 4 | A5, R2 | `profile` |
+| Boss 9 | The Legacy Machine | No new concepts. Review, test and improve a provided mini-project, including parts of Python Bytes' own code (provided files are exempt from the construct rule). | 5 | A7, A8, A9 | – |
+
+### World 10 – Factory Mainframe: algorithms and simulation
+
+| Level | Title | Concepts | Difficulty | Outcomes | Power-up |
+| --- | --- | --- | --- | --- | --- |
+| 10-1 | Sorting Line | insertion sort; merge sort and divide and conquer; binary search; stability | 4 | A5, R2, R3 | `sort` |
+| 10-2 | Graph Search | graphs as adjacency dicts; BFS and DFS; shortest paths in unweighted graphs; paths on a grid | 4 | A1, R8 | `route` |
+| 10-3 | Weighted Routes | Dijkstra with heapq; weighted edges; path reconstruction; A* with a heuristic | 5 | A5, R8 | `navigate` |
+| 10-4 | The Scheduler | greedy versus optimal; memoised dynamic programming; tabulated dynamic programming; 0/1 knapsack as job scheduling | 5 | A5, A9, R2, R3 | `schedule` |
+| 10-5 | Factory Simulation | discrete-event simulation with an event queue; random with seeds; Monte Carlo estimates; reporting results with statistics | 5 | A1, R7, R10 | `simulate` |
+| Boss 10 | The Factory Wakes | No new concepts. Full factory simulation: state machines, control loop, path planning, scheduling; design note, tests, review. | 5 | A1, A4, A8, R9, R10 | – |
 
 Notes on the Advanced tier:
 
+- Worlds 5–8 follow the MEK3100 course week by week. Worlds 9–10 go beyond the course.
 - **5-1** is the first multi-file level. It splits the single-file Boss 4 project into modules and runs its tests (B11, R9).
-- **5-4** teaches value objects with exact `__eq__` and a matching `__hash__`. Closeness is a separate `is_close()` method, because a tolerance-based `__eq__` cannot have a consistent hash. `__len__` and `__iter__` wait for 5-5, where the Stack and Queue classes need them. `iter()` first appears there; `next()` first appears in 4-3, and 7-2 teaches the iterator protocol with both.
-- **6-3** uses class-based context managers only. `@contextmanager` needs `yield` (7-2) and is taught in 7-3.
-- **7-2** needs `*args` and `**kwargs` before a decorator can be written, and `functools.wraps` and `lru_cache`. `functools` is therefore listed in 7-2; `partial` and `reduce` are used from 7-3.
-- **7-4** teaches `pdb` as a predict/explain wave. The runner has no terminal for a debugger, so the wave shows a session and asks questions about it.
-- **8-4** draws paths on the game's pixel map, which is a renderer feature on the roadmap (Phase 7).
+- **5-4** teaches value objects with exact `__eq__` and a matching `__hash__`. Closeness is a separate `is_close()` method, because a tolerance-based `__eq__` cannot have a consistent hash. `__len__` and `__iter__` wait for 5-5, where the Stack and Queue classes need them. `iter()` first appears there; `next()` first appears in 4-3, and 8-3 teaches the iterator protocol with both.
+- **6-3** uses class-based context managers only. `@contextmanager` needs `yield` (8-4) and is taught in 9-1.
+- **7-2** comes before **7-5** because a decorator needs `*args` and `**kwargs`. `functools` is allowed from 7-3 (`reduce`); `wraps` and `lru_cache` come in 7-5.
+- **7-4** is the first level that allows `global` (section 6).
+- **8-5** teaches descriptors and metaclasses as predict/explain waves only.
+- **9-3** teaches `pdb` as a predict/explain wave. The runner has no terminal for a debugger, so the wave shows a session and asks questions about it.
+- **10-2** and **10-3** draw paths on the game's pixel map, which is a renderer feature on the roadmap (Phase 7).
 
 ## 6. The progression checker
 
@@ -211,11 +236,11 @@ The checker reads `levels/concepts.toml` and the code of every level in `levels/
 
 **Always allowed, never listed:** `Module`, `Load`, `Store`, `Expr`, and the name of a function that is being called. (The call itself is still gated: `print("x")` needs `call:print`.)
 
-**Which code is checked.** Rule 1 applies to the cutscene code, fill-in starters, reference solutions and debug code. A wrong solution must follow the rule only if it parses (some wrong solutions are deliberately not valid Python). Output text is never checked: expected output, and the `answer` and `wrong` of a predict wave. A file provided with a level can set `exempt = true`; Boss 7 needs this to review the game's own code.
+**Which code is checked.** Rule 1 applies to the cutscene code, fill-in starters, reference solutions and debug code. A wrong solution must follow the rule only if it parses (some wrong solutions are deliberately not valid Python). Output text is never checked: expected output, and the `answer` and `wrong` of a predict wave. A file provided with a level can set `exempt = true`; Boss 9 needs this to review the game's own code.
 
 **"Earlier"** means earlier in the file `concepts.toml`. A level allows the union of its own constructs and those of every earlier item.
 
-**Never taught.** `global` is never taught and never allowed. The player passes values in and returns them out, so a function can be read and tested on its own. The reason is in the level style guide.
+**`global`.** `global` is allowed from 7-4, where scopes are taught, and in no earlier level. Before that the player passes values in and returns them out, so a function can be read and tested on its own. The reason is in the level style guide.
 
 ### The six rules
 

@@ -75,7 +75,7 @@ def submit_to_boss(state, level):
         return (current_screen(fight, state.plain)
                 + "\n\nTIME'S UP. The fight starts again: 3 tries, full health and a new timer.")
 
-    submission = grade_text(level.waves[0], 1, state.wave_text(level, 1))
+    submission = grade_text(level.waves[0], 1, state.wave_code(level, 1))
     submissions = [submission]
     if submission.result is None:
         return "Type your code first, then :submit."

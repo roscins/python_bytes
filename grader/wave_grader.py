@@ -7,7 +7,7 @@ which checks passed, and for a build wave also the code-quality rules.
 
 from grader.answer_sheet import grade_sheet
 from grader.checks import CheckResult, normalise_output, run_check
-from grader.style import style_checks
+from grader.style import project_style_checks, style_checks
 from runner.process import DEFAULT_TIME_LIMIT
 
 # The blank that fill-in starters use for the parts the player fills in.
@@ -73,7 +73,10 @@ def check_answer(wave, answer):
 
 
 def grade_wave(wave, text):
-    """Grade the player's `text` for `wave` and return a WaveResult."""
+    """Grade the player's `text` for `wave` and return a WaveResult.
+
+    For a project wave `text` is {path: text} of the files the player can edit.
+    """
     if wave.mode == "predict":
         return WaveResult([check_answer(wave, text)])
     if wave.is_quiz():
@@ -87,10 +90,16 @@ def grade_wave(wave, text):
     time_limit = DEFAULT_TIME_LIMIT
     if wave.time_limit is not None:
         time_limit = wave.time_limit
+    code = text
+    if wave.is_project():
+        code = wave.as_project(text)
     checks = []
     for test in wave.tests:
-        checks.append(run_check(test, text, time_limit))
+        checks.append(run_check(test, code, time_limit))
     quality = None
     if wave.kind == "build":
-        quality = style_checks(text)
+        if wave.is_project():
+            quality = project_style_checks(code.files)
+        else:
+            quality = style_checks(text)
     return WaveResult(checks, quality)

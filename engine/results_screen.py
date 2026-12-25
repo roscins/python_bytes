@@ -23,7 +23,7 @@ def check_lines(check, code=""):
     lines = [f"  {CROSS} {check.name}"]
     if check.expected is not None:
         explanation = compare_lines(check.expected, check.printed)
-    elif check.error_text:
+    elif check.error_text and not isinstance(code, dict):
         error = friendly_for_source(check.error_text, code)
         explanation = format_friendly(error, "", plain=True).splitlines()
     else:
@@ -65,7 +65,7 @@ def wave_result_lines(submission):
         tests_word = "test"
     lines = [f"{title}  {result.passed_count()}/{result.test_count()} {tests_word} passed {mark}"]
     broken = []
-    if submission.wave.mode is None:
+    if submission.wave.mode is None and not submission.wave.is_project():
         broken = syntax_lines(submission.code)
     if broken and "___" not in submission.code:
         # One explanation with the column; the tests only by name.

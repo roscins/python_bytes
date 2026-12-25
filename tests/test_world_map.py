@@ -67,7 +67,7 @@ class TestLayout(unittest.TestCase):
     def test_header_names_the_world(self):
         """The header shows the world's number and name."""
         self.assertEqual(header_line(1), "WORLD 1 · BOOT SECTOR")
-        self.assertEqual(len(WORLD_NAMES), 8)
+        self.assertEqual(len(WORLD_NAMES), 10)
         self.assertEqual(header_line(99), "WORLD 99")
 
     def test_labels_are_centred_over_the_nodes(self):
