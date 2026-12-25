@@ -26,3 +26,21 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest
       - run: python tools/check_level.py
+
+  # Build the release zip and start the unzipped game, on all three systems.
+  release:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/build_release.py
+      - run: python tools/smoke_release.py dist/python-bytes-v0.9-beta.zip
