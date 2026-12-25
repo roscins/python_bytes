@@ -25,7 +25,8 @@ tips = ["An event queue is a heap ordered by time: take the earliest, then add w
 kind = "fill-in"
 goal = "Make a run you can repeat."
 brief = '''
-Fill the blanks so the same seed gives the same mean.
+roll(seed) throws a six-sided die 1000 times.
+Fill the blanks so it returns the mean, and the same seed gives the same mean.
 '''
 starter = '''
 import random
@@ -36,7 +37,7 @@ def roll(seed):
     results = [generator.randint(1, ___) for _ in range(1000)]
     return statistics.___(results)
 print(roll(seed) == roll(seed))
-print(3 < roll(seed) < 4)
+print(3.3 < roll(seed) < 3.7)
 '''
 reference = '''
 import random
@@ -47,7 +48,7 @@ def roll(seed):
     results = [generator.randint(1, 6) for _ in range(1000)]
     return statistics.mean(results)
 print(roll(seed) == roll(seed))
-print(3 < roll(seed) < 4)
+print(3.3 < roll(seed) < 3.7)
 '''
 wrong = '''
 import random
@@ -58,7 +59,7 @@ def roll(seed):
     results = [generator.randint(1, 6) for _ in range(1000)]
     return statistics.mean(results)
 print(roll(seed) == roll(seed))
-print(3 < roll(seed) < 4)
+print(3.3 < roll(seed) < 3.7)
 '''
 hints = ["The generator needs the seed.", "A die has six sides.", "The blanks are Random, 6 and mean."]
 [[wave.test]]
@@ -72,7 +73,7 @@ kind = "build"
 goal = "Simulate machines sharing a queue of jobs."
 brief = '''
 Write finish_times(durations, machines): a free machine takes the next job, and the earliest finish is the next event.
-Return the finish times in order, using heapq.
+Return the finish times in order, putting each finish on a heap with heapq.heappush.
 Then print finish_times(durations, machines).
 '''
 starter = '''

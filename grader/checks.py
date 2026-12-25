@@ -569,12 +569,16 @@ def check_require_call(test, code):
 def plan_lines(code):
     """Return how many comment lines with words come before the first statement.
 
-    `code` must be readable by Python.
+    A module docstring at the top is not counted as a statement, so the plan
+    may stand above or below it. `code` must be readable by Python.
     """
     tree = ast.parse(code)
+    statements = tree.body
+    if ast.get_docstring(tree) is not None:
+        statements = statements[1:]
     first_line = None
-    if tree.body:
-        first_line = tree.body[0].lineno
+    if statements:
+        first_line = statements[0].lineno
     count = 0
     for token in tokenize.generate_tokens(io.StringIO(code).readline):
         if token.type != tokenize.COMMENT or not token.string.strip("# \t"):

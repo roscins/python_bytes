@@ -67,7 +67,7 @@ kind = "build"
 goal = "Serve the most urgent jobs first."
 brief = '''
 A job is a (priority, name) tuple, where a smaller number is more urgent.
-Write serve(jobs) that returns the names in order of urgency using heapq, without changing jobs.
+Write serve(jobs) that returns the names in order of urgency, taking each job with heapq.heappop, without changing the list jobs.
 Print serve(list(zip(priorities, names))).
 '''
 starter = '''
@@ -110,6 +110,8 @@ expected_stdout = "['b', 'a']\n"
 values = { names = ["a", "b"], priorities = [5, 4] }
 [[wave.test]]
 require_call = ["heapq.heappop"]
+[[wave.test]]
+hidden = "test_serve.py"
 
 [[wave]]
 kind = "debug"
@@ -120,7 +122,7 @@ wrong = "1: a\n2: a\n3: a"
 hints = ["Nested loops multiply.", "Halving each step gives a logarithm.", "Two loops after each other still grow like n."]
 [[wave.question]]
 ask = "Two loops over n items, one inside the other. How does the work grow?"
-options = ["O(n)", "O(n squared)", "O(log n)"]
+options = ["Theta(n)", "Theta(n squared)", "Theta(log n)"]
 answer = "b"
 explanation = "For each of n items the inner loop does n steps."
 [[wave.question]]
@@ -129,7 +131,7 @@ options = ["Theta(n squared)", "Theta(1)", "Theta(n)"]
 answer = "c"
 explanation = "2n steps still grow in step with n."
 [[wave.question]]
-ask = "A recursive search that throws away half the list on each call. How does it grow?"
-options = ["O(n)", "O(log n)", "O(n squared)"]
+ask = "A recursive search looks at one item, then throws away half the list without copying it. How does its worst case grow?"
+options = ["Theta(n)", "Theta(log n)", "Theta(n squared)"]
 answer = "b"
 explanation = "The list can only be halved about log n times."

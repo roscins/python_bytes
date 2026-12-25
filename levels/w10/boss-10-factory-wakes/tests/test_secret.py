@@ -28,3 +28,29 @@ class SecretTest(unittest.TestCase):
         from factory.core import best_value
 
         self.assertEqual(best_value([[2, 3]], 8), 3)
+
+    def test_stop(self):
+        """stop turns a running line off, and a line that is off has no faults."""
+        from factory.core import run_states
+
+        self.assertEqual(run_states(["fault", "start", "stop"]), ["OFF", "RUNNING", "OFF"])
+
+    def test_rounds_only_the_answer(self):
+        """The speed is rounded at the end, not in every step."""
+        from factory.core import control
+
+        self.assertEqual(control(0.0, 1.0, 0.15, 10), 0.8)
+
+    def test_shortest_on_an_open_floor(self):
+        """With many ways to the goal, the shortest one counts."""
+        from factory.core import shortest_path
+
+        self.assertEqual(shortest_path(["....", ".S..", "...G", "...."]), 3)
+
+    def test_best_beats_greedy(self):
+        """Taking the most valuable or the first job is not always best."""
+        from factory.core import best_value
+
+        jobs = [[3, 4], [4, 5], [2, 3]]
+        self.assertEqual(best_value(jobs, 5), 7)
+        self.assertEqual(best_value(jobs, 6), 8)

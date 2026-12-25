@@ -152,7 +152,7 @@ brief = """
 Write class Samples(values) whose __iter__ returns a new SampleIterator, and give SampleIterator __next__ and __iter__ so it hands out the values in order.
 A used-up SampleIterator keeps raising StopIteration, and the list is not changed.
 Write take_slice(start, stop): from the endless stream 100, 105, 110, ... return a list of the items from position start up to stop.
-Use from itertools import count, islice, and add a # comment.
+Use from itertools import count, islice, and explain one step in a # comment.
 """
 project = ["main.py", "test_samples.py"]
 readonly = ["test_samples.py"]

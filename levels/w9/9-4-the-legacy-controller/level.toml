@@ -75,7 +75,7 @@ kind = "build"
 goal = "Refactor without changing what it does."
 brief = '''
 f(a, b) counts the items of a above b, but nobody can tell.
-Replace it with count_above(readings, limit) that returns the same count, with a docstring.
+Remove f and write count_above(readings, limit) instead: the same count, with a docstring.
 Then print count_above(readings, limit).
 '''
 starter = '''
@@ -125,12 +125,26 @@ expected_stdout = "2\n"
 [[wave.test]]
 expected_stdout = "0\n"
 values = { limit = 100 }
+[[wave.test]]
+hidden = "test_refactor.py"
 
 [[wave]]
 kind = "debug"
 mode = "written"
 goal = "Report one finding to the team."
-brief = "Write a short review report about the line total = v in average(values): where it is, what goes wrong, why it matters, how to fix it, and which test would catch it."
+brief = """
+The old controller holds this function:
+
+def average(values):
+    total = 0
+    for v in values:
+        total = v
+    return total / len(values)
+
+Write a review report of at least 25 words about the line total = v.
+Say where it is, what goes wrong, why it matters, how to fix it, and which
+test would catch it.
+"""
 model = "In average, the line total = v replaces the total instead of adding to it, so the result is only the last value divided by the length. The controller would read a wrong temperature. Fix it with total = total + v and add a test with several values."
 wrong = "This code is bad."
 min_words = 25

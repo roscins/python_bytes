@@ -25,3 +25,22 @@ class SecretTest(unittest.TestCase):
 
         self.assertTrue(matches("a\n", "a  "))
         self.assertFalse(matches("a", "b"))
+
+    def test_named_limit(self):
+        """is_hot follows MAX_TEMPERATURE, not a second 87."""
+        from legacy import controller
+
+        controller.MAX_TEMPERATURE = 50
+        self.assertTrue(controller.is_hot(60))
+
+    def test_alarm_order(self):
+        """alarms keeps the order of the readings."""
+        from legacy.controller import alarms
+
+        self.assertEqual(alarms([95, 10, 88, 20, 30, 91]), [95, 88, 91])
+
+    def test_module_docstring(self):
+        """legacy/controller.py says what it is for."""
+        from legacy import controller
+
+        self.assertTrue(controller.__doc__)
