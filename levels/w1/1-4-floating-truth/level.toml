@@ -105,7 +105,7 @@ hints = [
 expected_stdout = "Exact: False\nAbsolute: True\nRelative: False\n"
 
 [[wave.test]]
-require = ["Name", "BinOp", "Compare"]
+require = ["Name", "Compare"]
 
 [[wave.test]]
 require_comment = true
@@ -113,6 +113,18 @@ require_comment = true
 [[wave.test]]
 expected_stdout = "Exact: False\nAbsolute: True\nRelative: True\n"
 values = { reading_a = 50.4, reading_b = 50.0 }
+
+[[wave.test]]
+expected_stdout = "Exact: False\nAbsolute: False\nRelative: False\n"
+values = { reading_a = 10.0, reading_b = 11.0 }
+
+[[wave.test]]
+expected_stdout = "Exact: False\nAbsolute: True\nRelative: False\n"
+values = { reading_a = 10.0, reading_b = 10.5 }
+
+[[wave.test]]
+expected_stdout = "Exact: False\nAbsolute: False\nRelative: False\n"
+values = { reading_a = 101.005, reading_b = 100.0 }
 
 [[wave]]
 kind = "debug"

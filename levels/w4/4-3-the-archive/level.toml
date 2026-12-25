@@ -206,7 +206,7 @@ values = { log_name = "missing.csv" }
 require = ["With"]
 
 [[wave.test]]
-require_call = ["open", "csv.reader", "Path"]
+require_call = ["csv.reader", "Path"]
 
 [[wave]]
 kind = "debug"

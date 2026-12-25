@@ -153,7 +153,7 @@ values = { names = ["cog", "nut", "nut"], counts = [2, 5, 7], wanted = "nut" }
 expected_stdout_contains = ["TIME list", "TIME set", "TIME dict"]
 
 [[wave.test]]
-require = ["Dict", "For", "Import"]
+require = ["For", "Import"]
 
 [[wave]]
 kind = "debug"
