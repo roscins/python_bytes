@@ -62,6 +62,16 @@ class TestInspectSave(unittest.TestCase):
         self.assertEqual(info.status, "ok")
         self.assertEqual((info.level_id, info.wave), ("1-1", 2))
 
+    def test_save_left_at_the_map_says_the_map(self):
+        """The last level played is not where CONTINUE goes."""
+        _, path = info_for(self, make_save=True)
+        state = GameState([make_full_level()])
+        state.current_level = "1-1"
+        save_progress(state, path)
+        info = inspect_save(path, [make_full_level()], None)
+        self.assertIsNone(info.level_id)
+        self.assertIn("CONTINUE (at the map)", title_text(info, plain=True))
+
     def test_damaged_save(self):
         """A save that is not JSON."""
         info, _ = info_for(self, damaged=True)
