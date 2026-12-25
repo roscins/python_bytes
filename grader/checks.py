@@ -13,7 +13,7 @@ import math
 import re
 import tokenize
 
-from runner.process import DEFAULT_TIME_LIMIT, Project, run_code, run_files, run_project
+from runner.process import DEFAULT_TIME_LIMIT, MAIN_FILE, Project, run_code, run_files, run_project
 
 # The keys that say what kind of test a [[wave.test]] table is.
 TEST_KINDS = [
@@ -28,6 +28,7 @@ TEST_KINDS = [
     "require_call",
     "require_plan",
     "unittest",
+    "hidden",
 ]
 
 # Friendly names for the Python constructs levels ask for most. Any other
@@ -152,7 +153,8 @@ class CheckResult:
             own lines, or "". Its line numbers are those of the code.
     """
 
-    def __init__(self, passed, name, message="", expected=None, printed=None, error_text=""):
+    def __init__(self, passed, name, message="", expected=None, printed=None, error_text="",
+                 timed_out=False):
         """Remember the result, the name and the message.
 
         `expected` and `printed` are given when two outputs did not match.
@@ -163,6 +165,7 @@ class CheckResult:
         self.name = name
         self.message = message
         self.error_text = error_text
+        self.timed_out = timed_out
 
 
 def normalise_output(text):
@@ -620,6 +623,26 @@ def check_unittest(test, code, time_limit=DEFAULT_TIME_LIMIT):
     return CheckResult(False, name, message)
 
 
+def check_hidden(test, code, time_limit=DEFAULT_TIME_LIMIT):
+    """One test method of a suite the player cannot see must pass."""
+    name = test["title"]
+    suite_name = test["hidden"]
+    project = code
+    if not isinstance(code, Project):
+        project = Project({MAIN_FILE: code})
+    target = f"{suite_name.removesuffix('.py')}.{test['case']}"
+    result = run_project(project, test.get("stdin", ""), time_limit, test.get("data"),
+                         ("unittest", target), {suite_name: test["suite"]})
+    if result.finished_cleanly() and re.search(r"^Ran 1 test", result.stderr, re.MULTILINE):
+        return CheckResult(True, name)
+    if result.timed_out:
+        return CheckResult(False, name, problem_with_run(result, time_limit), timed_out=True)
+    # The last exception line says what went wrong, without showing the test.
+    reasons = re.findall(r"^\w*(?:Error|Exception|Exit|Interrupt)\b.*$", result.stderr, re.MULTILINE)
+    message = reasons[-1] if reasons else result.error_line()
+    return CheckResult(False, name, message)
+
+
 def source_to_read(test, code):
     """Return (the source a rule about the code reads, "") or (None, why it cannot).
 
@@ -656,6 +679,7 @@ CHECK_FUNCTIONS = {
     "require_call": check_require_call,
     "require_plan": check_require_plan,
     "unittest": check_unittest,
+    "hidden": check_hidden,
 }
 
 
@@ -669,7 +693,7 @@ def test_kind(test):
 
 # The kinds of test that run the player's program, and so have a time limit.
 RUNNING_KINDS = ["expected_stdout", "expected_stdout_contains", "call", "expected_file", "catches",
-                 "unittest"]
+                 "unittest", "hidden"]
 
 
 def run_check(test, code, time_limit=DEFAULT_TIME_LIMIT):

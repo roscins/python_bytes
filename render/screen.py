@@ -94,5 +94,6 @@ def size_problem(columns, rows):
 
 def too_small_message(columns, rows):
     """Return the message for a window smaller than the game needs."""
-    return (f"The window is {columns} x {rows}. Python Bytes needs at least "
-            f"{MIN_COLUMNS} x {MIN_ROWS}. Make the window bigger, or start the game with --plain.")
+    return (f"The window is {columns} x {rows}.\n"
+            f"Python Bytes needs at least {MIN_COLUMNS} x {MIN_ROWS}.\n"
+            "Make the window bigger, or start the game with --plain.")
