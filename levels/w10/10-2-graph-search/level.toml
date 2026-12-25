@@ -1,0 +1,162 @@
+[level]
+id = "10-2"
+title = "Graph Search"
+world = 10
+new_concepts = ["graphs as adjacency dicts", "BFS and DFS", "shortest paths in unweighted graphs", "paths on a grid"]
+power_up = "route"
+cutscene = '''
+# >> The floor plan lights up: stations, and the lanes between them.
+from collections import deque
+floor = {"dock": ["saw"], "saw": ["dock", "paint"], "paint": ["saw"]}
+queue = deque(["dock"])
+seen = {"dock"}
+while queue:                        # breadth first: oldest first
+    station = queue.popleft()
+    print(station)
+    for other in floor[station]:
+        if other not in seen:
+            seen.add(other)
+            queue.append(other)
+# >> On a grid, the neighbours are up, down, left and right.
+# >> Snek: "EVERY LANE. NO CIRCLES."
+'''
+tips = ["A dict from each node to its neighbours is an adjacency dict.", "BFS takes the oldest node from a queue; DFS goes as deep as it can first.", "In BFS the first time a node is reached is by a shortest path.", "A grid is a graph: each open cell is joined to its open neighbours."]
+
+[[wave]]
+kind = "fill-in"
+goal = "Finish the depth-first walk."
+brief = '''
+Fill the blanks so every station is visited once, going deep first.
+'''
+starter = '''
+start = "A"
+graph = {"A": ["B", "C"], "B": ["D"], "C": [], "D": []}
+def visit(node, seen):
+    seen.___(node)
+    for neighbour in graph[node]:
+        if neighbour ___ seen:
+            ___(neighbour, seen)
+    return seen
+print(visit(start, []))
+'''
+reference = '''
+start = "A"
+graph = {"A": ["B", "C"], "B": ["D"], "C": [], "D": []}
+def visit(node, seen):
+    seen.append(node)
+    for neighbour in graph[node]:
+        if neighbour not in seen:
+            visit(neighbour, seen)
+    return seen
+print(visit(start, []))
+'''
+wrong = '''
+start = "A"
+graph = {"A": ["B", "C"], "B": ["D"], "C": [], "D": []}
+def visit(node, seen):
+    seen.append(node)
+    for neighbour in graph[node]:
+        if neighbour not in seen:
+            seen.append(neighbour)
+    return seen
+print(visit(start, []))
+'''
+hints = ["Mark a node as soon as you enter it.", "Skip the ones already seen.", "The blanks are append, not in and visit."]
+[[wave.test]]
+expected_stdout = "['A', 'B', 'D', 'C']\n"
+[[wave.test]]
+expected_stdout = "['C']\n"
+values = { start = "C" }
+
+[[wave]]
+kind = "build"
+goal = "Count the steps to every station."
+brief = '''
+Write distances(graph, start) with a deque: it returns a dict from each node that can be reached to its number of steps.
+Then print distances(graph, start).
+'''
+grid = ["S..", "##.", "G.."]
+path = [[0, 1], [0, 2], [1, 2], [2, 2], [2, 1]]
+starter = '''
+start = "A"
+graph = {"A": ["B", "C"], "B": ["D"], "C": ["D"], "D": ["E"], "E": []}
+'''
+reference = '''
+# Breadth first: nearest first
+from collections import deque
+start = "A"
+graph = {"A": ["B", "C"], "B": ["D"], "C": ["D"], "D": ["E"], "E": []}
+def distances(graph, start):
+    """Return the number of steps to every node that can be reached."""
+    steps = {start: 0}
+    queue = deque([start])
+    while queue:
+        node = queue.popleft()
+        for neighbour in graph[node]:
+            if neighbour not in steps:
+                steps[neighbour] = steps[node] + 1
+                queue.append(neighbour)
+    return steps
+print(distances(graph, start))
+'''
+wrong = '''
+# Breadth first: nearest first
+from collections import deque
+start = "A"
+graph = {"A": ["B", "C"], "B": ["D"], "C": ["D"], "D": ["E"], "E": []}
+def distances(graph, start):
+    """Return the number of steps to every node that can be reached."""
+    steps = {start: 0}
+    queue = deque([start])
+    while queue:
+        node = queue.pop()
+        for neighbour in graph[node]:
+            if neighbour not in steps:
+                steps[neighbour] = 1
+                queue.append(neighbour)
+    return steps
+print(distances(graph, start))
+'''
+hints = ["One step more than where you came from.", "Take from the left of the queue.", "steps[neighbour] = steps[node] + 1"]
+[[wave.test]]
+expected_stdout = "{'A': 0, 'B': 1, 'C': 1, 'D': 2, 'E': 3}\n"
+[[wave.test]]
+expected_stdout = "{'D': 0, 'E': 1}\n"
+values = { start = "D" }
+[[wave.test]]
+require_call = ["deque"]
+
+[[wave]]
+kind = "debug"
+mode = "predict"
+goal = "Walk a grid."
+grid = ["S.", "#G"]
+path = [[0, 1], [1, 1]]
+brief = "What does this program print? Type the output exactly."
+code = '''
+from collections import deque
+grid = ["S.", "#G"]
+queue = deque([(0, 0, 0)])
+seen = {(0, 0)}
+while queue:
+    row, col, steps = queue.popleft()
+    print(row, col, steps)
+    for r, c in [(row + 1, col), (row, col + 1)]:
+        if r < 2 and c < 2 and grid[r][c] != "#" and (r, c) not in seen:
+            seen.add((r, c))
+            queue.append((r, c, steps + 1))
+'''
+answer = '''
+0 0 0
+0 1 1
+1 1 2
+'''
+wrong = '''
+0 0 0
+1 0 1
+1 1 2
+'''
+explanation = '''
+The cell below the start is a wall, so the only way is right, then down.
+'''
+hints = ["# is a wall.", "Only down and right are tried.", "Three cells are printed."]

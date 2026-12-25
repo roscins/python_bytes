@@ -1,0 +1,167 @@
+[level]
+id = "10-1"
+title = "Sorting Line"
+world = 10
+new_concepts = ["insertion sort", "merge sort and divide and conquer", "binary search", "stability"]
+power_up = "sort"
+cutscene = '''
+# >> Parts pour onto the belt in no order at all.
+def binary_search(parts, wanted):
+    low, high = 0, len(parts)
+    while low < high:               # halve what is left
+        middle = (low + high) // 2
+        if parts[middle] < wanted:
+            low = middle + 1
+        else:
+            high = middle
+    return low
+print(binary_search([2, 5, 8, 13], 8))
+pairs = [("b", 2), ("a", 1), ("c", 2)]
+print(sorted(pairs, key=lambda pair: pair[1]))   # ties keep their order
+# >> Snek: "SORT IT ONCE. FIND IT FAST."
+'''
+tips = ["Insertion sort takes each item and moves it left past the larger ones.", "Merge sort splits in halves, sorts each and merges them: O(n log n).", "Binary search halves a sorted list until the place is found.", "A stable sort keeps items with equal keys in the order they came."]
+
+[[wave]]
+kind = "fill-in"
+goal = "Finish the insertion sort."
+brief = '''
+Fill the blanks so the parts come out in order.
+'''
+starter = '''
+values = [5, 2, 4, 1]
+def insertion_sort(values):
+    result = list(values)
+    for i in range(1, len(result)):
+        item = result[i]
+        j = i - 1
+        while j >= 0 and result[j] ___ item:
+            result[j + 1] = result[j]
+            j = ___
+        result[___] = item
+    return result
+print(insertion_sort(values))
+'''
+reference = '''
+values = [5, 2, 4, 1]
+def insertion_sort(values):
+    result = list(values)
+    for i in range(1, len(result)):
+        item = result[i]
+        j = i - 1
+        while j >= 0 and result[j] > item:
+            result[j + 1] = result[j]
+            j = j - 1
+        result[j + 1] = item
+    return result
+print(insertion_sort(values))
+'''
+wrong = '''
+values = [5, 2, 4, 1]
+def insertion_sort(values):
+    result = list(values)
+    for i in range(1, len(result)):
+        item = result[i]
+        j = i - 1
+        while j >= 0 and result[j] < item:
+            result[j + 1] = result[j]
+            j = j - 1
+        result[j + 1] = item
+    return result
+print(insertion_sort(values))
+'''
+hints = ["Larger items move one step right.", "The item goes just after where j stopped.", "The blanks are >, j - 1 and j + 1."]
+[[wave.test]]
+expected_stdout = "[1, 2, 4, 5]\n"
+[[wave.test]]
+expected_stdout = "[1, 3, 3, 9]\n"
+values = { values = [3, 9, 1, 3] }
+
+[[wave]]
+kind = "build"
+goal = "Write merge sort."
+brief = '''
+Write merge_sort(values) that returns a new sorted list by sorting both halves and merging them.
+Do not use sorted or .sort.
+Then print merge_sort(left + right).
+'''
+starter = '''
+left = [7, 3, 9]
+right = [8, 1]
+'''
+reference = '''
+# Divide, sort both halves, merge
+left = [7, 3, 9]
+right = [8, 1]
+def merge_sort(values):
+    """Return the values in order."""
+    if len(values) < 2:
+        return list(values)
+    half = len(values) // 2
+    first = merge_sort(values[:half])
+    second = merge_sort(values[half:])
+    merged = []
+    while first and second:
+        if second[0] < first[0]:
+            merged.append(second.pop(0))
+        else:
+            merged.append(first.pop(0))
+    return merged + first + second
+print(merge_sort(left + right))
+'''
+wrong = '''
+# Divide, sort both halves, merge
+left = [7, 3, 9]
+right = [8, 1]
+def merge_sort(values):
+    """Return the values in order."""
+    if len(values) < 2:
+        return list(values)
+    half = len(values) // 2
+    first = merge_sort(values[:half])
+    second = merge_sort(values[half:])
+    merged = []
+    while first and second:
+        if second[0] < first[0]:
+            merged.append(second.pop(0))
+        else:
+            merged.append(first.pop(0))
+    return merged
+print(merge_sort(left + right))
+'''
+hints = ["What is left when one half is used up?", "A list of fewer than 2 items is already sorted.", "return merged + first + second"]
+[[wave.test]]
+expected_stdout = "[1, 3, 7, 8, 9]\n"
+[[wave.test]]
+expected_stdout = "[2, 2, 5]\n"
+values = { left = [5, 2], right = [2] }
+[[wave.test]]
+forbid = ["ListComp"]
+
+[[wave]]
+kind = "debug"
+mode = "predict"
+goal = "Follow a stable sort."
+brief = "What does this program print? Type the output exactly."
+code = '''
+jobs = [("paint", 2), ("weld", 1), ("scan", 2), ("cut", 1)]
+ordered = sorted(jobs, key=lambda job: job[1])
+for name, rank in ordered:
+    print(name, rank)
+'''
+answer = '''
+weld 1
+cut 1
+paint 2
+scan 2
+'''
+wrong = '''
+cut 1
+weld 1
+paint 2
+scan 2
+'''
+explanation = '''
+sorted is stable: weld came before cut, and paint before scan.
+'''
+hints = ["Only the number is compared.", "Equal numbers keep their old order.", "weld comes first."]

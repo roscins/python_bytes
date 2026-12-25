@@ -1,0 +1,162 @@
+[level]
+id = "10-5"
+title = "Factory Simulation"
+world = 10
+new_concepts = ["discrete-event simulation with an event queue", "random with seeds", "Monte Carlo estimates", "reporting results with statistics"]
+power_up = "simulate"
+cutscene = '''
+# >> Before the real line starts, you run it a thousand times.
+import heapq
+import random
+import statistics
+events = [(4, "weld done"), (1, "belt start")]
+heapq.heapify(events)
+while events:                       # time jumps to the next event
+    time, what = heapq.heappop(events)
+    print(time, what)
+generator = random.Random(1)        # same seed, same numbers
+waits = [generator.random() for _ in range(1000)]
+print(round(statistics.mean(waits), 1))
+# >> Snek: "SIMULATE FIRST. BUILD SECOND."
+'''
+tips = ["An event queue is a heap ordered by time: take the earliest, then add what follows.", "random.Random(seed) gives the same numbers for the same seed, so a run can be repeated.", "Monte Carlo: run many random trials and count how often something happens.", "Report the mean with statistics.mean, and say how many trials it rests on."]
+
+[[wave]]
+kind = "fill-in"
+goal = "Make a run you can repeat."
+brief = '''
+Fill the blanks so the same seed gives the same mean.
+'''
+starter = '''
+import random
+import statistics
+seed = 7
+def roll(seed):
+    generator = random.___(seed)
+    results = [generator.randint(1, ___) for _ in range(1000)]
+    return statistics.___(results)
+print(roll(seed) == roll(seed))
+print(3 < roll(seed) < 4)
+'''
+reference = '''
+import random
+import statistics
+seed = 7
+def roll(seed):
+    generator = random.Random(seed)
+    results = [generator.randint(1, 6) for _ in range(1000)]
+    return statistics.mean(results)
+print(roll(seed) == roll(seed))
+print(3 < roll(seed) < 4)
+'''
+wrong = '''
+import random
+import statistics
+seed = 7
+def roll(seed):
+    generator = random.Random()
+    results = [generator.randint(1, 6) for _ in range(1000)]
+    return statistics.mean(results)
+print(roll(seed) == roll(seed))
+print(3 < roll(seed) < 4)
+'''
+hints = ["The generator needs the seed.", "A die has six sides.", "The blanks are Random, 6 and mean."]
+[[wave.test]]
+expected_stdout = "True\nTrue\n"
+[[wave.test]]
+expected_stdout = "True\nTrue\n"
+values = { seed = 99 }
+
+[[wave]]
+kind = "build"
+goal = "Simulate machines sharing a queue of jobs."
+brief = '''
+Write finish_times(durations, machines): a free machine takes the next job, and the earliest finish is the next event.
+Return the finish times in order, using heapq.
+Then print finish_times(durations, machines).
+'''
+starter = '''
+durations = [5, 2, 4]
+machines = 2
+'''
+reference = '''
+# Machines finish jobs in time order
+import heapq
+durations = [5, 2, 4]
+machines = 2
+def finish_times(durations, machines):
+    """Return when each job ends, in the order the jobs end."""
+    busy = []
+    now = 0
+    done = []
+    waiting = list(durations)
+    while waiting or busy:
+        while waiting and len(busy) < machines:
+            heapq.heappush(busy, now + waiting.pop(0))
+        now = heapq.heappop(busy)
+        done.append(now)
+    return done
+print(finish_times(durations, machines))
+'''
+wrong = '''
+# Machines finish jobs in time order
+import heapq
+durations = [5, 2, 4]
+machines = 2
+def finish_times(durations, machines):
+    """Return when each job ends, in the order the jobs end."""
+    busy = []
+    now = 0
+    done = []
+    waiting = list(durations)
+    while waiting or busy:
+        while waiting and len(busy) < 1:
+            heapq.heappush(busy, now + waiting.pop(0))
+        now = heapq.heappop(busy)
+        done.append(now)
+    return done
+print(finish_times(durations, machines))
+'''
+hints = ["How many jobs can run at once?", "Fill the free machines, then take the earliest finish.", "heapq.heappush(busy, now + waiting.pop(0))"]
+[[wave.test]]
+expected_stdout = "[2, 5, 6]\n"
+[[wave.test]]
+expected_stdout = "[5, 7, 11]\n"
+values = { machines = 1 }
+[[wave.test]]
+require_call = ["heapq.heappush"]
+
+[[wave]]
+kind = "debug"
+mode = "predict"
+goal = "Follow the event queue."
+brief = "What does this program print? Type the output exactly."
+code = '''
+import heapq
+events = [(0, "arrive")]
+count = 0
+while events:
+    time, what = heapq.heappop(events)
+    print(time, what)
+    if what == "arrive":
+        count += 1
+        heapq.heappush(events, (time + 3, "done"))
+        if count < 2:
+            heapq.heappush(events, (time + 1, "arrive"))
+'''
+answer = '''
+0 arrive
+1 arrive
+3 done
+4 done
+'''
+wrong = '''
+0 arrive
+3 done
+1 arrive
+4 done
+'''
+explanation = '''
+The queue is ordered by time, not by when an event was added.
+'''
+hints = ["The earliest time comes out first.", "Two parts arrive.", "The last line is 4 done."]
