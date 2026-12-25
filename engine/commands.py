@@ -147,18 +147,8 @@ def see_the_map(state):
     return " Type map to see the levels."
 
 
-def do_play(state, arguments):
-    """Start the level whose id is given, for example "play 1-1".
-
-    A locked level cannot be played: the level before it must be cleared
-    first. The answer is the level's intro: title, cutscene, tips and waves.
-    The player is then in code mode on the first wave that is not done yet,
-    and the intro ends with that wave and the code typed so far. A boss
-    level starts a boss fight and shows the boss screen.
-    If the player was already on another level in the same world, Snek
-    slithers there first: the answer is then a list of map frames, and the
-    last frame has the intro below the map.
-    """
+def why_not_playable(state, arguments):
+    """Return why "play <arguments>" cannot start a level, or "" if it can."""
     if len(arguments) != 1:
         usage = "Usage: play <level>, for example: play 1-1"
         following = next_level_to_play(state)
@@ -178,6 +168,25 @@ def do_play(state, arguments):
     if not is_unlocked(slots, state.cleared, level):
         before = slots[slot_index(slots, level.id) - 1]
         return f"Level {level.id} is locked. Pass every wave of {before.id} first."
+    return ""
+
+
+def do_play(state, arguments):
+    """Start the level whose id is given, for example "play 1-1".
+
+    A locked level cannot be played: the level before it must be cleared
+    first. The answer is the level's intro: title, cutscene, tips and waves.
+    The player is then in code mode on the first wave that is not done yet,
+    and the intro ends with that wave and the code typed so far. A boss
+    level starts a boss fight and shows the boss screen.
+    If the player was already on another level in the same world, Snek
+    slithers there first: the answer is then a list of map frames, and the
+    last frame has the intro below the map.
+    """
+    problem = why_not_playable(state, arguments)
+    if problem:
+        return problem
+    level = state.find_level(arguments[0])
     previous = state.find_level(state.current_level)
     start_coding(state, level)
     if level.boss:

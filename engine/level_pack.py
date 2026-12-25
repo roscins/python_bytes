@@ -208,13 +208,8 @@ class Level:
         self.sprite = sprite
 
 
-def load_level(path):
-    """Read one level.toml file and return a Level.
-
-    Raises LevelError, naming the file, if the file is not valid TOML or
-    if a part of the level is missing or has the wrong type.
-    """
-    path = Path(path)
+def read_level_tables(path):
+    """Return (the whole level file, its [level] table)."""
     try:
         with open(path, "rb") as level_file:
             data = tomllib.load(level_file)
@@ -223,7 +218,64 @@ def load_level(path):
 
     if "level" not in data or not isinstance(data["level"], dict):
         raise LevelError(f"{path}: the file needs a [level] table")
-    table = data["level"]
+    return data, data["level"]
+
+
+def get_boss_fields(table, path):
+    """Return the parts of a Level that a boss has its own way.
+
+    A boss teaches nothing new, so concepts, tips and a power-up are left out.
+    """
+    time_limit = DEFAULT_BOSS_TIME_LIMIT
+    if "time_limit" in table:
+        time_limit = get_whole_number(table, "time_limit", path)
+    sprite = DEFAULT_BOSS_SPRITE
+    if "sprite" in table:
+        sprite = get_text(table, "sprite", path)
+    return {"power_up": "", "new_concepts": [], "tips": [],
+            "time_limit": time_limit, "sprite": sprite}
+
+
+def get_lesson_fields(table, path):
+    """Return the parts of a Level that a normal level teaches with."""
+    power_up = get_text(table, "power_up", path)
+    new_concepts = get_list_of_text(table, "new_concepts", path)
+    tips = get_list_of_text(table, "tips", path)
+    if len(new_concepts) < MIN_NEW_CONCEPTS or len(new_concepts) > MAX_NEW_CONCEPTS:
+        raise LevelError(
+            f"{path}: a level has {MIN_NEW_CONCEPTS} to {MAX_NEW_CONCEPTS} new concepts, "
+            f"this one has {len(new_concepts)}"
+        )
+    if len(tips) != len(new_concepts):
+        raise LevelError(
+            f"{path}: there must be one tip per new concept, "
+            f"but there are {len(tips)} tips and {len(new_concepts)} concepts"
+        )
+    return {"power_up": power_up, "new_concepts": new_concepts, "tips": tips,
+            "time_limit": None, "sprite": None}
+
+
+def get_waves(data, path, boss):
+    """Return the level's checked waves. A boss has exactly one."""
+    if "wave" not in data or not isinstance(data["wave"], list) or not data["wave"]:
+        raise LevelError(f"{path}: the level needs at least one [[wave]]")
+    allowed_kinds = WAVE_KINDS
+    if boss:
+        allowed_kinds = [BOSS_WAVE_KIND]
+        if len(data["wave"]) != 1:
+            raise LevelError(f"{path}: a boss level has exactly one [[wave]]")
+    return [make_wave(wave_table, f"{path}, wave {number}", allowed_kinds, path.parent)
+            for number, wave_table in enumerate(data["wave"], start=1)]
+
+
+def load_level(path):
+    """Read one level.toml file and return a Level.
+
+    Raises LevelError, naming the file, if the file is not valid TOML or
+    if a part of the level is missing or has the wrong type.
+    """
+    path = Path(path)
+    data, table = read_level_tables(path)
 
     level_id = get_text(table, "id", path)
     title = get_text(table, "title", path)
@@ -232,57 +284,46 @@ def load_level(path):
     boss = table.get("boss", False)
     if not isinstance(boss, bool):
         raise LevelError(f"{path}: boss must be true or false")
-
     if boss:
-        # A boss teaches nothing new, so concepts, tips and a power-up are optional.
-        power_up = ""
-        new_concepts = []
-        tips = []
-        time_limit = DEFAULT_BOSS_TIME_LIMIT
-        if "time_limit" in table:
-            time_limit = get_whole_number(table, "time_limit", path)
-        sprite = DEFAULT_BOSS_SPRITE
-        if "sprite" in table:
-            sprite = get_text(table, "sprite", path)
+        fields = get_boss_fields(table, path)
     else:
-        power_up = get_text(table, "power_up", path)
-        new_concepts = get_list_of_text(table, "new_concepts", path)
-        tips = get_list_of_text(table, "tips", path)
-        time_limit = None
-        sprite = None
-        if len(new_concepts) < MIN_NEW_CONCEPTS or len(new_concepts) > MAX_NEW_CONCEPTS:
-            raise LevelError(
-                f"{path}: a level has {MIN_NEW_CONCEPTS} to {MAX_NEW_CONCEPTS} new concepts, "
-                f"this one has {len(new_concepts)}"
-            )
-        if len(tips) != len(new_concepts):
-            raise LevelError(
-                f"{path}: there must be one tip per new concept, "
-                f"but there are {len(tips)} tips and {len(new_concepts)} concepts"
-            )
+        fields = get_lesson_fields(table, path)
     if not path.parent.name.startswith(level_id + "-"):
         raise LevelError(
             f"{path}: the folder name must start with the level id, "
             f"for example {level_id}-short-name"
         )
+    return Level(level_id, title, world, cutscene=cutscene, waves=get_waves(data, path, boss),
+                 folder=path.parent, boss=boss, **fields)
 
-    if "wave" not in data or not isinstance(data["wave"], list) or not data["wave"]:
-        raise LevelError(f"{path}: the level needs at least one [[wave]]")
-    waves = []
-    wave_number = 0
-    allowed_kinds = WAVE_KINDS
-    if boss:
-        allowed_kinds = [BOSS_WAVE_KIND]
-        if len(data["wave"]) != 1:
-            raise LevelError(f"{path}: a boss level has exactly one [[wave]]")
-    for wave_table in data["wave"]:
-        wave_number = wave_number + 1
-        waves.append(make_wave(wave_table, f"{path}, wave {wave_number}", allowed_kinds,
-                               path.parent))
 
-    return Level(level_id, title, world, new_concepts, power_up,
-                 cutscene, tips, waves, folder=path.parent, boss=boss,
-                 time_limit=time_limit, sprite=sprite)
+def get_wave_parts(table, mode, kind, place, folder):
+    """Return (paths, read-only paths, sources) of a project wave, all empty otherwise.
+
+    A wave that is not a project is checked to have the parts its mode needs.
+    """
+    if "project" not in table:
+        check_needed_parts(table, mode, place)
+        return [], [], {}
+    if mode is not None or kind == "fill-in":
+        raise LevelError(f"{place}: a project wave is a build, debug or boss code wave")
+    return get_project(table, place, folder)
+
+
+def get_answer_fields(table, mode, place):
+    """Return the parts of a Wave about its answer: the sheet, questions, faults and lock."""
+    fields = {"answer": table.get("answer"), "questions": [], "faults": [], "categories": []}
+    if mode == "choice":
+        fields["questions"] = get_questions(table, place)
+        fields["answer"] = key_sheet(fields["questions"])
+    if mode == "review":
+        fields["faults"], fields["categories"] = get_faults(table, place)
+        fields["answer"] = fault_sheet(fields["faults"])
+    lock = table.get("lock", False)
+    if not isinstance(lock, bool) or (lock and mode != "choice"):
+        raise LevelError(f"{place}: lock must be true or false, and only a choice wave can set it")
+    fields["lock"] = lock
+    return fields
 
 
 def make_wave(table, place, allowed_kinds=WAVE_KINDS, folder=None):
@@ -298,30 +339,9 @@ def make_wave(table, place, allowed_kinds=WAVE_KINDS, folder=None):
         raise LevelError(f"{place}: kind must be one of {allowed_kinds}, got {kind!r}")
     brief = get_text(table, "brief", place)
     mode = get_mode(table, kind, place)
-    project, readonly, sources = [], [], {}
-    if "project" in table:
-        if mode is not None or kind == "fill-in":
-            raise LevelError(f"{place}: a project wave is a build, debug or boss code wave")
-        project, readonly, sources = get_project(table, place, folder)
-    else:
-        check_needed_parts(table, mode, place)
+    project, readonly, sources = get_wave_parts(table, mode, kind, place, folder)
     tests = get_tests(table, place, folder)
     check_project_tests(tests, project, readonly, place)
-
-    answer = table.get("answer")
-    questions = []
-    faults = []
-    categories = []
-    if mode == "choice":
-        questions = get_questions(table, place)
-        answer = key_sheet(questions)
-    if mode == "review":
-        faults, categories = get_faults(table, place)
-        answer = fault_sheet(faults)
-    lock = table.get("lock", False)
-    if not isinstance(lock, bool) or (lock and mode != "choice"):
-        raise LevelError(f"{place}: lock must be true or false, and only a choice wave can set it")
-
     return Wave(
         kind,
         brief,
@@ -330,20 +350,16 @@ def make_wave(table, place, allowed_kinds=WAVE_KINDS, folder=None):
         code=table.get("code"),
         reference=sources.get(REFERENCE_FOLDER, table.get("reference")),
         wrong=sources.get(WRONG_FOLDER, table.get("wrong")),
-        answer=answer,
         tests=tests,
         hints=get_hints(table, place),
         time_limit=get_time_limit(table, place),
         timer=get_timer(table, place, allowed_kinds == ["boss"]),
         explanation=get_optional_text(table, "explanation", place),
         goal=get_optional_text(table, "goal", place),
-        questions=questions,
-        lock=lock,
-        faults=faults,
-        categories=categories,
         files=get_data_files(table, place, folder),
         project=project,
         readonly=readonly,
+        **get_answer_fields(table, mode, place),
     )
 
 
@@ -639,24 +655,10 @@ def get_questions(table, place):
     return questions
 
 
-def check_test(test, place):
-    """Raise LevelError if one [[wave.test]] table cannot be graded.
-
-    A test has exactly one key from TEST_KINDS, which says what kind of test
-    it is. require and forbid must name real Python AST node types, such as
-    "While", and a call test needs an expected value.
-    """
-    kinds = []
-    for kind in TEST_KINDS:
-        if kind in test:
-            kinds.append(kind)
-    if len(kinds) != 1:
-        raise LevelError(f"{place}: a test needs exactly one of {TEST_KINDS}, found {kinds}")
-    kind = kinds[0]
-
+def check_test_value(test, kind, place):
+    """Raise LevelError if what the test of this kind asks for is missing or wrong."""
     if kind in ("require", "forbid"):
-        node_types = get_list_of_text(test, kind, place)
-        for node_type in node_types:
+        for node_type in get_list_of_text(test, kind, place):
             if not isinstance(getattr(ast, node_type, None), type):
                 raise LevelError(f"{place}: {node_type!r} is not a Python AST node type")
     if kind == "call":
@@ -682,17 +684,40 @@ def check_test(test, place):
         get_text(test, "expected_stdout", place)
     if kind == "expected_stdout_contains":
         get_list_of_text(test, "expected_stdout_contains", place)
+
+
+def check_values(test, kind, place):
+    """Raise LevelError if the test's `values` table cannot be used."""
+    if kind not in ("expected_stdout", "expected_stdout_contains", "expected_file"):
+        raise LevelError(f"{place}: values only goes with an output test")
+    if not isinstance(test["values"], dict) or not test["values"]:
+        raise LevelError(f"{place}: values must be a table, like {{ capacity = 400 }}")
+    for value in test["values"].values():
+        if not is_test_value(value):
+            raise LevelError(
+                f"{place}: a value must be text, a number, true, false or a list of these")
+
+
+def check_test(test, place):
+    """Raise LevelError if one [[wave.test]] table cannot be graded.
+
+    A test has exactly one key from TEST_KINDS, which says what kind of test
+    it is. require and forbid must name real Python AST node types, such as
+    "While", and a call test needs an expected value.
+    """
+    kinds = []
+    for kind in TEST_KINDS:
+        if kind in test:
+            kinds.append(kind)
+    if len(kinds) != 1:
+        raise LevelError(f"{place}: a test needs exactly one of {TEST_KINDS}, found {kinds}")
+    kind = kinds[0]
+
+    check_test_value(test, kind, place)
     if "stdin" in test:
         get_text(test, "stdin", place)
     if "values" in test:
-        if kind not in ("expected_stdout", "expected_stdout_contains", "expected_file"):
-            raise LevelError(f"{place}: values only goes with an output test")
-        if not isinstance(test["values"], dict) or not test["values"]:
-            raise LevelError(f"{place}: values must be a table, like {{ capacity = 400 }}")
-        for value in test["values"].values():
-            if not is_test_value(value):
-                raise LevelError(
-                    f"{place}: a value must be text, a number, true, false or a list of these")
+        check_values(test, kind, place)
 
 
 def check_catches_table(wanted, place):

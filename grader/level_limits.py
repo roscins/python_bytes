@@ -111,9 +111,8 @@ def check_cutscene(level):
     return problems
 
 
-def check_wave(world, number, wave):
-    """Return the problems of one wave, whatever its kind."""
-    place = wave_place(number, wave)
+def check_answers(place, wave):
+    """Return the problems of the wave's right and wrong answers."""
     problems = []
     if wave.is_quiz():
         unreadable = sheet_problem(wave, wave.wrong)
@@ -141,6 +140,14 @@ def check_wave(world, number, wave):
         if test_count < MIN_TESTS_PER_WAVE:
             problems.append(f"{place} has {plural(test_count, 'test')} "
                             f"(at least {MIN_TESTS_PER_WAVE})")
+    return problems
+
+
+def check_wave(world, number, wave):
+    """Return the problems of one wave, whatever its kind."""
+    place = wave_place(number, wave)
+    problems = []
+    problems.extend(check_answers(place, wave))
 
     if wave.goal is None or wave.goal.strip() == "":
         problems.append(f"{place} has no goal")
