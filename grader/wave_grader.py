@@ -94,8 +94,14 @@ def grade_wave(wave, text):
     if wave.is_project():
         code = wave.as_project(text)
     checks = []
+    too_slow = False
     for test in wave.tests:
+        # One endless loop would otherwise cost the time limit for every hidden test.
+        if too_slow and "hidden" in test:
+            checks.append(CheckResult(False, test["title"], "Not run: your code took too long."))
+            continue
         checks.append(run_check(test, code, time_limit))
+        too_slow = too_slow or (checks[-1].timed_out and "hidden" in test)
     quality = None
     if wave.kind == "build":
         if wave.is_project():
