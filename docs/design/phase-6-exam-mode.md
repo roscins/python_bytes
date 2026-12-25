@@ -3,7 +3,7 @@
 A title-menu entry: timed "what does this print?" and multiple-choice questions. No code is run.
 
 ## Choices made (recommended option, not waiting for approval)
-1. Questions come from the predict and choice waves already in the levels, so there is nothing new to write.
+1. Questions come from the predict and choice waves already in the levels, plus the bank in `levels/exam.toml`: two predict, two trace and two explain questions for each course week (34-45; week 40 has no teaching).
 2. "Finished worlds" means every level of the world is cleared; before that, the cleared levels. The menu entry appears once there is a question.
 3. 10 random questions, 10 minutes for the whole exam. An answer after the time is up counts as wrong.
 4. An output is typed line by line and ends with an empty line.
