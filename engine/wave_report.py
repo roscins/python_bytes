@@ -152,13 +152,20 @@ def crash_of(wave, submission, result):
     return error_text, None
 
 
+def self_check_lines(wave):
+    """Return the model answer of a written wave and the questions to ask about your own."""
+    lines = ["", "A model answer:", *wave.answer.strip().split("\n"), "", "Check your own note:"]
+    lines.extend(f"  Does it say this? {item['point']}" for item in wave.rubric)
+    return lines
+
+
 def verdict_line(wave, result, progress, number):
     """Return the first line of the panel: passed, or what to do now."""
     if result.all_passed():
         return f"{TICK} Wave {number} passed!"
     if progress.revealed[number - 1]:
         return f"Wave {number} is done: Snek shows the output below."
-    if wave.mode == "predict" or wave.is_quiz():
+    if wave.counts_guesses():
         left = GUESSES_BEFORE_REVEAL - progress.wave_attempts[number - 1]
         return f"Not yet. Wrong guesses left before Snek shows the output: {left}"
     return "Not yet. Fix it and press Ctrl-S again. Ctrl-T buys a hint."
@@ -186,6 +193,8 @@ def submit_report(level, submission, reward, progress):
         lines = full.split("\n")
         if wave.mode == "predict" and not result.all_passed():
             mark = wrong_answer_mark(wave, submission.code)
+    if wave.mode == "written" and result.all_passed():
+        lines = lines + self_check_lines(wave)
     lines.insert(0, verdict_line(wave, result, progress, submission.number))
     return lines, mark
 

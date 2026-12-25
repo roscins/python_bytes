@@ -267,3 +267,5 @@ Hidden tests: `hidden = "test_x.py"` in `[[wave.test]]` reads `tests/test_x.py` 
 A wave may set `timer = 90` (seconds, at least 10; not in a boss). When it runs out the wave starts again. It is not `time_limit`, which limits how long the program runs.
 
 **Legacy code.** A project wave can list given files in `exempt = ["lab/old.py"]`: the construct rule then skips them. Also list them in `readonly` if the player must not change them. Read-only modules that are not exempt follow the rule; `test_*.py` files never do.
+
+**Written waves.** `mode = "written"` (kind build is not allowed; use debug) asks for a short note. It needs `model` (a model answer), `wrong`, and at least two `[[wave.rubric]]` tables with `point` (a sentence) and `words` (word beginnings that show the point was made). `need` (default: all points but one) and `min_words` (default 20) are optional.

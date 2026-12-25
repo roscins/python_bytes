@@ -109,6 +109,8 @@ def answer_heading(wave, plain, color):
         if wave.takes_comments():
             lines.append("You may add a comment, not graded: 4: a # why it is wrong")
         return lines
+    if wave.mode == "written":
+        return ["", "YOUR NOTE (in your own words):"]
     if wave.is_quiz():
         return [*question_lines(wave, color), "",
                 "YOUR ANSWERS (number: letter, for example 1: a):"]

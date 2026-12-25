@@ -232,7 +232,7 @@ class WaveScreen:
     def place_cursor(self):
         """Fill-in: the first blank. Debug and boss: line 1. Build: a new line. Predict: the end."""
         wave = self.wave()
-        if wave.mode == "predict":
+        if wave.mode in ("predict", "written"):
             self.editor.go_to_end()
         elif wave.kind == "fill-in":
             if not self.editor.go_to_first_blank():
@@ -717,7 +717,7 @@ class WaveScreen:
         problem = ""
         if self.wave().mode == "predict":
             problem = "Snek will not tell you what that code prints. Type your answer and press Ctrl-S."
-        elif self.picker is not None:
+        elif self.picker is not None or self.wave().mode == "written":
             problem = "There is nothing to run here. Answer, then press Ctrl-S."
         elif locked_message(self.state):
             problem = locked_message(self.state)

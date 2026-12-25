@@ -127,7 +127,7 @@ def update_wave(state, progress, submission):
 
     # The third wrong prediction or answer sheet: the answer is shown and the wave is done.
     # A passed wave is never graded again, so every earlier attempt was wrong.
-    if ((submission.wave.mode == "predict" or submission.wave.is_quiz())
+    if (submission.wave.counts_guesses()
             and not result.all_passed()
             and progress.wave_attempts[index] >= GUESSES_BEFORE_REVEAL):
         progress.revealed[index] = True
