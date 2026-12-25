@@ -10,7 +10,7 @@ The cursor is one cell in reverse video. A line with an error has a red
 background, and a ^ is drawn under the column.
 """
 
-from render.ansi import pad
+from render.ansi import char_width, fit, pad
 from render.highlight import STYLES, find_spans
 from render.panel import BOX
 
@@ -87,6 +87,7 @@ def paint_cell(character, colour, cursor, marked):
 def paint_part(line, colours, left, width, cursor=None, marked=False):
     """Return `width` cells of `line` from column `left`; < and > say there is more."""
     cells = []
+    used = 0
     for column in range(left, left + width):
         character = " "
         colour = ""
@@ -97,8 +98,12 @@ def paint_part(line, colours, left, width, cursor=None, marked=False):
             character = "<"
         if column == left + width - 1 and len(line) > left + width:
             character = ">"
+        # A wide character takes two cells, so fewer characters fit.
+        if used + char_width(character) > width:
+            break
+        used = used + char_width(character)
         cells.append(paint_cell(character, colour, column == cursor, marked))
-    return "".join(cells)
+    return "".join(cells) + " " * (width - used)
 
 
 def code_rows(lines, view, height, width, cursor=None, mark=None, follow=None):
@@ -148,6 +153,6 @@ def frame(title, rows, width):
     head = f"{BOX['h']} {title} "
     lines = [BOX["tl"] + head + BOX["h"] * (inner - len(head)) + BOX["tr"]]
     for row in rows:
-        lines.append(BOX["v"] + pad(" " + row, inner) + BOX["v"])
+        lines.append(BOX["v"] + pad(fit(" " + row, inner), inner) + BOX["v"])
     lines.append(BOX["bl"] + BOX["h"] * inner + BOX["br"])
     return lines

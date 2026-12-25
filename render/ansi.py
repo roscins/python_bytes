@@ -4,10 +4,12 @@ A colour code such as ESC[36m takes no room on the screen. To lay text out
 in columns we need its visible length, not its length in characters. All
 the symbols the game draws with (stars, box characters, hearts) are one
 cell wide, so the visible length is the number of characters left after the
-colour codes are removed.
+colour codes are removed. The player's own text can hold anything, so wide characters
+(emoji, Japanese) count as two cells and accents as none.
 """
 
 import re
+import unicodedata
 
 RESET = "\x1b[0m"
 
@@ -19,9 +21,53 @@ def strip_ansi(text):
     return ANSI_CODE.sub("", text)
 
 
+def char_width(character):
+    """Return how many cells one character takes: 0, 1 or 2."""
+    if character < "\u0300":
+        return 1
+    if unicodedata.category(character) in ("Mn", "Me", "Cf"):
+        return 0
+    if unicodedata.east_asian_width(character) in ("W", "F"):
+        return 2
+    return 1
+
+
 def visible_length(text):
     """Return how many cells `text` takes on the screen."""
-    return len(strip_ansi(text))
+    return sum(char_width(character) for character in strip_ansi(text))
+
+
+def clean(text):
+    """Return `text` made safe to show: no escape or other control characters.
+
+    A tab becomes four spaces and a control character a "?", so that the
+    player's text cannot move the cursor, clear the screen or change colours.
+    """
+    text = text.replace("\r\n", "\n").replace("\t", "    ")
+    result = []
+    for character in text:
+        if character != "\n" and unicodedata.category(character) in ("Cc", "Cs", "Zl", "Zp"):
+            character = "?"
+        result.append(character)
+    return "".join(result)
+
+
+def split_cells(line, width):
+    """Return `line` (without colour codes) in pieces of at most `width` cells.
+
+    A piece ends at a space where it can. Later pieces keep the indentation.
+    """
+    indent = " " * min(len(line) - len(line.lstrip(" ")), width // 2)
+    pieces = []
+    while visible_length(line) > width:
+        cut = len(fit(line, width))
+        space = line.rfind(" ", len(indent) + 1, cut + 1)
+        if space > width // 2:
+            cut = space
+        pieces.append(line[:cut].rstrip())
+        line = indent + line[cut:].lstrip(" ")
+    pieces.append(line)
+    return pieces
 
 
 def pad(text, width):
@@ -51,9 +97,12 @@ def fit(text, width):
             position = code.end()
             had_colour = True
         else:
-            if shown < width:
+            size = char_width(text[position])
+            if shown + size <= width:
                 result = result + text[position]
-                shown = shown + 1
+                shown = shown + size
+            else:
+                shown = width
             position = position + 1
     if had_colour and not result.endswith(RESET):
         result = result + RESET

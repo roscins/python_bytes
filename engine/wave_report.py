@@ -6,6 +6,7 @@ from engine.data_files import written_lines
 from engine.friendly import PLAYER_FILES, friendly_for_source, friendly_timeout
 from engine.results_screen import CROSS, TICK, results_text
 from engine.scoring import GUESSES_BEFORE_REVEAL
+from render.ansi import clean
 from render.compare_view import first_difference
 from render.editor_view import Mark
 from runner.process import DEFAULT_TIME_LIMIT, run_code
@@ -142,7 +143,7 @@ def run_report(code, stdin_text="", data=None):
     lines = []
     mark = None
     if result.stdout.strip() != "":
-        lines = result.stdout.rstrip("\n").split("\n")
+        lines = clean(result.stdout.rstrip("\n")).split("\n")
     elif result.finished_cleanly():
         lines = ["(no output)"]
     lines.extend(written_lines(result.written))
