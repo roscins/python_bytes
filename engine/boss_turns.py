@@ -31,10 +31,10 @@ def current_screen(fight, plain=False):
     level = fight.level
     if plain:
         return boss_text(level.id, level.title, fight.hp_left, fight.hp_total, fight.lives,
-                         fight.time_left())
+                         fight.shown_time())
     art = load_boss_art(level.sprite)
     return boss_screen(level.id, level.title, fight.hp_left, fight.hp_total, fight.lives,
-                       fight.time_left(), art)
+                       fight.shown_time(), art)
 
 
 def start_boss_fight(state, level):
@@ -47,9 +47,9 @@ def drain_or_text(fight, hp_from, hp_to, lives_left, plain):
     """Return the health bar draining as frames, or one frame of words in the plain mode."""
     level = fight.level
     if plain:
-        return [boss_text(level.id, level.title, hp_to, fight.hp_total, lives_left, fight.time_left())]
+        return [boss_text(level.id, level.title, hp_to, fight.hp_total, lives_left, fight.shown_time())]
     return hp_drain_frames(level.id, level.title, hp_from, hp_to, fight.hp_total, lives_left,
-                           fight.time_left(), load_boss_art(level.sprite))
+                           fight.shown_time(), load_boss_art(level.sprite))
 
 
 def safe_problem(result):
