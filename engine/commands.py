@@ -11,6 +11,7 @@ import ast
 import re
 
 from render.grid_path import path_lines
+from engine.ending import do_credits
 from engine.wave_report import self_check_lines
 from engine.boss_turns import start_boss_fight, submit_to_boss
 from engine.code_mode import (
@@ -397,6 +398,7 @@ COMMANDS = {
     "play": (do_play, "start a level, for example: play 1-1"),
     "submit": (do_submit, "hand in the code of the wave you are on"),
     "hint": (do_hint, "buy a hint with coins, for example: hint 2 (or :hint)"),
+    "credits": (do_credits, "show the ending, after the last boss"),
     "where": (do_where, "save this wave's code in a file to open in an editor"),
     "quit": (do_quit, "leave the game"),
 }

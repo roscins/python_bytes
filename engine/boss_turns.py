@@ -7,6 +7,7 @@ level through the same apply_submission as normal levels, so XP, coins and
 unlocking work the same.
 """
 
+from engine.ending import FINAL_BOSS, ending_text
 from engine.boss import RESTART, WON, BossFight
 from engine.friendly import friendly_message
 from engine.progression_help import next_level_to_play
@@ -75,6 +76,8 @@ def win_frames(state, level, fight, submissions, hp_before, lives_before):
     if following is not None and not state.keys:
         lines.append(f"Next: play {following.id}")
     frames[-1] = frames[-1] + "\n\n" + "\n".join(lines)
+    if level.id == FINAL_BOSS:
+        frames[-1] = frames[-1] + "\n\n" + ending_text()
     return frames
 
 
