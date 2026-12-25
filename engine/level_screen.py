@@ -166,7 +166,7 @@ def intro_text(level, keys=False):
     return join_screens(["\n".join(story), "\n".join(tips)])
 
 
-def boss_intro_text(level, keys=False):
+def boss_intro_text(level, keys=False, untimed=False):
     """Return what is shown when a boss fight starts: the cutscene and the task."""
     lines = []
     lines.extend(cutscene_lines(level.cutscene))
@@ -178,10 +178,12 @@ def boss_intro_text(level, keys=False):
         lines.append(line.rstrip())
     if wave.files:
         lines.append(files_line(wave, keys))
-    minutes = level.time_limit // 60
+    limit = f"{level.time_limit // 60} minutes"
+    if untimed:
+        limit = "no time limit"
     submit = ":submit"
     if keys:
         submit = "Submit (Run is free)"
-    lines.append(f"{len(wave.tests)} hidden tests, 3 tries, {minutes} minutes. "
+    lines.append(f"{len(wave.tests)} hidden tests, 3 tries, {limit}. "
                  f"Each failed {submit} uses up a try.")
     return "\n".join(lines)

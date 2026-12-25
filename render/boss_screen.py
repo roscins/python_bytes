@@ -87,7 +87,9 @@ def health_bar(hp_left, hp_total, full=FULL_BLOCK, empty=EMPTY_BLOCK):
 
 
 def timer_text(seconds_left):
-    """Return the time left as "TIME 07:42"; never less than 00:00."""
+    """Return the time left as "TIME 07:42" (never below 00:00); None means no limit."""
+    if seconds_left is None:
+        return "NO TIME LIMIT"
     seconds = int(seconds_left)
     if seconds < 0:
         seconds = 0
