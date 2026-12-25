@@ -10,6 +10,7 @@ This keeps them easy to test.
 import ast
 import re
 
+from render.grid_path import path_lines
 from engine.wave_report import self_check_lines
 from engine.boss_turns import start_boss_fight, submit_to_boss
 from engine.code_mode import (
@@ -300,6 +301,9 @@ def do_submit(state, arguments):
         return submission.problem or "Your code is empty. Type your first line, then :submit."
     reward = apply_submission(state, level, [submission])
     results = results_text(level, [submission], [], reward)
+    if wave.grid and submission.result.all_passed():
+        route = path_lines(wave.grid, wave.path, state.color)
+        results = results + "\n\nThe route on the floor:\n" + "\n".join(route)
     if wave.mode == "written" and submission.result.all_passed():
         results = results + "\n" + "\n".join(self_check_lines(wave))
     results = results + "\n\n" + advance_after_submit(state, level, number, submission.result)

@@ -6,6 +6,7 @@ from engine.data_files import written_lines
 from engine.friendly import PLAYER_FILES, friendly_for_source, friendly_timeout
 from engine.results_screen import CROSS, TICK, results_text
 from engine.scoring import GUESSES_BEFORE_REVEAL
+from render.grid_path import path_lines
 from render.ansi import clean
 from render.compare_view import first_difference
 from render.editor_view import Mark
@@ -195,6 +196,8 @@ def submit_report(level, submission, reward, progress):
             mark = wrong_answer_mark(wave, submission.code)
     if wave.mode == "written" and result.all_passed():
         lines = lines + self_check_lines(wave)
+    if wave.grid and result.all_passed():
+        lines = lines + ["", "The route on the floor:", *path_lines(wave.grid, wave.path, True)]
     lines.insert(0, verdict_line(wave, result, progress, submission.number))
     return lines, mark
 
