@@ -87,7 +87,8 @@ def show_screens(screens, write, read_line, width):
     """Write screens one at a time, waiting for Enter between them.
 
     A screen too tall for the window is shown as several pages. "s" skips to
-    the first page of the last screen. Returns a line typed at a pause that
+    the first page of the last screen; within that screen it turns one page,
+    so none of it is lost. Returns a line typed at a pause that
     still has to be handled, or None.
     """
     pages = []
@@ -102,7 +103,7 @@ def show_screens(screens, write, read_line, width):
         if word == "":
             number = number + 1
         elif word in SKIP_WORDS:
-            number = last_screen_at if number < last_screen_at else len(pages) - 1
+            number = max(number + 1, last_screen_at)
         else:
             write("\n".join(pages[max(number + 1, last_screen_at):]))
             return typed

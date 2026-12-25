@@ -112,6 +112,13 @@ class PlainScreensFit(unittest.TestCase):
         self.assertIn("line 0", window.lines)
         self.assertIn("line 39", window.lines)
 
+    def test_skipping_within_the_last_screen_drops_no_page(self):
+        """ "s" on a page of a long last screen still shows every line."""
+        answer = "\n".join(f"line {number}" for number in range(60))
+        window = PlainWindow()
+        show_answer(answer, window.write, lambda seconds: None, lambda prompt: "s")
+        self.assertEqual(window.lines, answer.split("\n"))
+
     def test_a_command_typed_at_a_pause_is_kept(self):
         """The rest of the text is written and the command is returned."""
         window = PlainWindow()
