@@ -93,6 +93,9 @@ expected = 2
 unittest = "test_robot.py"
 
 [[wave.test]]
+hidden = "test_secret.py"
+
+[[wave.test]]
 require_call = ["deque"]
 file = "robot/parts.py"
 
