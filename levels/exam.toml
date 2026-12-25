@@ -1237,3 +1237,1583 @@ options = ["print is delayed", "gen() failed silently", "The body runs only at n
 answer = "C"
 shows = "made\ninside"
 proof = "import inspect\nassert inspect.getgeneratorstate(gen()) == 'GEN_CREATED'"
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "predict"
+code = '''
+class Arm:
+    def __init__(self, x=0):
+        self.x = x
+
+    def move(self, d):
+        self.x += d
+        return self
+
+a = Arm()
+b = a.move(2).move(3)
+print(a.x, b is a)
+'''
+answer = '''
+5 True'''
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "predict"
+code = '''
+class Tag:
+    kind = "bolt"
+
+t = Tag()
+u = Tag()
+t.kind = "nut"
+Tag.kind = "gear"
+print(t.kind, u.kind)
+'''
+answer = '''
+nut gear'''
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "predict"
+code = '''
+class Gauge:
+    def __init__(self):
+        self._v = 3
+
+    @property
+    def v(self):
+        return self._v * 10
+
+g = Gauge()
+print(g.v, g._v)
+'''
+answer = '''
+30 3'''
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "predict"
+code = '''
+class Cell:
+    count = 0
+
+    def __init__(self):
+        Cell.count += 1
+        self.id = Cell.count
+
+a = Cell()
+b = Cell()
+print(a.id, b.id, a.count)
+'''
+answer = '''
+1 2 2'''
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "trace"
+line = 7
+watch = "self.total"
+code = '''
+class Sum:
+    def __init__(self):
+        self.total = 1
+
+    def add(self, n):
+        for i in range(n):
+            self.total = self.total * 2
+
+s = Sum()
+s.add(3)
+'''
+answer = '''
+2
+4
+8'''
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "trace"
+line = 3
+watch = "len(self.items)"
+code = '''
+class Bin:
+    def put(self, x):
+        self.items.append(x)
+
+    def __init__(self):
+        self.items = []
+
+b = Bin()
+b.put("a")
+b.put("b")
+'''
+answer = '''
+1
+2'''
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "trace"
+line = 3
+watch = "a, b"
+code = '''
+a, b = 0, 1
+for _ in range(4):
+    a, b = b, a + b
+'''
+answer = '''
+(1, 1)
+(1, 2)
+(2, 3)
+(3, 5)'''
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "predict"
+code = '''
+class Base:
+    def hello(self):
+        return "base"
+
+    def greet(self):
+        return "I am " + self.hello()
+
+class Sub(Base):
+    def hello(self):
+        return "sub"
+
+print(Sub().greet())
+'''
+answer = '''
+I am sub'''
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "predict"
+code = '''
+class A:
+    def __init__(self):
+        self.x = 1
+
+class B(A):
+    def __init__(self):
+        super().__init__()
+        self.y = self.x + 1
+
+b = B()
+print(b.x, b.y)
+print(isinstance(b, A))
+'''
+answer = '''
+1 2
+True'''
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "predict"
+code = '''
+class A:
+    def f(self):
+        return ["A"]
+
+class B(A):
+    def f(self):
+        return ["B"] + super().f()
+
+class C(A):
+    def f(self):
+        return ["C"] + super().f()
+
+class D(B, C):
+    pass
+
+print(D().f())
+'''
+answer = '''
+['B', 'C', 'A']'''
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "predict"
+code = '''
+class Part:
+    def __str__(self):
+        return "part"
+
+class Gear(Part):
+    pass
+
+print(Gear())
+print(isinstance(Part(), Gear))
+'''
+answer = '''
+part
+False'''
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "predict"
+code = '''
+class Engine:
+    def start(self):
+        return "vroom"
+
+class Car:
+    def __init__(self):
+        self.engine = Engine()
+
+print(Car().engine.start())
+print(isinstance(Car(), Engine))
+'''
+answer = '''
+vroom
+False'''
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "trace"
+line = 9
+watch = "self.log"
+code = '''
+class A:
+    def __init__(self):
+        self.log = ""
+
+class B(A):
+    def note(self):
+        for c in "abc":
+            d = c * 2
+            self.log += d
+
+B().note()
+'''
+answer = '''
+'aa'
+'aabb'
+'aabbcc''''
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "trace"
+line = 4
+watch = "total"
+code = '''
+total = 100
+for part in [5, 10]:
+    for n in range(2):
+        total -= part
+'''
+answer = '''
+95
+90
+80
+70'''
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "trace"
+line = 2
+watch = "n"
+code = '''
+def halve(n):
+    n = n // 2
+    return n
+
+v = 40
+while v > 3:
+    v = halve(v)
+'''
+answer = '''
+20
+10
+5
+2'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "predict"
+code = '''
+a = [1, 2]
+b = a
+b += [3]
+print(a)
+b = b + [4]
+print(a, b)
+'''
+answer = '''
+[1, 2, 3]
+[1, 2, 3] [1, 2, 3, 4]'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "predict"
+code = '''
+a = [[1], [2]]
+b = list(a)
+b[0].append(9)
+b[1] = []
+print(a)
+print(b)
+'''
+answer = '''
+[[1, 9], [2]]
+[[1, 9], []]'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "predict"
+code = '''
+def reset(items):
+    items = []
+
+def clear(items):
+    items.clear()
+
+a = [1]
+reset(a)
+print(a)
+clear(a)
+print(a)
+'''
+answer = '''
+[1]
+[]'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "predict"
+code = '''
+x = 10
+y = x
+x += 1
+print(x, y)
+'''
+answer = '''
+11 10'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "predict"
+code = '''
+row = [0, 0]
+grid = [row, row]
+grid[1][0] = 5
+print(grid)
+print(grid[0] is row)
+'''
+answer = '''
+[[5, 0], [5, 0]]
+True'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "predict"
+code = '''
+a = (1, [2])
+b = a
+a[1].append(3)
+print(b)
+'''
+answer = '''
+(1, [2, 3])'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "trace"
+line = 3
+watch = "a"
+code = '''
+a = []
+for i in range(3):
+    a.append(i * i)
+'''
+answer = '''
+[0]
+[0, 1]
+[0, 1, 4]'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "trace"
+line = 4
+watch = "len(b)"
+code = '''
+a = [1]
+b = a
+for i in range(3):
+    a.append(i)
+'''
+answer = '''
+2
+3
+4'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "trace"
+line = 2
+watch = "s"
+code = '''
+for n in [2, 4, 6]:
+    s = str(n) * (n // 2)
+'''
+answer = '''
+'2'
+'44'
+'666''''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "predict"
+code = '''
+def f(a, b=2, *rest):
+    print(a, b, rest)
+
+f(1)
+f(1, 3, 5, 7)
+'''
+answer = '''
+1 2 ()
+1 3 (5, 7)'''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "predict"
+code = '''
+def f(*, width, height=1):
+    return width * height
+
+print(f(width=4))
+print(f(height=3, width=2))
+'''
+answer = '''
+4
+6'''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "predict"
+code = '''
+def f(**opts):
+    for key in sorted(opts):
+        print(key, opts[key])
+
+f(z=1, a=2)
+'''
+answer = '''
+a 2
+z 1'''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "predict"
+code = '''
+first, *mid, last = "robot"
+print(first, mid, last)
+'''
+answer = '''
+r ['o', 'b', 'o'] t'''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "predict"
+code = '''
+def f(a, b, c):
+    return a * 100 + b * 10 + c
+
+args = [1, 2]
+print(f(*args, 3))
+print(f(**{"c": 1, "a": 2, "b": 3}))
+'''
+answer = '''
+123
+231'''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "predict"
+code = '''
+def tag(word, end="!"):
+    return word + end
+
+print(tag(end="?", word="ok"))
+print(tag("no"))
+'''
+answer = '''
+ok?
+no!'''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "trace"
+line = 3
+watch = "total"
+code = '''
+def add(*nums):
+    for n in nums:
+        total.append(n + len(nums))
+
+total = []
+add(1, 2, 3)
+'''
+answer = '''
+[4]
+[4, 5]
+[4, 5, 6]'''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "trace"
+line = 3
+watch = "rest"
+code = '''
+data = [9, 8, 7, 6]
+while len(data) > 1:
+    _, *rest = data
+    data = rest
+'''
+answer = '''
+[8, 7, 6]
+[7, 6]
+[6]'''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "trace"
+line = 3
+watch = "key, value"
+code = '''
+def show(**kw):
+    for key, value in kw.items():
+        pass
+
+show(x=1, y=2)
+'''
+answer = '''
+('x', 1)
+('y', 2)'''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "predict"
+code = '''
+ops = [abs, len, str]
+print(ops[0](-3), ops[1]("hey"), ops[2](4) + "0")
+'''
+answer = '''
+3 3 40'''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "predict"
+code = '''
+nums = [3, 1, 2]
+print(sorted(nums, key=lambda n: -n))
+print(nums)
+'''
+answer = '''
+[3, 2, 1]
+[3, 1, 2]'''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "predict"
+code = '''
+m = map(str, [1, 2])
+print("".join(m))
+print(list(m))
+'''
+answer = '''
+12
+[]'''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "predict"
+code = '''
+words = ["bolt", "nut", "gear"]
+print(max(words, key=len))
+print(min(words))
+'''
+answer = '''
+bolt
+bolt'''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "predict"
+code = '''
+z = list(zip("abc", [1, 2]))
+print(z)
+'''
+answer = '''
+[('a', 1), ('b', 2)]'''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "predict"
+code = '''
+odd = filter(lambda n: n % 2, range(6))
+print(next(odd))
+print(list(odd))
+'''
+answer = '''
+1
+[3, 5]'''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "trace"
+line = 2
+watch = "value"
+code = '''
+for f in [abs, lambda x: x * 3, str]:
+    value = f(-2)
+'''
+answer = '''
+2
+-6
+'-2''''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "trace"
+line = 3
+watch = "acc"
+code = '''
+acc = 1
+for n in map(lambda x: x + 1, [1, 2, 3]):
+    acc *= n
+'''
+answer = '''
+2
+6
+24'''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "trace"
+line = 4
+watch = "out"
+code = '''
+out = []
+data = [5, 0, 8]
+for x in filter(None, data):
+    out.append(x)
+'''
+answer = '''
+[5]
+[5, 8]'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "predict"
+code = '''
+x = "global"
+
+def outer():
+    x = "outer"
+
+    def inner():
+        x = "inner"
+
+    inner()
+    print(x)
+
+outer()
+print(x)
+'''
+answer = '''
+outer
+global'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "predict"
+code = '''
+def make(n):
+    def add(k):
+        return n + k
+    return add
+
+a = make(1)
+b = make(10)
+print(a(5), b(5))
+'''
+answer = '''
+6 15'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "predict"
+code = '''
+count = 0
+
+def hit():
+    global count
+    count += 2
+
+hit()
+hit()
+print(count)
+'''
+answer = '''
+4'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "predict"
+code = '''
+def outer():
+    n = 0
+
+    def inc():
+        nonlocal n
+        n += 1
+        return n
+
+    inc()
+    return inc()
+
+print(outer())
+print(outer())
+'''
+answer = '''
+2
+2'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "predict"
+code = '''
+fs = []
+for i in range(3):
+    fs.append(lambda i=i: i * 10)
+
+print([f() for f in fs])
+'''
+answer = '''
+[0, 10, 20]'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "predict"
+code = '''
+y = 5
+
+def read():
+    return y
+
+y = 8
+print(read())
+'''
+answer = '''
+8'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "trace"
+line = 5
+watch = "n"
+code = '''
+def counter():
+    n = 0
+    def step():
+        nonlocal n
+        n += 3
+    step()
+    step()
+    step()
+
+counter()
+'''
+answer = '''
+3
+6
+9'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "trace"
+line = 4
+watch = "seen"
+code = '''
+seen = []
+def visit(x):
+    global seen
+    seen = seen + [x]
+
+visit(1)
+visit(2)
+'''
+answer = '''
+[1]
+[1, 2]'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "trace"
+line = 2
+watch = "x"
+code = '''
+def twice(x):
+    x = x * 2
+    return x
+
+r = twice(twice(twice(1)))
+'''
+answer = '''
+2
+4
+8'''
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "predict"
+code = '''
+def shout(func):
+    def wrapper(word):
+        return func(word).upper()
+    return wrapper
+
+@shout
+def say(word):
+    return word + "!"
+
+print(say("go"))
+'''
+answer = '''
+GO!'''
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "predict"
+code = '''
+def double(func):
+    def wrapper():
+        func()
+        func()
+    return wrapper
+
+@double
+def beep():
+    print("beep")
+
+beep()
+'''
+answer = '''
+beep
+beep'''
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "predict"
+code = '''
+def a(func):
+    def w():
+        return "a" + func() + "a"
+    return w
+
+def b(func):
+    def w():
+        return "b" + func() + "b"
+    return w
+
+@a
+@b
+def f():
+    return "-"
+
+print(f())
+'''
+answer = '''
+ab-ba'''
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "predict"
+code = '''
+def times(n):
+    def deco(func):
+        def wrapper():
+            return [func() for _ in range(n)]
+        return wrapper
+    return deco
+
+@times(3)
+def one():
+    return 1
+
+print(one())
+'''
+answer = '''
+[1, 1, 1]'''
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "predict"
+code = '''
+from functools import lru_cache
+
+@lru_cache
+def sq(n):
+    print("work", n)
+    return n * n
+
+print(sq(3))
+print(sq(3))
+'''
+answer = '''
+work 3
+9
+9'''
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "trace"
+line = 3
+watch = "calls"
+code = '''
+def counted(func):
+    def wrapper():
+        calls.append(len(calls))
+        return func()
+    return wrapper
+
+calls = []
+
+@counted
+def f():
+    return 0
+
+f()
+f()
+'''
+answer = '''
+[0]
+[0, 1]'''
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "trace"
+line = 2
+watch = "n"
+code = '''
+def fact(n):
+    n = int(n)
+    if n < 2:
+        return 1
+    return n * fact(n - 1)
+
+fact(4)
+'''
+answer = '''
+4
+3
+2
+1'''
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "trace"
+line = 3
+watch = "result"
+code = '''
+result = 0
+for k in range(1, 5):
+    result += k ** 2
+'''
+answer = '''
+1
+5
+14
+30'''
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "predict"
+code = '''
+from collections import namedtuple
+P = namedtuple("P", "x y")
+p = P(2, 3)
+q = p._replace(y=9)
+print(p)
+print(q.x + q.y)
+'''
+answer = '''
+P(x=2, y=3)
+11'''
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "predict"
+code = '''
+from collections import namedtuple
+P = namedtuple("P", ["a", "b"])
+x, y = P(1, 2)
+print(y, x)
+print(P._fields)
+'''
+answer = '''
+2 1
+('a', 'b')'''
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "predict"
+code = '''
+from collections import namedtuple
+R = namedtuple("R", "name hp", defaults=[10])
+print(R("bot"))
+print(R("arm", 3)[1])
+'''
+answer = '''
+R(name='bot', hp=10)
+3'''
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "predict"
+code = '''
+from collections import namedtuple
+P = namedtuple("P", "x y")
+p = P._make([4, 5])
+print(p._asdict())
+'''
+answer = '''
+{'x': 4, 'y': 5}'''
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "predict"
+code = '''
+row = ("T1", "lab", 7)
+name, _, value = row
+print(name, value)
+print(len(row))
+'''
+answer = '''
+T1 7
+3'''
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "trace"
+line = 5
+watch = "total"
+code = '''
+from collections import namedtuple
+P = namedtuple("P", "name n")
+total = 0
+for item in [P("a", 2), P("b", 5)]:
+    total += item.n
+'''
+answer = '''
+2
+7'''
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "trace"
+line = 3
+watch = "name"
+code = '''
+pairs = [("a", 1), ("b", 2)]
+for pair in pairs:
+    name, _ = pair
+'''
+answer = '''
+'a'
+'b''''
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "trace"
+line = 4
+watch = "p"
+code = '''
+p = (1,)
+for i in [2, 3]:
+    old = p
+    p = old + (i,)
+'''
+answer = '''
+(1, 2)
+(1, 2, 3)'''
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "predict"
+code = '''
+s = slice(1, 4)
+print("factory"[s])
+print([0, 1, 2, 3, 4][s])
+'''
+answer = '''
+act
+[1, 2, 3]'''
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "predict"
+code = '''
+a = [1, 2, 3, 4, 5]
+a[1:3] = [9]
+print(a)
+print(a[::-1])
+'''
+answer = '''
+[1, 9, 4, 5]
+[5, 4, 9, 1]'''
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "predict"
+code = '''
+t = (1, 2)
+u = t
+t += (3,)
+print(t, u)
+'''
+answer = '''
+(1, 2, 3) (1, 2)'''
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "predict"
+code = '''
+class Ring:
+    def __len__(self):
+        return 3
+
+    def __getitem__(self, i):
+        return "abc"[i]
+
+r = Ring()
+print(len(r), r[1], r[-1])
+'''
+answer = '''
+3 b c'''
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "predict"
+code = '''
+a = [3, 1, 2]
+b = sorted(a)
+c = a.sort()
+print(b, c, a)
+'''
+answer = '''
+[1, 2, 3] None [1, 2, 3]'''
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "trace"
+line = 3
+watch = "a"
+code = '''
+a = [1, 2, 3, 4]
+while len(a) > 1:
+    a = a[1:]
+'''
+answer = '''
+[2, 3, 4]
+[3, 4]
+[4]'''
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "trace"
+line = 3
+watch = "word[::2]"
+code = '''
+word = ""
+for c in "gears":
+    word += c
+'''
+answer = '''
+'g'
+'g'
+'ga'
+'ga'
+'gas''''
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "trace"
+line = 3
+watch = "stack"
+code = '''
+stack = [1, 2, 3]
+while stack:
+    stack.pop(0)
+'''
+answer = '''
+[2, 3]
+[3]
+[]'''
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "predict"
+code = '''
+it = iter("abc")
+print(next(it))
+for c in it:
+    print(c)
+print(next(it, "done"))
+'''
+answer = '''
+a
+b
+c
+done'''
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "predict"
+code = '''
+it = iter([1, 2, 3, 4])
+print(list(zip(it, it)))
+'''
+answer = '''
+[(1, 2), (3, 4)]'''
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "predict"
+code = '''
+from itertools import count, islice
+print(list(islice(count(5, 5), 3)))
+'''
+answer = '''
+[5, 10, 15]'''
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "predict"
+code = '''
+class Down:
+    def __init__(self, n):
+        self.n = n
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.n == 0:
+            raise StopIteration
+        self.n -= 1
+        return self.n
+
+d = Down(3)
+print(list(d), list(d))
+'''
+answer = '''
+[2, 1, 0] []'''
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "predict"
+code = '''
+it = iter([2, 4, 6])
+print(4 in it)
+print(list(it))
+'''
+answer = '''
+True
+[6]'''
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "trace"
+line = 3
+watch = "item"
+code = '''
+it = iter([7, 8, 9])
+while True:
+    item = next(it, None)
+    if item is None:
+        break
+'''
+answer = '''
+7
+8
+9
+None'''
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "trace"
+line = 4
+watch = "got"
+code = '''
+from itertools import islice
+got = []
+for x in islice(range(100), 2, 9, 3):
+    got.append(x)
+'''
+answer = '''
+[2]
+[2, 5]
+[2, 5, 8]'''
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "trace"
+line = 3
+watch = "a, b"
+code = '''
+it = iter(range(6))
+for a in it:
+    b = next(it)
+'''
+answer = '''
+(0, 1)
+(2, 3)
+(4, 5)'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "predict"
+code = '''
+def gen():
+    for i in range(3):
+        yield i * i
+
+g = gen()
+print(next(g), next(g))
+print(list(g))
+'''
+answer = '''
+0 1
+[4]'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "predict"
+code = '''
+def talk():
+    print("a")
+    yield 1
+    print("b")
+
+for v in talk():
+    print(v)
+'''
+answer = '''
+a
+1
+b'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "predict"
+code = '''
+def inner():
+    yield 1
+    yield 2
+
+def outer():
+    yield 0
+    yield from inner()
+
+print(list(outer()))
+'''
+answer = '''
+[0, 1, 2]'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "predict"
+code = '''
+g = (c.upper() for c in "hi")
+print("".join(g))
+print("".join(g) == "")
+'''
+answer = '''
+HI
+True'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "predict"
+code = '''
+def firsts(items):
+    for x in items:
+        if x < 0:
+            return
+        yield x
+
+print(list(firsts([3, 1, -1, 5])))
+'''
+answer = '''
+[3, 1]'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "predict"
+code = '''
+data = [1, 2]
+g = (x * 10 for x in data)
+data.append(3)
+print(list(g))
+'''
+answer = '''
+[10, 20, 30]'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "trace"
+line = 3
+watch = "n"
+code = '''
+def up():
+    for n in range(3):
+        yield n
+        n = n + 10
+
+list(up())
+'''
+answer = '''
+0
+1
+2'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "trace"
+line = 8
+watch = "total"
+code = '''
+def evens():
+    n = 0
+    while True:
+        yield n
+        n += 2
+total = 0
+for e in evens():
+    total += e
+    if e >= 6:
+        break
+'''
+answer = '''
+0
+2
+6
+12'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "trace"
+line = 3
+watch = "x"
+code = '''
+def halves(n):
+    while n:
+        x = n
+        yield x
+        n //= 2
+
+list(halves(20))
+'''
+answer = '''
+20
+10
+5
+2
+1'''
