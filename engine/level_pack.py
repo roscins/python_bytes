@@ -56,6 +56,9 @@ RESERVED_FILE_NAMES = ["call.json", "catch.json"]
 MAX_DATA_FILE_BYTES = 100_000
 # The shortest countdown a wave may have, in seconds.
 MIN_TIMER = 10
+# The largest floor grid that fits the results panel.
+MAX_GRID_ROWS = 8
+MAX_GRID_COLUMNS = 30
 # The folder of a level that holds its data files.
 DATA_FOLDER = "files"
 
@@ -110,7 +113,7 @@ class Wave:
     def __init__(self, kind, brief, mode=None, starter=None, code=None,
                  reference=None, wrong=None, answer=None, tests=None, hints=None,
                  time_limit=None, explanation=None, goal=None, questions=None,
-                 lock=False, timer=None, exempt=None, rubric=None, need=0, min_words=0, faults=None, categories=None, files=None, project=None,
+                 lock=False, timer=None, exempt=None, grid=None, path=None, rubric=None, need=0, min_words=0, faults=None, categories=None, files=None, project=None,
                  readonly=None):
         """Remember every part of the wave. Parts a wave does not have are None."""
         self.kind = kind
@@ -139,6 +142,9 @@ class Wave:
         # starter, reference and wrong are then {path: text}.
         self.project = list(project or [])
         self.timer = timer
+        # The floor and the route drawn when the wave is passed.
+        self.grid = list(grid or [])
+        self.path = list(path or [])
         # The points of a written wave, how many are needed, and its fewest words.
         self.rubric = list(rubric or [])
         self.need = need
@@ -354,6 +360,24 @@ def get_rubric(table, place):
     return {"rubric": rubric, "need": need, "min_words": min_words}
 
 
+def get_grid(table, place):
+    """Return (grid rows, path cells) of a wave that draws a route, or two empty lists."""
+    if "grid" not in table:
+        return [], []
+    grid = get_list_of_text(table, "grid", place)
+    if len({len(row) for row in grid}) != 1 or set("".join(grid)) - set("#.SG"):
+        raise LevelError(f"{place}: grid rows are equally long and use only # . S G")
+    if len(grid) > MAX_GRID_ROWS or len(grid[0]) > MAX_GRID_COLUMNS:
+        raise LevelError(f"{place}: a grid is at most {MAX_GRID_ROWS} rows of {MAX_GRID_COLUMNS}")
+    path = table.get("path", [])
+    for cell in path:
+        if not (isinstance(cell, list) and len(cell) == 2
+                and 0 <= cell[0] < len(grid) and 0 <= cell[1] < len(grid[0])
+                and grid[cell[0]][cell[1]] != "#"):
+            raise LevelError(f"{place}: path lists open [row, column] cells of the grid")
+    return grid, path
+
+
 def get_answer_fields(table, mode, place):
     """Return the parts of a Wave about its answer: the sheet, questions, faults and lock."""
     fields = {"answer": table.get("answer"), "questions": [], "faults": [], "categories": []}
@@ -388,6 +412,7 @@ def make_wave(table, place, allowed_kinds=WAVE_KINDS, folder=None):
     mode = get_mode(table, kind, place)
     project, readonly, sources = get_wave_parts(table, mode, kind, place, folder)
     exempt = get_exempt(table, project, place)
+    grid, path = get_grid(table, place)
     tests = get_tests(table, place, folder)
     check_project_tests(tests, project, readonly, place)
     return Wave(
@@ -408,6 +433,8 @@ def make_wave(table, place, allowed_kinds=WAVE_KINDS, folder=None):
         project=project,
         readonly=readonly,
         exempt=exempt,
+        grid=grid,
+        path=path,
         **get_answer_fields(table, mode, place),
     )
 
