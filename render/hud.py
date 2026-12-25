@@ -30,10 +30,11 @@ class HudInfo:
         combo: waves passed first try in a row (0 shows nothing).
         tries: (left, total) in a boss fight, otherwise None.
         flash: True for the moment the combo has just gone up.
+        seconds: the seconds left of a timed wave, otherwise None.
     """
 
     def __init__(self, world, world_name, level_id, level_title, stars, max_stars,
-                 coins, combo, tries, flash):
+                 coins, combo, tries, flash, seconds=None):
         """Remember every part."""
         self.world = world
         self.world_name = world_name
@@ -45,6 +46,7 @@ class HudInfo:
         self.combo = combo
         self.tries = tries
         self.flash = flash
+        self.seconds = seconds
 
 
 def first_line(info, width, color):
@@ -77,6 +79,9 @@ def second_line(info, width, color):
     if info.tries is not None:
         left, total = info.tries
         parts.append(paint(f"TRIES {left} of {total}", RED, color))
+    if info.seconds is not None:
+        minutes, seconds = divmod(int(info.seconds), 60)
+        parts.append(paint(f"TIME {minutes}:{seconds:02d}", RED, color))
     return pad(fit(" " + GAP.join(parts), width), width)
 
 

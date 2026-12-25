@@ -170,6 +170,7 @@ class WaveScreen:
         self.leave = None
         self.panel = None
         self.shown_time = None
+        self.state.timer_for(self.level, self.number)
         self.hidden = False
         self.small = False
         # A boss gave its task on the screens before; its code needs the room.
@@ -414,14 +415,20 @@ class WaveScreen:
         return self.leave
 
     def wait(self):
-        """Wait for a key. In a boss fight, return None when the timer has moved on."""
-        if not self.level.boss or self.state.boss_fight is None:
+        """Wait for a key. While a clock runs, return None when it has moved on."""
+        clock = self.state.wave_timer
+        if self.level.boss:
+            clock = self.state.boss_fight
+        if clock is None:
             return self.display.wait_key()
         while True:
             key = self.display.poll_key()
             if key is not None:
                 return key
-            seconds = int(self.state.boss_fight.time_left())
+            if clock is self.state.wave_timer and clock.time_is_up():
+                self.time_out()
+                return None
+            seconds = int(clock.time_left())
             if seconds != self.shown_time:
                 self.shown_time = seconds
                 return None
@@ -615,6 +622,9 @@ class WaveScreen:
         if self.level.boss:
             self.submit_boss()
             return
+        if self.state.wave_timer is not None and self.state.wave_timer.time_is_up():
+            self.time_out()
+            return
         progress = self.state.progress_for(self.level)
         if progress.wave_is_perfect(self.number, self.wave()):
             self.say("RESULTS", f"Wave {self.number} already passed ✓.")
@@ -640,6 +650,8 @@ class WaveScreen:
             if self.number == len(self.level.waves):
                 self.state.coding = False
             self.focus_buttons()
+        # A wave that is now passed stops counting down.
+        self.state.timer_for(self.level, self.number)
         self.save()
         self.celebrate(reward)
         self.draw()
@@ -744,6 +756,13 @@ class WaveScreen:
         """Show the hints, buying the next one if the player can."""
         self.say("HINT", ask_for_hint(self.state, self.level, self.number))
         self.panel.top = len(self.panel.lines)
+
+    def time_out(self):
+        """The countdown ran out: start the wave again, with a new countdown."""
+        self.state.wave_timer = None
+        self.restart_wave()
+        self.say("SNEK", "Time is up! The wave starts again. No score is lost.")
+        self.save()
 
     def restart_wave(self):
         """Put the starter code back in this wave only. Progress stays."""

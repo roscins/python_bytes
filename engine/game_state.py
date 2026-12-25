@@ -4,6 +4,7 @@ from engine.progress import LevelProgress
 from engine.roadmap import build_slots
 from engine.scoring import STARTING_COINS
 from engine.workspace import starting_text
+from engine.wave_timer import WaveTimer
 
 # How many earlier versions of a wave's code :undo can go back to.
 UNDO_LIMIT = 20
@@ -76,7 +77,21 @@ class GameState:
         self.combo = 0
         self.progress = {}
         self.boss_fight = None
+        # The countdown of the wave on screen (see engine/wave_timer.py).
+        self.wave_timer = None
         self.running = True
+
+    def timer_for(self, level, number):
+        """Return the countdown of this wave, started if need be; None if it has none.
+
+        A wave that is already passed is no longer timed.
+        """
+        seconds = level.waves[number - 1].timer
+        if seconds is None or self.progress_for(level).wave_best[number - 1] >= 1.0:
+            self.wave_timer = None
+        elif self.wave_timer is None or self.wave_timer.key != (level.id, number):
+            self.wave_timer = WaveTimer((level.id, number), seconds)
+        return self.wave_timer
 
     def progress_for(self, level):
         """Return the LevelProgress of `level`, making a new one the first time."""

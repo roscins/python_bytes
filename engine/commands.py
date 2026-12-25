@@ -19,6 +19,7 @@ from engine.code_mode import (
     show_wave,
     start_coding,
 )
+from engine.workspace import starting_text
 from engine.console import continue_pending, do_cancel, do_run, run_python_line
 from engine.fill import is_filling
 from engine.hints import ask_for_hint
@@ -274,6 +275,12 @@ def do_submit(state, arguments):
         return submit_to_boss(state, level)
     wave = level.waves[number - 1]
     progress = state.progress_for(level)
+    timer = state.timer_for(level, number)
+    if timer is not None and timer.time_is_up():
+        state.wave_timer = None
+        state.buffer_for(level, number)
+        state.buffers[level.id][number] = starting_text(wave)
+        return "Time is up! The wave starts again. No score is lost.\n\n" + show_wave(state)
     if progress.wave_is_perfect(number, wave):
         return f"Wave {number} already passed \u2713. Type :wave <n> to go to another wave."
     submission = grade_text(wave, number, state.wave_code(level, number))

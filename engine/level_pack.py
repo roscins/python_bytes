@@ -50,6 +50,8 @@ PROJECT_TEST_KINDS = ["expected_stdout", "expected_stdout_contains", "expected_f
 DATA_FILE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 RESERVED_FILE_NAMES = ["call.json", "catch.json"]
 MAX_DATA_FILE_BYTES = 100_000
+# The shortest countdown a wave may have, in seconds.
+MIN_TIMER = 10
 # The folder of a level that holds its data files.
 DATA_FOLDER = "files"
 
@@ -104,7 +106,7 @@ class Wave:
     def __init__(self, kind, brief, mode=None, starter=None, code=None,
                  reference=None, wrong=None, answer=None, tests=None, hints=None,
                  time_limit=None, explanation=None, goal=None, questions=None,
-                 lock=False, faults=None, categories=None, files=None, project=None,
+                 lock=False, timer=None, faults=None, categories=None, files=None, project=None,
                  readonly=None):
         """Remember every part of the wave. Parts a wave does not have are None."""
         self.kind = kind
@@ -132,6 +134,7 @@ class Wave:
         # The paths of a project wave, and the ones the player cannot change.
         # starter, reference and wrong are then {path: text}.
         self.project = list(project or [])
+        self.timer = timer
         self.readonly = list(readonly or [])
 
     def is_project(self):
@@ -331,6 +334,7 @@ def make_wave(table, place, allowed_kinds=WAVE_KINDS, folder=None):
         tests=tests,
         hints=get_hints(table, place),
         time_limit=get_time_limit(table, place),
+        timer=get_timer(table, place, allowed_kinds == ["boss"]),
         explanation=get_optional_text(table, "explanation", place),
         goal=get_optional_text(table, "goal", place),
         questions=questions,
@@ -531,6 +535,18 @@ def get_time_limit(table, place):
     if time_limit < 1:
         raise LevelError(f"{place}: time_limit must be at least 1 second")
     return time_limit
+
+
+def get_timer(table, place, boss):
+    """Return the wave's countdown in seconds, or None."""
+    if "timer" not in table:
+        return None
+    if boss:
+        raise LevelError(f"{place}: a boss has the level's time_limit, not a wave timer")
+    timer = get_whole_number(table, "timer", place)
+    if timer < MIN_TIMER:
+        raise LevelError(f"{place}: timer must be at least {MIN_TIMER} seconds")
+    return timer
 
 
 def read_data_file(name, place, folder):

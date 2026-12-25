@@ -106,6 +106,9 @@ def show_wave(state):
     screen = wave_screen_text(level, number, state.wave_text(level, number), state.plain, state.color)
     if level.waves[number - 1].is_project():
         screen = screen + "\n" + tab_line(state, level, number) + "   (:file <name>)"
+    timer = state.timer_for(level, number)
+    if timer is not None:
+        screen = screen + f"\nTimed wave: {int(timer.time_left())} seconds left when shown."
     return screen
 
 
