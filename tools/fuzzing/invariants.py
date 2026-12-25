@@ -92,7 +92,8 @@ def regression_problems(before, after):
         lost.append("xp")
     for level_id, progress in before.progress.items():
         new = after.progress.get(level_id)
-        if new is None or any(b < a for a, b in zip(progress.wave_best, new.wave_best)):
+        now = [0.0] * len(progress.wave_best) if new is None else new.wave_best
+        if any(b < a for a, b in zip(progress.wave_best, now)):
             lost.append("wave scores")
             break
     return [("progress-went-back", ", ".join(lost))] if lost else []

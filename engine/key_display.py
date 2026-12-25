@@ -89,6 +89,7 @@ class KeyDisplay:
         self.type_delay = type_delay
         self.fullscreen = Fullscreen(write)
         self.last_frame = None
+        self.stale = False
         self.reactions = None
         self.guard = None
         self.buttons = None
@@ -141,7 +142,15 @@ class KeyDisplay:
         else:
             frame = key_screen(self.hud(), body, status, rows, self.buttons, self.keys_footer)
         self.last_frame = frame
-        self.write(draw_commands(frame))
+        # While more keys wait, a frame would be replaced at once: skip it.
+        self.stale = self.keys_pending()
+        if not self.stale:
+            self.write(draw_commands(frame))
+
+    def keys_pending(self):
+        """Return True if more keys wait to be read."""
+        pending = getattr(self.keys, "pending", None)
+        return pending is not None and pending()
 
     def redraw(self):
         """Draw the last screen again (after a typed line, which scrolls the window)."""
@@ -171,6 +180,9 @@ class KeyDisplay:
 
     def poll_key(self):
         """Return the next key, or None if none came within a short while."""
+        if self.stale and not self.keys_pending():
+            self.stale = False
+            self.redraw()
         if self.guard is None:
             return self.keys.read_key(RESIZE_CHECK)
         # A signal that came while the screen was drawn only set a flag.
@@ -195,13 +207,18 @@ class KeyDisplay:
         self.buttons = None
         self.keys.stop()
         try:
+            # Ctrl-S means submit in this game: it must not freeze the terminal here.
+            keep_flow_off = getattr(self.keys, "keep_flow_off", None)
+            if keep_flow_off is not None:
+                keep_flow_off()
             self.write(f"\x1b[{rows};1H\x1b[K")
             self.fullscreen.show_cursor()
             line = read_line(prompt)
         finally:
             self.keys.start()
         self.redraw()
-        return line
+        # A control key typed into the line would not show, but still take up room.
+        return "".join(char for char in line if char.isprintable() or char == "\t")
 
     # ---- pauses
 

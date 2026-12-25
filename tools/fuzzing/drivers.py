@@ -67,6 +67,11 @@ class Game:
             import termios
             master, self.slave = pty.openpty()
             self.set_size(master, *size)
+            # Without flow control: a typed Ctrl-S would freeze the pretend
+            # terminal for good, as it freezes a real one until Ctrl-Q.
+            settings = termios.tcgetattr(self.slave)
+            settings[0] = settings[0] & ~termios.IXON
+            termios.tcsetattr(self.slave, termios.TCSANOW, settings)
             self.settings = termios.tcgetattr(self.slave)
             self.process = subprocess.Popen(command, stdin=self.slave, stdout=self.slave, **options)
             self.writer = self.reader = master
@@ -124,8 +129,8 @@ class Game:
         # In the middle of a typed line, nothing new is reported until Enter.
         if self.mode == "key" and self.in_line and b"\r" not in data and b"\n" not in data:
             expect_ready = False
-        retries = 2
-        retry_at = time.monotonic() + 2
+        retries = 6
+        retry_at = time.monotonic() + 1
         deadline = time.monotonic() + limit
         while True:
             data = self.pump(data)
@@ -139,7 +144,7 @@ class Game:
             # The line editor can take an Enter as part of a key code: press it again.
             if self.mode == "key" and self.in_line and retries and time.monotonic() > retry_at:
                 data = data + b"\r"
-                retries, retry_at = retries - 1, time.monotonic() + 2
+                retries, retry_at = retries - 1, time.monotonic() + 0.7
             if time.monotonic() > deadline:
                 screen = self.screen.text() if self.mode == "key" else self.output[-300:]
                 last = [t for t in screen.split("\n") if t.strip()][-1:] or [""]
@@ -230,6 +235,10 @@ class Run:
         game = self.game
         self.report(invariants.traceback_problems(game.errors, game.output[-20000:]))
         if game.mode == "key":
+            # While a line is typed the terminal echoes it, and a long one is
+            # the line editor's to wrap: that is not the game's drawing.
+            if game.in_line:
+                game.screen.overflow = None
             self.report(invariants.screen_problems(game.screen))
         elif game.mode == "line":
             self.report(invariants.plain_problems(game.output))

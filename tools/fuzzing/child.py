@@ -44,26 +44,28 @@ def main():
         """Say that the game is waiting: for a key (K) or for a typed line (L)."""
         os.write(ready, what)
 
+    # Whether the keyboard has said it waits, since the last key or typed line.
+    waiting = {"announced": False}
+
     def read_line(prompt=""):
         """input(), announced."""
         sys.stdout.write(prompt)
         sys.stdout.flush()
         report(b"L\n")
+        waiting["announced"] = False
         return input()
 
     class ReportingKeyboard(PosixKeyboard):
         """The real keyboard, which announces when there is nothing left to read."""
 
-        announced = False
-
         def read_character(self, timeout):
             """Announce once before waiting."""
-            if timeout != 0 and not self.announced and not self.ready(0):
-                self.announced = True
+            if timeout != 0 and not waiting["announced"] and not self.ready(0):
+                waiting["announced"] = True
                 report()
             character = super().read_character(timeout)
             if character is not None:
-                self.announced = False
+                waiting["announced"] = False
             return character
 
     def make_display(state):
