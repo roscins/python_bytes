@@ -34,7 +34,7 @@ from render.editor_view import View, code_rows, divider, frame
 from render.ansi import strip_ansi
 from render.highlight import highlight_lines
 from render.panel import wrap_lines
-from render.screen import WIDTH
+from render.screen import MIN_ROWS, WIDTH, body_height
 
 DIM = "\x1b[2m"
 NORMAL = "\x1b[0m"
@@ -374,7 +374,9 @@ class WaveScreen:
 
     def draw(self):
         """Draw the whole screen."""
-        height = self.display.height()
+        # In a window that is too small, display shows only a message about it,
+        # but the screen is still laid out, for the smallest window.
+        height = max(self.display.height(), body_height(MIN_ROWS))
         lines = self.lines(height + 1)
         labels = self.labels()
         chosen = None
@@ -663,6 +665,8 @@ class WaveScreen:
             self.say("RESULTS", "Type your code first, then press Ctrl-S.")
             return
         answer = submit_to_boss(self.state, self.level)
+        # Save before the animation: it may wait for Enter for a long time.
+        self.save()
         frames = answer if isinstance(answer, list) else [answer]
         art, message = split_art_and_message(frames[-1])
         # After a hit you are straight back in the code; a win stays until Enter.
