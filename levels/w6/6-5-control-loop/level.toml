@@ -443,7 +443,7 @@ require = ["ClassDef", "For", "AugAssign"]
 kind = "debug"
 mode = "review"
 goal = "Review a production line before you build one."
-brief = "Practice for the Production Line. SafeStop must report and hide line faults only, and unknown events change nothing. Mark each faulty line."
+brief = "Practice for the Production Line. SafeStop must report and hide line faults only, and unknown events change nothing. Mark each faulty line; for something missing, mark the def line."
 code = '''
 class SafeStop:
     def __init__(self, belt, log):
@@ -453,7 +453,8 @@ class SafeStop:
         return self.belt
     def __exit__(self, kind, error, trace):
         self.belt.speed = 0.0
-        self.log.append(str(error))
+        if isinstance(error, LineFault):
+            self.log.append(str(error))
         return True
 
 class Courier(Worker):
@@ -472,15 +473,10 @@ def drive(belt, pid, target):
 '''
 categories = ["treats every exit as a line fault", "the parent's setup never runs", "wrong fallback", "wrong sign"]
 wrong = "8: a"
-hints = ["Follow a KeyError through __exit__, then an unknown event, then the first control step.", "Two lines of __exit__ are wrong. Then check Courier, the .get default and the PID error.", "Line 10 hides every error, not only a LineFault."]
+hints = ["Follow a KeyError through __exit__, then an unknown event, then the first control step.", "One line of __exit__ is wrong. Then check Courier, the .get default and the PID error.", "Line 11 hides every error, not only a LineFault."]
 
 [[wave.fault]]
-line = 9
-category = "a"
-explanation = "With no error this logs the text None. Append only if isinstance(error, LineFault)."
-
-[[wave.fault]]
-line = 10
+line = 11
 category = "a"
 explanation = "return True swallows even a typo. Return True only for a LineFault."
 
@@ -493,3 +489,8 @@ explanation = "Without super().__init__(name), Courier gets no name and no done 
 line = 20
 category = "c"
 explanation = "An unknown event keeps the mode: TABLE.get((mode, event), mode)."
+
+[[wave.fault]]
+line = 24
+category = "d"
+explanation = "The PID error is target minus measured; this way the belt is driven away from the target."

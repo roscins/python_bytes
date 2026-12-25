@@ -10,7 +10,11 @@ class DesignTest(unittest.TestCase):
         import main
 
         self.assertIsInstance(main.TABLE, dict)
-        self.assertGreaterEqual(len(main.TABLE), 6)
+        # A flat {(mode, event): mode} table or a nested {mode: {event: mode}} one.
+        moves = 0
+        for value in main.TABLE.values():
+            moves += len(value) if isinstance(value, dict) else 1
+        self.assertGreaterEqual(moves, 6)
 
     def test_states_return_state_objects(self):
         """handle() returns the next state object."""

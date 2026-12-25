@@ -148,7 +148,7 @@ hints = [
 kind = "debug"
 mode = "review"
 goal = "Review a sensor pipeline before the gauntlet."
-brief = "Practice for the Gauntlet. Sources may be endless, no item may be lost, and a log keeps its own copy. Mark each faulty line."
+brief = "Practice for the Gauntlet. Sources may be endless, no item may be lost, and a log keeps its own copy. Mark each faulty line; for something missing, mark the def line."
 code = '''
 def parse_stream(lines):
     for line in list(lines):
@@ -185,7 +185,7 @@ category = "a"
 explanation = "list() never finishes on an endless source. Loop over lines itself."
 
 [[wave.fault]]
-line = 10
+line = 8
 category = "b"
 explanation = "A last batch shorter than size is never yielded. Yield what is left after the loop."
 

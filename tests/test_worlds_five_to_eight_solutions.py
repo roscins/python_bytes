@@ -80,6 +80,10 @@ for x, y in zip(xs, ys):
     ("6-4", BUILD, "if instead of get",
      [("state = TABLE.get((state, event), state)",
        "if (state, event) in TABLE:\n            state = TABLE[(state, event)]")]),
+    ("6-4", BUILD, "nested table",
+     [('TABLE = {\n    (Mode.IDLE, "start"): Mode.RUNNING,\n    (Mode.IDLE, "fail"): Mode.FAULT,\n    (Mode.RUNNING, "pause"): Mode.PAUSED,\n    (Mode.RUNNING, "stop"): Mode.IDLE,\n    (Mode.RUNNING, "fail"): Mode.FAULT,\n    (Mode.PAUSED, "resume"): Mode.RUNNING,\n    (Mode.PAUSED, "stop"): Mode.IDLE,\n    (Mode.PAUSED, "fail"): Mode.FAULT,\n    (Mode.FAULT, "reset"): Mode.IDLE,\n}\n',
+       'TABLE = {\n    Mode.IDLE: {"start": Mode.RUNNING, "fail": Mode.FAULT},\n    Mode.RUNNING: {"pause": Mode.PAUSED, "stop": Mode.IDLE, "fail": Mode.FAULT},\n    Mode.PAUSED: {"resume": Mode.RUNNING, "stop": Mode.IDLE, "fail": Mode.FAULT},\n    Mode.FAULT: {"reset": Mode.IDLE},\n}\n'),
+      ("TABLE.get((state, event), state)", "TABLE[state].get(event, state)")]),
     ("6-4", DEBUG, "catch-all last case", [("case Mode.PAUSED:", "case _:")]),
     ("6-5", BUILD, "integral written in full",
      [("self.integral += error * dt", "self.integral = self.integral + error * dt")]),
@@ -184,9 +188,9 @@ WRONG = [
 ]
 
 REVIEW_SHEETS = {
-    "6-5": "9: a\n10: a\n14: b\n20: c\n",
+    "6-5": "11: a\n14: b\n20: c\n24: d\n",
     "7-5": "6: a\n12: b\n18: c\n19: d\n",
-    "8-5": "2: a\n10: b\n18: c\n23: d\n",
+    "8-5": "2: a\n8: b\n18: c\n23: d\n",
 }
 
 
