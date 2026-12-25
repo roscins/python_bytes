@@ -116,12 +116,12 @@ def ask_question(question, heading, ask):
         typed.append(line)
 
 
-def run_exam(pool, ask, show, rng=None, clock=time.monotonic):
+def run_exam(pool, ask, show, rng=None, clock=time.monotonic, timed=True):
     """Hold one exam and show its result.
 
     `ask(text)` shows a screen and returns the typed line; `show(text)` shows
     a screen. Ctrl-D ends the exam early. Questions not answered in time count
-    as wrong.
+    as wrong. With timed=False (accessible mode) there is no time limit.
     """
     rng = rng or random.Random()
     asked = rng.sample(pool, min(QUESTION_COUNT, len(pool)))
@@ -129,14 +129,20 @@ def run_exam(pool, ask, show, rng=None, clock=time.monotonic):
     started = clock()
     for number, question in enumerate(asked, start=1):
         left = EXAM_SECONDS - (clock() - started)
-        if left <= 0:
+        if timed and left <= 0:
             break
-        heading = f"Question {number} of {len(asked)} · {int(left // 60)}:{int(left % 60):02d} left"
+        heading = f"Question {number} of {len(asked)}"
+        if timed:
+            heading = heading + f" · {int(left // 60)}:{int(left % 60):02d} left"
         try:
             typed = ask_question(question, heading, ask)
         except EOFError:
             break
         # An answer that arrives after the time is up does not count.
-        if clock() - started <= EXAM_SECONDS and question.is_right(typed):
+        in_time = not timed or clock() - started <= EXAM_SECONDS
+        if in_time and question.is_right(typed):
             right.append(question)
-    show(result_text(asked, right, min(clock() - started, EXAM_SECONDS)))
+    seconds_used = clock() - started
+    if timed:
+        seconds_used = min(seconds_used, EXAM_SECONDS)
+    show(result_text(asked, right, seconds_used))

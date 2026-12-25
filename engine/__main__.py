@@ -71,8 +71,11 @@ def make_real_display(state):
                       truecolor=supports_truecolor())
 
 
-def hold_exam(pool, read_line, write, display=None):
-    """Run exam mode on the plain or the full screen, then wait for Enter."""
+def hold_exam(pool, read_line, write, display=None, timed=True):
+    """Run exam mode on the plain or the full screen, then wait for Enter.
+
+    `timed` is False in accessible mode, which has no time limits.
+    """
     def ask(screen):
         """Show a question and return the typed line."""
         if display is None:
@@ -93,7 +96,7 @@ def hold_exam(pool, read_line, write, display=None):
         else:
             display.browse(display.pages_of(screen), footer="Enter back to the title")
 
-    run_exam(pool, ask, show)
+    run_exam(pool, ask, show, timed=timed)
 
 
 def choose_how_to_start(state, info, save_path, read_line, write, plain, display=None):
@@ -110,7 +113,7 @@ def choose_how_to_start(state, info, save_path, read_line, write, plain, display
             choice = ask_title(info, read_line, write, plain)
         if choice != EXAM:
             break
-        hold_exam(info.exam_pool, read_line, write, display)
+        hold_exam(info.exam_pool, read_line, write, display, timed=not state.accessible)
     if choice == QUIT:
         return "quit"
     if choice == NEW:
