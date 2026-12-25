@@ -1,11 +1,14 @@
 """Exam mode: timed "what does this print?" and multiple-choice questions.
 
 The questions come from the predict and choice waves of the worlds the
-player has finished. No code is run, and nothing is saved or scored.
+player has finished, and from levels/exam.toml. No code is run, and nothing is
+saved or scored.
 """
 
 import random
 import time
+import tomllib
+from pathlib import Path
 
 from grader.answer_sheet import LETTERS
 from grader.checks import normalise_output
@@ -15,6 +18,7 @@ QUESTION_COUNT = 10
 EXAM_SECONDS = 600
 # A question longer than this does not fit on the full screen.
 MOST_LINES = 17
+BANK_FILE = Path(__file__).resolve().parent.parent / "levels" / "exam.toml"
 
 
 class Question:
@@ -62,6 +66,26 @@ def questions_of(level):
     return [question for question in found if len(question.text.split("\n")) <= MOST_LINES]
 
 
+def load_bank(path=BANK_FILE):
+    """Return the extra questions of the bank file, as dicts."""
+    with open(path, "rb") as bank_file:
+        return tomllib.load(bank_file)["question"]
+
+
+def bank_question(item, world):
+    """Turn one entry of the bank into a Question of `world`."""
+    code = numbered(item["code"])
+    if item["kind"] == "predict":
+        lines = ["What does this program print?"] + code
+    elif item["kind"] == "trace":
+        lines = [f"Trace: each time line {item['line']} has run, what is",
+                 f"  {item['watch']}  ?  One value per line, as Python shows it."] + code
+    else:
+        options = [f"  {letter}  {option}" for letter, option in zip(LETTERS, item["options"])]
+        lines = [item["ask"]] + code + options
+    return Question(world, "\n".join(lines), item["answer"], item["kind"] != "explain")
+
+
 def finished_worlds(levels, cleared):
     """Return the numbers of the worlds whose levels are all cleared."""
     worlds = {level.world for level in levels}
@@ -76,10 +100,13 @@ def build_pool(levels, cleared):
     the cleared levels.
     """
     worlds = finished_worlds(levels, cleared)
+    bank = load_bank()
     pool = []
     for level in levels:
         if level.world in worlds or (not worlds and level.id in cleared):
             pool.extend(questions_of(level))
+            pool.extend(bank_question(item, level.world)
+                        for item in bank if item["level"] == level.id)
     return pool
 
 
