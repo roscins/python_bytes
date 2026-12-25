@@ -79,7 +79,9 @@ def hold_exam(pool, read_line, write, display=None, timed=True):
     def ask(screen):
         """Show a question and return the typed line."""
         if display is None:
-            write(screen)
+            # An empty screen: the question is already on the screen.
+            if screen:
+                write(screen)
             return read_line("> ")
         display.buttons = None
         display.draw(screen.split("\n"))
@@ -96,7 +98,7 @@ def hold_exam(pool, read_line, write, display=None, timed=True):
         else:
             display.browse(display.pages_of(screen), footer="Enter back to the title")
 
-    run_exam(pool, ask, show, timed=timed)
+    run_exam(pool, ask, show, timed=timed, redraw=display is not None)
 
 
 def choose_how_to_start(state, info, save_path, read_line, write, plain, display=None):
@@ -316,8 +318,21 @@ def wants_plain(arguments, environment=os.environ, is_terminal=None,
     return not enable_colour_codes()
 
 
+def make_output_safe(streams=None):
+    """Switch output to UTF-8 if its encoding cannot write the stars.
+
+    Redirected output on Windows is often cp1252, which has no star.
+    """
+    for stream in (sys.stdout, sys.stderr) if streams is None else streams:
+        try:
+            "★☆".encode(stream.encoding or "utf-8")
+        except UnicodeEncodeError:
+            stream.reconfigure(encoding="utf-8")
+
+
 def main(argv=None):
     """Start the game from the command line (python play.py) and return the exit code."""
+    make_output_safe()
     arguments = parse_arguments(sys.argv[1:] if argv is None else argv)
     enable_line_editing()
     # Without single keys (an unusual terminal) the plain line mode is used.
