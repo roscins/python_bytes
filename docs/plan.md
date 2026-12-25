@@ -610,8 +610,8 @@ Phase 5 – Worlds 3–4
 [x] Write Levels 4-1 to 4-5 and Boss 4
 Gate: Basic tier complete; every Basic outcome in the mapping table is tested.
 Postponed until after World 4
-[ ] Add the shop, badges and the Codex screen
-[ ] Add tier grades and a printable progress report
+[x] Add the shop, badges and the Codex screen
+[x] Add tier grades and a printable progress report
 Phase 6 – Engine features for the Advanced tier
 [x] Multi-file projects: a mission can provide a folder of starter files
 [x] Grading with hidden unittest suites
