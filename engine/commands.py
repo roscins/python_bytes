@@ -441,8 +441,9 @@ def run_command(state, text, colon):
         return ALL_CODE_COMMANDS["show"][0](state, rest)
     if name in POWER_UPS and not is_python_line(rest):
         return use_power_up(state, name, rest)
-    # "stats = 5" is a player's own variable, not the command.
-    if name not in COMMANDS or (name == "stats" and is_python_line(rest)):
+    # "report = 5" is a player's own variable, not the command.
+    is_variable = not colon and is_python_line(rest)
+    if name not in COMMANDS or is_variable:
         if colon:
             return (f"Unknown command: :{name}. Type :help to see the commands."
                     + did_you_mean(name, CODE_WORDS, colon=True))

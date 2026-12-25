@@ -264,8 +264,9 @@ def read_buffers(state, buffers, path):
             wave = level.waves[number - 1]
             if wave.is_project() and isinstance(text, dict):
                 files = starting_text(wave)
-                for path in files:
-                    files[path] = text.get(path, files[path])
+                # Not called `path`: that is the save file, named in the errors.
+                for project_path in files:
+                    files[project_path] = text.get(project_path, files[project_path])
                 result[level_id][number] = files
             elif not wave.is_project() and isinstance(text, str):
                 result[level_id][number] = text
