@@ -193,6 +193,19 @@ def read_rewards(state, data, path):
     return xp, coins, combo, read_level_progress(state, data.get("levels"), path)
 
 
+def restore_position(state, current_level, current_wave, coding):
+    """Put the player back where they were; drop a level or wave that no longer exists."""
+    if current_level is not None and state.find_level(current_level) is None:
+        current_level = None
+    if current_level is None:
+        coding = False
+    elif not 1 <= current_wave <= len(state.find_level(current_level).waves):
+        current_wave = 1
+    state.current_level = current_level
+    state.current_wave = current_wave
+    state.coding = coding
+
+
 def load_progress(state, path):
     """Read the save file at `path` into `state`.
 
@@ -220,15 +233,7 @@ def load_progress(state, path):
         current_wave, coding = read_position(data, path)
         buffers = read_buffers(state, data.get("buffers", {}), path)
 
-    if current_level is not None and state.find_level(current_level) is None:
-        current_level = None
-    if current_level is None:
-        coding = False
-    elif not 1 <= current_wave <= len(state.find_level(current_level).waves):
-        current_wave = 1
-    state.current_level = current_level
-    state.current_wave = current_wave
-    state.coding = coding
+    restore_position(state, current_level, current_wave, coding)
     state.buffers = buffers
     state.cleared = [item for item in cleared if state.find_level(item) is not None]
     state.xp = xp
