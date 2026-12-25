@@ -9,6 +9,7 @@ from engine.commands import do_map, handle_line
 from engine.footer import footer_for
 from engine.key_screens import MapScreen, is_map_answer
 from engine.wave_screen import WaveScreen
+from render.ansi import clean, split_cells
 from engine.screens import CONTINUE_PROMPT, SKIP_WORDS, split_screens, wrap_text
 
 # How long each frame of an animation stays on screen, in seconds.
@@ -26,6 +27,18 @@ def move_cursor_up(line_count):
     written over what was there.
     """
     return f"\x1b[{line_count}F"
+
+
+def plain_writer(write, width=PLAIN_WIDTH):
+    """Return a write function for the plain mode: no control characters, no line too long."""
+    def write_plain(text):
+        """Clean and wrap `text`, then write it."""
+        lines = []
+        for line in clean(text).split("\n"):
+            lines.extend(split_cells(line, width))
+        write("\n".join(lines))
+
+    return write_plain
 
 
 def show_frames(frames, write, pause):

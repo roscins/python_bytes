@@ -74,6 +74,9 @@ hints = [
 unittest = "test_panel.py"
 
 [[wave.test]]
+hidden = "test_secret.py"
+
+[[wave.test]]
 call = "counter_run"
 module = "panel.instruments"
 args = [["a", "b", "a", "a", "c", "b"]]
