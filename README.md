@@ -133,6 +133,14 @@ temporary folder, so your files are safe.
 The result is in `fuzz-report.md`, the shortened steps of each failure in
 `fuzz-out/`. Neither is committed. See `docs/design/fuzzing.md`.
 
+## Documentation
+
+- [Player handbook](docs/player-handbook.md): controls, commands and grading
+- [Contributor guide](CONTRIBUTING.md): make a level or a sprite
+- [MIT licence](LICENSE)
+
+---
+ 
 ## Feedback
  
 Found a bug, got stuck on a level, or have an idea? Open an [issue](https://github.com/roscins/python_bytes/issues). Every report helps make the next level better.
