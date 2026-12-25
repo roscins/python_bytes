@@ -1,0 +1,176 @@
+[level]
+id = "9-1"
+title = "Two Roads"
+world = 9
+new_concepts = ["functional versus object-oriented design of one system", "immutability with frozen dataclasses", "@contextmanager and itertools pipelines", "a written trade-off note"]
+power_up = "twins"
+cutscene = '''
+# >> Two engineers slide two schedulers across your desk.
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
+from itertools import islice
+@dataclass(frozen=True)
+class Job:
+    name: str
+    minutes: int
+@contextmanager
+def shift(log):
+    log.append("start")
+    yield log
+    log.append("stop")
+job = Job("weld", 30)
+longer = replace(job, minutes=45)     # a changed copy, job stays
+jobs = [job, longer]
+minutes = (item.minutes for item in jobs)
+print(list(islice(minutes, 1)))
+with shift([]) as entries:
+    entries.append(job.name)
+print(entries)
+# >> Snek: "TWO ROADS. YOU WILL NEED TO SAY WHY."
+'''
+tips = [
+  "Functions that return new data, or objects that keep and change their own: both can solve one problem.",
+  "@dataclass(frozen=True) refuses changes. replace(obj, field=value) gives a changed copy.",
+  "@contextmanager turns a generator into a with block: before yield is entry, after it is exit. itertools steps chain lazily.",
+  "A trade-off note says what you chose, what it costs and when you would choose the other.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Change a frozen record the right way."
+brief = "Fill the blanks: the job must stay as it was, and later must hold 45 minutes."
+starter = '''
+from dataclasses import dataclass, replace
+minutes = 30
+@dataclass(___=True)
+class Job:
+    name: str
+    minutes: int
+job = Job("weld", minutes)
+later = ___(job, minutes=job.minutes + 15)
+print(job.minutes)
+print(later.___)
+'''
+reference = '''
+from dataclasses import dataclass, replace
+minutes = 30
+@dataclass(frozen=True)
+class Job:
+    name: str
+    minutes: int
+job = Job("weld", minutes)
+later = replace(job, minutes=job.minutes + 15)
+print(job.minutes)
+print(later.minutes)
+'''
+wrong = '''
+from dataclasses import dataclass, replace
+minutes = 30
+@dataclass(frozen=True)
+class Job:
+    name: str
+    minutes: int
+job = Job("weld", minutes)
+later = replace(job, minutes=job.minutes + 15)
+print(job.minutes)
+print(later.name)
+'''
+hints = ["One word makes a dataclass refuse changes.", "A function from dataclasses builds the changed copy.", "The blanks are frozen, replace and minutes."]
+[[wave.test]]
+expected_stdout = "30\n45\n"
+[[wave.test]]
+expected_stdout = "50\n65\n"
+values = { minutes = 50 }
+[[wave.test]]
+require_call = ["replace"]
+
+[[wave]]
+kind = "build"
+goal = "Build a pipeline of jobs inside a shift."
+brief = '''
+Make a frozen dataclass Job (name: str, minutes: int) and a generator shift(log) with @contextmanager that appends "start" before yield log and "stop" after it.
+Inside with shift([]) as log, turn each pair from zip(names, minutes) into a Job with a generator expression.
+Append the name of every job longer than 20 minutes to log.
+After the block, print log.
+'''
+starter = '''
+names = ["weld", "scan", "paint"]
+minutes = [30, 10, 45]
+'''
+reference = '''
+# Jobs flow through a shift log
+from contextlib import contextmanager
+from dataclasses import dataclass
+names = ["weld", "scan", "paint"]
+minutes = [30, 10, 45]
+@dataclass(frozen=True)
+class Job:
+    """One job on the line."""
+    name: str
+    minutes: int
+@contextmanager
+def shift(log):
+    """Note the start and the end of a shift."""
+    log.append("start")
+    yield log
+    log.append("stop")
+with shift([]) as log:
+    jobs = (Job(name, time) for name, time in zip(names, minutes))
+    for job in jobs:
+        if job.minutes > 20:
+            log.append(job.name)
+print(log)
+'''
+wrong = '''
+# Jobs flow through a shift log
+from contextlib import contextmanager
+from dataclasses import dataclass
+names = ["weld", "scan", "paint"]
+minutes = [30, 10, 45]
+@dataclass(frozen=True)
+class Job:
+    """One job on the line."""
+    name: str
+    minutes: int
+@contextmanager
+def shift(log):
+    """Note the start and the end of a shift."""
+    log.append("start")
+    yield log
+with shift([]) as log:
+    jobs = (Job(name, time) for name, time in zip(names, minutes))
+    for job in jobs:
+        if job.minutes > 20:
+            log.append(job.name)
+print(log)
+'''
+hints = ["What comes after yield runs when the block ends.", "Define Job and shift first, then one with block and one loop.", "jobs = (Job(name, time) for name, time in zip(names, minutes))"]
+[[wave.test]]
+expected_stdout = "['start', 'weld', 'paint', 'stop']\n"
+[[wave.test]]
+expected_stdout = "['start', 'cut', 'stop']\n"
+values = { names = ["cut", "tap"], minutes = [25, 20] }
+[[wave.test]]
+require = ["ClassDef", "Yield", "With", "GeneratorExp"]
+
+[[wave]]
+kind = "debug"
+mode = "written"
+goal = "Say which design you would keep, and why."
+brief = "One scheduler is made of pure functions on frozen jobs, the other of objects that change their own queue. Write a short trade-off note: which would you keep for a factory line, what does it cost, and when would you choose the other?"
+model = "I would keep the functions on frozen jobs, because they are easier to test and no hidden state can change a job. The cost is that every change makes a new copy, which uses more memory. I would choose objects when the queue changes all the time and must remember its own state."
+wrong = "The first one is nicer."
+min_words = 30
+hints = ["Name your choice and one reason.", "Every choice costs something: memory, testing, clarity.", "End with a case where the other design wins."]
+[[wave.rubric]]
+point = "which design is chosen"
+words = ["function", "object", "class"]
+[[wave.rubric]]
+point = "a reason about testing or hidden state"
+words = ["test", "state", "safe", "clear", "simple", "read"]
+[[wave.rubric]]
+point = "what the choice costs"
+words = ["cost", "memory", "copy", "copies", "slow", "more code", "downside"]
+[[wave.rubric]]
+point = "when the other design is better"
+words = ["when", "if", "other", "unless", "instead"]

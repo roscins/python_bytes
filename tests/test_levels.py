@@ -125,7 +125,7 @@ class TestRealLevels(unittest.TestCase):
         """The code in a debug wave is at most 10 lines."""
         for level in self.levels:
             wave = level.waves[2]
-            if wave.is_quiz():
+            if wave.is_quiz() or wave.mode == "written":
                 continue
             with self.subTest(level=level.id):
                 if wave.mode == "predict":

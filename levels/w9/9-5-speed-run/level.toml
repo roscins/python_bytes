@@ -1,0 +1,135 @@
+[level]
+id = "9-5"
+title = "Speed Run"
+world = 9
+new_concepts = ["Big-O and Big-Theta", "analysing loops and recursion", "timeit and cProfile", "heapq and bisect"]
+power_up = "profile"
+cutscene = '''
+# >> The part-matcher takes minutes. The line needs milliseconds.
+import bisect
+import heapq
+import timeit
+parts = [3, 8, 15, 21]                 # sorted
+spot = bisect.bisect_left(parts, 15)   # halving: O(log n)
+print(spot, parts[spot])
+queue = [9, 2, 7]
+heapq.heapify(queue)                   # smallest first
+print(heapq.heappop(queue))
+seconds = timeit.timeit(lambda: 3 in parts, number=1000)
+print(seconds > 0)                     # a scan is O(n)
+# >> cProfile.run("work()") shows where the time goes.
+# >> Snek: "MEASURE FIRST. THEN HURRY."
+'''
+tips = [
+  "O(n) is an upper bound on how the work grows; Theta(n) says it grows just like n.",
+  "Loops one after another add; loops inside each other multiply. A call that halves the data is O(log n).",
+  "timeit measures a small piece many times; cProfile shows which function takes the time.",
+  "bisect finds a place in a sorted list by halving. heapq keeps the smallest item ready.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Find a part by halving."
+brief = "Fill the blanks so the program says whether the part is in the sorted list."
+starter = '''
+import ___
+wanted = 15
+parts = [3, 8, 15, 21]
+spot = bisect.___(parts, wanted)
+print(spot < len(parts) and parts[___] == wanted)
+'''
+reference = '''
+import bisect
+wanted = 15
+parts = [3, 8, 15, 21]
+spot = bisect.bisect_left(parts, wanted)
+print(spot < len(parts) and parts[spot] == wanted)
+'''
+wrong = '''
+import bisect
+wanted = 15
+parts = [3, 8, 15, 21]
+spot = bisect.bisect_right(parts, wanted)
+print(spot < len(parts) and parts[spot] == wanted)
+'''
+hints = ["The module that halves a sorted list.", "Use the function that gives the place on the left.", "The blanks are bisect, bisect_left and spot."]
+[[wave.test]]
+expected_stdout = "True\n"
+[[wave.test]]
+expected_stdout = "False\n"
+values = { wanted = 99 }
+[[wave.test]]
+expected_stdout = "True\n"
+values = { wanted = 3 }
+
+[[wave]]
+kind = "build"
+goal = "Serve the most urgent jobs first."
+brief = '''
+A job is a (priority, name) tuple, where a smaller number is more urgent.
+Write serve(jobs) that returns the names in order of urgency using heapq, without changing jobs.
+Print serve(list(zip(priorities, names))).
+'''
+starter = '''
+names = ["paint", "weld", "scan"]
+priorities = [3, 1, 2]
+'''
+reference = '''
+# Most urgent first
+import heapq
+names = ["paint", "weld", "scan"]
+priorities = [3, 1, 2]
+def serve(jobs):
+    """Return the names, most urgent first."""
+    queue = list(jobs)
+    heapq.heapify(queue)
+    order = []
+    while queue:
+        order.append(heapq.heappop(queue)[1])
+    return order
+print(serve(list(zip(priorities, names))))
+'''
+wrong = '''
+# Most urgent first
+import heapq
+names = ["paint", "weld", "scan"]
+priorities = [3, 1, 2]
+def serve(jobs):
+    """Return the names in the order given."""
+    order = []
+    for job in jobs:
+        order.append(job[1])
+    return order
+print(serve(list(zip(priorities, names))))
+'''
+hints = ["A heap gives back the smallest item.", "Copy the list, heapify it, then pop until empty.", "order.append(heapq.heappop(queue)[1])"]
+[[wave.test]]
+expected_stdout = "['weld', 'scan', 'paint']\n"
+[[wave.test]]
+expected_stdout = "['b', 'a']\n"
+values = { names = ["a", "b"], priorities = [5, 4] }
+[[wave.test]]
+require_call = ["heapq.heappop"]
+
+[[wave]]
+kind = "debug"
+mode = "choice"
+goal = "Say how the work grows."
+brief = "Choose the growth of each."
+wrong = "1: a\n2: a\n3: a"
+hints = ["Nested loops multiply.", "Halving each step gives a logarithm.", "Two loops after each other still grow like n."]
+[[wave.question]]
+ask = "Two loops over n items, one inside the other. How does the work grow?"
+options = ["O(n)", "O(n squared)", "O(log n)"]
+answer = "b"
+explanation = "For each of n items the inner loop does n steps."
+[[wave.question]]
+ask = "Two loops over n items, one after the other. How does the work grow?"
+options = ["Theta(n squared)", "Theta(1)", "Theta(n)"]
+answer = "c"
+explanation = "2n steps still grow in step with n."
+[[wave.question]]
+ask = "A recursive search that throws away half the list on each call. How does it grow?"
+options = ["O(n)", "O(log n)", "O(n squared)"]
+answer = "b"
+explanation = "The list can only be halved about log n times."
