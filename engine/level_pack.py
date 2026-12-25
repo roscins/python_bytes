@@ -738,19 +738,29 @@ def get_list_of_text(table, key, place):
     return value
 
 
+def map_order(path):
+    """Sort key of a level file: world number first, then the folder's name.
+
+    By name alone, w10 would come before w2.
+    """
+    world = path.parts[-3].removeprefix("w")
+    number = int(world) if world.isdigit() else 0
+    return number, path.parts[-3], path.parts[-2]
+
+
 def load_levels(folder):
     """Read every level in `folder` and return them as a list, in map order.
 
     Levels live in folder/w<world>/<level-id>-<short-name>/level.toml. They
-    are read in folder-name order, so 1-1-... comes before 1-2-... and
-    boss-1-.... A folder that does not exist gives an empty list.
+    are read world by world (by number) and within a world by folder name,
+    so 1-1-... comes before 1-2-... and boss-1-.... A folder that does not exist gives an empty list.
 
     Raises LevelError if a level is broken or two levels have the same id.
     """
     folder = Path(folder)
     levels = []
     seen_ids = []
-    for path in sorted(folder.glob("w*/*/level.toml")):
+    for path in sorted(folder.glob("w*/*/level.toml"), key=map_order):
         level = load_level(path)
         if level.id in seen_ids:
             raise LevelError(f"{path}: level id {level.id} is used twice")
