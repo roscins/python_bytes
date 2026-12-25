@@ -1,0 +1,381 @@
+[level]
+id = "5-3"
+title = "Safety Interlocks"
+world = 5
+new_concepts = ["encapsulation and the _private convention", "@property", "setters with validation", "invariants"]
+power_up = "lock"
+
+cutscene = '''
+# >> A foundry arm wrote battery = -400. The robot believed it.
+class Cell:
+    """A battery cell that guards its level."""
+    def __init__(self):
+        self._charge = 50       # _ means: internal, hands off
+
+    @property
+    def charge(self):
+        """Read the charge."""
+        return self._charge
+
+    @charge.setter
+    def charge(self, value):
+        """Accept only 0 to 100."""
+        if 0 <= value <= 100:
+            self._charge = value
+
+cell = Cell()
+cell.charge = -400              # the setter refuses
+print(cell.charge)              # still 50
+'''
+
+tips = [
+  "A name like self._charge is private by convention: only the class's own code should touch it.",
+  "@property lets you read a method like an attribute: cell.charge, with no brackets.",
+  "@charge.setter runs on cell.charge = x, so it can check x before storing it.",
+  "An invariant is a rule that is always true, such as 0 <= charge <= 100. Every change must keep it. Ignore a bad value when keeping the old one is safe; raise when the caller must know.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Guard the battery level from 0 to 100."
+brief = "Fill the blanks so charge can be read like an attribute and only values from 0 to 100 are stored."
+starter = '''
+start_charge = 80
+
+class Battery:
+    """A battery that stays between 0 and 100."""
+    def __init__(self, charge):
+        self._charge = 0
+        self.___ = charge
+
+    @property
+    def charge(self):
+        """Read the charge."""
+        return self.___
+
+    @charge.setter
+    def charge(self, value):
+        """Store only a valid level."""
+        if 0 <= value <= ___:
+            self._charge = value
+
+battery = Battery(start_charge)
+battery.charge = 150
+print(battery.charge)
+battery.charge = 30
+print(battery.charge)
+'''
+reference = '''
+start_charge = 80
+
+class Battery:
+    """A battery that stays between 0 and 100."""
+    def __init__(self, charge):
+        self._charge = 0
+        self.charge = charge
+
+    @property
+    def charge(self):
+        """Read the charge."""
+        return self._charge
+
+    @charge.setter
+    def charge(self, value):
+        """Store only a valid level."""
+        if 0 <= value <= 100:
+            self._charge = value
+
+battery = Battery(start_charge)
+battery.charge = 150
+print(battery.charge)
+battery.charge = 30
+print(battery.charge)
+'''
+wrong = '''
+start_charge = 80
+
+class Battery:
+    """A battery that stays between 0 and 100."""
+    def __init__(self, charge):
+        self._charge = 0
+        self.charge = charge
+
+    @property
+    def charge(self):
+        """Read the charge."""
+        return self._charge
+
+    @charge.setter
+    def charge(self, value):
+        """Store only a valid level."""
+        if 0 <= value <= 200:
+            self._charge = value
+
+battery = Battery(start_charge)
+battery.charge = 150
+print(battery.charge)
+battery.charge = 30
+print(battery.charge)
+'''
+hints = [
+  "Which name is the guarded door, and which is the private storage behind it?",
+  "__init__ should go through the setter, the getter returns the private value, and the limit is the top of the range.",
+  "The first two blanks are charge and _charge.",
+]
+
+[[wave.test]]
+expected_stdout = "80\n30\n"
+
+[[wave.test]]
+expected_stdout = "0\n30\n"
+values = { start_charge = 120 }
+
+[[wave.test]]
+require = ["ClassDef", "If"]
+
+[[wave]]
+kind = "build"
+goal = "Build a Robot with guarded battery and speed."
+brief = """
+Write class Robot(battery, speed) with properties battery and speed, stored in _battery and _speed, and have __init__ assign through the setters.
+The battery setter raises ValueError outside 0 to 100, and the speed setter raises ValueError outside 0 to 10.
+Keep start_battery = 60 and start_speed = 3 first, make robot = Robot(start_battery, 0), then set robot.speed = start_speed in a try/except that prints "BLOCKED".
+Then try robot.battery = 500, robot.speed = 50 and Robot(-1, 3), each in its own try/except ValueError that prints "BLOCKED".
+Finally print robot.battery and robot.speed, one per line.
+"""
+reference = '''
+# Robot with safety interlocks
+class Robot:
+    """A robot that cannot hold an impossible state."""
+
+    def __init__(self, battery, speed):
+        """Set both values through the setters."""
+        self.battery = battery
+        self.speed = speed
+
+    @property
+    def battery(self):
+        """Battery level, 0 to 100."""
+        return self._battery
+
+    @battery.setter
+    def battery(self, value):
+        """Reject levels outside 0 to 100."""
+        if value < 0 or value > 100:
+            raise ValueError("bad battery")
+        self._battery = value
+
+    @property
+    def speed(self):
+        """Speed, 0 to 10."""
+        return self._speed
+
+    @speed.setter
+    def speed(self, value):
+        """Reject speeds outside 0 to 10."""
+        if value < 0 or value > 10:
+            raise ValueError("bad speed")
+        self._speed = value
+
+
+start_battery = 60
+start_speed = 3
+robot = Robot(start_battery, 0)
+try:
+    robot.speed = start_speed
+except ValueError:
+    print("BLOCKED")
+try:
+    robot.battery = 500
+except ValueError:
+    print("BLOCKED")
+try:
+    robot.speed = 50
+except ValueError:
+    print("BLOCKED")
+try:
+    Robot(-1, 3)
+except ValueError:
+    print("BLOCKED")
+print(robot.battery)
+print(robot.speed)
+'''
+wrong = '''
+# Robot with safety interlocks
+class Robot:
+    """A robot."""
+
+    def __init__(self, battery, speed):
+        """Store the values unchecked."""
+        self._battery = battery
+        self._speed = speed
+
+    @property
+    def battery(self):
+        """Battery level."""
+        return self._battery
+
+    @battery.setter
+    def battery(self, value):
+        """Reject levels outside 0 to 100."""
+        if value < 0 or value > 100:
+            raise ValueError("bad battery")
+        self._battery = value
+
+    @property
+    def speed(self):
+        """Speed."""
+        return self._speed
+
+    @speed.setter
+    def speed(self, value):
+        """Store the speed."""
+        self._speed = value
+
+
+start_battery = 60
+start_speed = 3
+robot = Robot(start_battery, 0)
+try:
+    robot.speed = start_speed
+except ValueError:
+    print("BLOCKED")
+try:
+    robot.battery = 500
+except ValueError:
+    print("BLOCKED")
+try:
+    robot.speed = 50
+except ValueError:
+    print("BLOCKED")
+try:
+    Robot(-1, 3)
+except ValueError:
+    print("BLOCKED")
+print(robot.battery)
+print(robot.speed)
+'''
+hints = [
+  "If __init__ writes self._battery directly, who checks the first value?",
+  "Two properties, two setters. Each setter raises ValueError first and stores only afterwards.",
+  "In __init__ write self.battery = battery. In the setter: if value < 0 or value > 100: raise ValueError(\"bad battery\")",
+]
+
+[[wave.test]]
+expected_stdout = "BLOCKED\nBLOCKED\nBLOCKED\n60\n3\n"
+
+[[wave.test]]
+expected_stdout = "BLOCKED\nBLOCKED\nBLOCKED\n25\n3\n"
+values = { start_battery = 25 }
+
+[[wave.test]]
+require = ["ClassDef", "Raise", "Try"]
+
+# Invariant checks: the limits 0 and 100 themselves are valid.
+[[wave.test]]
+expected_stdout = "BLOCKED\nBLOCKED\nBLOCKED\n0\n3\n"
+values = { start_battery = 0 }
+
+[[wave.test]]
+expected_stdout = "BLOCKED\nBLOCKED\nBLOCKED\n100\n3\n"
+values = { start_battery = 100 }
+
+[[wave.test]]
+expected_stdout = "BLOCKED\nBLOCKED\nBLOCKED\n60\n0\n"
+values = { start_speed = 0 }
+
+[[wave.test]]
+expected_stdout = "BLOCKED\nBLOCKED\nBLOCKED\n60\n10\n"
+values = { start_speed = 10 }
+
+[[wave.test]]
+expected_stdout = "BLOCKED\nBLOCKED\nBLOCKED\nBLOCKED\n60\n0\n"
+values = { start_speed = 11 }
+
+[[wave]]
+kind = "debug"
+goal = "Fix the interlock so bad speeds are refused."
+brief = "The speed must stay from 0 to 10, but a new Motor accepts anything. Fix the one bug; keep start_speed."
+starter = '''
+class Motor:
+    """A motor with a safe speed."""
+    def __init__(self, speed):
+        self._speed = speed
+
+    @property
+    def speed(self):
+        return self._speed
+
+    @speed.setter
+    def speed(self, value):
+        if 0 <= value <= 10:
+            self._speed = value
+        else:
+            self._speed = 0
+
+start_speed = 25
+motor = Motor(start_speed)
+print(motor.speed)
+'''
+reference = '''
+class Motor:
+    """A motor with a safe speed."""
+    def __init__(self, speed):
+        self.speed = speed
+
+    @property
+    def speed(self):
+        return self._speed
+
+    @speed.setter
+    def speed(self, value):
+        if 0 <= value <= 10:
+            self._speed = value
+        else:
+            self._speed = 0
+
+start_speed = 25
+motor = Motor(start_speed)
+print(motor.speed)
+'''
+wrong = '''
+class Motor:
+    """A motor with a safe speed."""
+    def __init__(self, speed):
+        self._speed = 0
+
+    @property
+    def speed(self):
+        return self._speed
+
+    @speed.setter
+    def speed(self, value):
+        if 0 <= value <= 10:
+            self._speed = value
+        else:
+            self._speed = 0
+
+start_speed = 25
+motor = Motor(start_speed)
+print(motor.speed)
+'''
+hints = [
+  "The setter looks right. Does every change actually go through it?",
+  "Look at __init__: it writes the private name and skips the check.",
+  "In __init__, drop the underscore: self.speed = ...",
+]
+
+[[wave.test]]
+expected_stdout = "0\n"
+
+[[wave.test]]
+expected_stdout = "7\n"
+values = { start_speed = 7 }
+
+[[wave.test]]
+expected_stdout = "10\n"
+values = { start_speed = 10 }
+
+[[wave.test]]
+expected_stdout = "0\n"
+values = { start_speed = -3 }

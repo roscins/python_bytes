@@ -1,0 +1,175 @@
+[level]
+id = "5-1"
+title = "The Lab Network"
+world = 5
+new_concepts = ["modules and import", "packages and namespaces", "the main guard", "project layout with tests beside the code"]
+power_up = "project"
+
+cutscene = '''
+# >> The lab machines blink at each other. None of them shares any code.
+# >> The Robot Foundry cannot start until they do.
+import math  # a module: a file of code you can use
+
+
+def cable_count(machines):
+    # One cable carries four machines.
+    return math.ceil(machines / 4)
+
+
+# True when this file is run, False when another file imports it
+if __name__ == "__main__":
+    print(cable_count(10))
+    print(math.floor(math.pi))
+# >> Snek: "ONE COPY OF THE CODE. MANY MACHINES. PROCEED."
+'''
+
+tips = [
+  "import math loads a module. from lab.checks import is_warning takes one name from your own file lab/checks.py.",
+  "A package is a folder of modules with __init__.py. Names live in their module's namespace: math.pi is not your pi.",
+  "Code under if __name__ == \"__main__\": runs when the file is run, not when it is imported.",
+  "Keep tests beside the code: test_lab.py sits next to main.py and imports the lab package.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Import the module and add the main guard."
+brief = "Import the module that has ceil(), then finish the main guard so the report prints when this file is run."
+starter = '''
+import ___
+
+panels = 10
+
+
+def crates_needed(count):
+    # A crate holds four panels.
+    return math.ceil(count / 4)
+
+
+if __name__ == ___:
+    print(crates_needed(panels))
+'''
+reference = '''
+import math
+
+panels = 10
+
+
+def crates_needed(count):
+    # A crate holds four panels.
+    return math.ceil(count / 4)
+
+
+if __name__ == "__main__":
+    print(crates_needed(panels))
+'''
+wrong = '''
+import math
+
+panels = 10
+
+
+def crates_needed(count):
+    # A crate holds four panels.
+    return math.ceil(count / 4)
+
+
+if __name__ == "main":
+    print(crates_needed(panels))
+'''
+hints = [
+  "Which module name appears before .ceil? What is __name__ in a file you run?",
+  "The first blank is a module name. The second is a text with two underscores on each side.",
+  "The guard is: if __name__ == \"__main__\":",
+]
+
+[[wave.test]]
+expected_stdout = "3\n"
+
+[[wave.test]]
+expected_stdout = "6\n"
+values = { panels = 21 }
+
+[[wave.test]]
+require = ["Import", "If"]
+
+[[wave]]
+kind = "build"
+goal = "Split the warning system into a package."
+brief = '''
+Build the lab package: each file's docstring says what belongs in it.
+main.py needs a function main() that reads sensors.csv, skips the header and prints every line from build_report().
+Call main() only under a main guard, so that importing main prints nothing.
+The read-only test_lab.py shows what the other machines expect.
+'''
+files = ["sensors.csv"]
+project = ["main.py", "lab/__init__.py", "lab/checks.py", "lab/maths.py", "lab/report.py", "test_lab.py"]
+readonly = ["test_lab.py"]
+hints = [
+  "Which file needs which function? A module imports what it uses from the others.",
+  "report.py imports is_warning and total. main.py imports build_report, defines main(), then guards the call.",
+  "The first line of report.py's imports: from lab.checks import is_warning",
+]
+
+[[wave.test]]
+unittest = "test_lab.py"
+
+[[wave.test]]
+expected_stdout = "WARN heat 82.0\nWARN fan 95.5\nEXCESS 17.5\nSKIPPED 1\n"
+
+[[wave.test]]
+expected_stdout = "WARN oven 300.0\nEXCESS 50.0\nSKIPPED 2\n"
+files = { "sensors.csv" = "sensors-b.csv" }
+
+[[wave.test]]
+call = "is_warning"
+module = "lab.checks"
+args = [-8, -5]
+expected = false
+
+[[wave.test]]
+call = "total"
+module = "lab.maths"
+args = [[2, 3, 4]]
+expected = 9
+
+[[wave.test]]
+call = "build_report"
+module = "lab.report"
+args = [[["a", "6", "5"], ["b", "x", "5"], ["c", "5", "5"]]]
+expected = ["WARN a 6.0", "EXCESS 1.0", "SKIPPED 1"]
+
+[[wave.test]]
+require = ["FunctionDef", "Try", "ImportFrom"]
+file = "lab/report.py"
+
+[[wave.test]]
+require = ["ImportFrom"]
+file = "main.py"
+
+[[wave]]
+kind = "debug"
+goal = "Type exactly what the program prints."
+mode = "predict"
+brief = "This file is run directly. What does it print? Type the output exactly."
+code = '''
+import math
+
+pi = 3
+print(pi)
+print(math.pi > pi)
+print(__name__)
+if __name__ == "__main__":
+    print(math.floor(math.pi))
+'''
+answer = "3\nTrue\n__main__\n3"
+wrong = "3.141592653589793\nFalse\nmain\n3"
+explanation = '''
+pi is your own name; math.pi lives in the namespace of math, so they differ.
+A file that is run directly has the __name__ "__main__", so the guarded line runs.
+math.floor(math.pi) rounds 3.14... down to 3.
+'''
+hints = [
+  "Are pi and math.pi the same name?",
+  "Your pi is 3. In a file you run, __name__ is a text with underscores.",
+  "The first two lines of the output are 3 and True.",
+]

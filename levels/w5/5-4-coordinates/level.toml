@@ -1,0 +1,387 @@
+[level]
+id = "5-4"
+title = "Coordinates"
+world = 5
+new_concepts = ["printing: __repr__ and __str__", "equality and hashing: exact __eq__ with __hash__", "ordering and arithmetic: __lt__, __add__, __radd__", "value objects with a separate is_close()"]
+power_up = "plot"
+
+cutscene = '''
+# >> Two robots report the same spot. The foundry counts them twice.
+class Vector2D:
+    def __init__(self, x):
+        self.x = x
+    def __repr__(self):
+        return f"Vector2D({self.x})"       # for programmers
+    def __str__(self):
+        return f"at {self.x}"           # for print()
+    def __eq__(self, other):
+        return self.x == other.x        # exact
+    def __hash__(self):
+        return hash(self.x)             # equal objects, equal hash
+    def __lt__(self, other):
+        return self.x < other.x         # used by sorted()
+    def __add__(self, other):
+        return Vector2D(self.x + other.x)
+    def __radd__(self, other):
+        return Vector2D(other + self.x)    # sum() starts with 0 + point
+    def is_close(self, other):
+        return abs(self.x - other.x) < 0.001
+a, b = Vector2D(3), Vector2D(1)
+print(a, repr(a), len({a, Vector2D(3)}))
+print(sorted([a, b]), sum([a, b]))
+# >> Snek: "ONE SPOT. ONE ROBOT. CORRECT."
+'''
+
+tips = [
+  "__repr__ is the text for programmers (also inside lists); __str__ is what print() shows.",
+  "__eq__ decides ==. Give it __hash__ built from the same values, so sets work.",
+  "__lt__ serves sorted(), __add__ serves +, and __radd__ serves 0 + v, which sum() starts with.",
+  "Keep == exact. Ask about 'nearly the same' with a separate method such as is_close().",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Make equal positions count once in a set."
+brief = "Fill in the blanks so that two Vector2D objects with the same x and y are equal and share a hash."
+starter = '''
+xs = [1, 3, 1]
+ys = [2, 4, 2]
+
+class Vector2D:
+    """A position on the foundry floor."""
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+    def __repr__(self):
+        return f"Vector2D({self.x}, {self.y})"
+    def ___(self, other):
+        return self.x == other.x and self.y == other.y
+    def __hash__(self):
+        return hash(___)
+
+found = set()
+for x, y in zip(xs, ys):
+    found.add(Vector2D(x, y))
+print(len(found))
+print(___(Vector2D(xs[0], ys[0])))
+'''
+reference = '''
+xs = [1, 3, 1]
+ys = [2, 4, 2]
+
+class Vector2D:
+    """A position on the foundry floor."""
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+    def __repr__(self):
+        return f"Vector2D({self.x}, {self.y})"
+    def __eq__(self, other):
+        return self.x == other.x and self.y == other.y
+    def __hash__(self):
+        return hash((self.x, self.y))
+
+found = set()
+for x, y in zip(xs, ys):
+    found.add(Vector2D(x, y))
+print(len(found))
+print(repr(Vector2D(xs[0], ys[0])))
+'''
+wrong = '''
+xs = [1, 3, 1]
+ys = [2, 4, 2]
+
+class Vector2D:
+    """A position on the foundry floor."""
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+    def __repr__(self):
+        return f"Vector2D({self.x}, {self.y})"
+    def same(self, other):
+        return self.x == other.x and self.y == other.y
+    def __hash__(self):
+        return hash((self.x, self.y))
+
+found = set()
+for x, y in zip(xs, ys):
+    found.add(Vector2D(x, y))
+print(len(found))
+print(repr(Vector2D(xs[0], ys[0])))
+'''
+hints = [
+  "Which special method does == call?",
+  "The method is __eq__. Hash a tuple of both values. The last line shows the programmer's text.",
+  "The hash line is: return hash((self.x, self.y))",
+]
+
+[[wave.test]]
+expected_stdout = "2\nVector2D(1, 2)\n"
+
+[[wave.test]]
+expected_stdout = "3\nVector2D(7, 8)\n"
+values = { xs = [7, 8, 7, 7, 8], ys = [8, 7, 9, 8, 7] }
+
+[[wave.test]]
+require = ["ClassDef"]
+
+[[wave]]
+kind = "build"
+goal = "Build Vector2D: print, compare, hash, sort and sum."
+brief = """
+Write class Vector2D(x, y) with __repr__ (Vector2D(1, 2)), __str__ ((1, 2)), exact __eq__, __hash__, __lt__ (by x, then y), __add__, __radd__ and is_close(other), true when x and y each differ by under 0.001.
+Keep xs and ys first and make robots, one Vector2D per x, y pair.
+Print len(set(robots)), sorted(robots), then sum(robots), one per line.
+Last, print robots[0] == robots[1] and robots[0].is_close(robots[1]).
+Add a comment and docstrings.
+"""
+starter = '''
+xs = [0.3, 0.1, 0.3]
+ys = [1, 2, 1]
+'''
+reference = '''
+xs = [0.3, 0.1, 0.3]
+ys = [1, 2, 1]
+
+
+class Vector2D:
+    """A position that behaves like a number."""
+
+    def __init__(self, x, y):
+        """Store the two coordinates."""
+        self.x = x
+        self.y = y
+
+    def __repr__(self):
+        """Text for programmers."""
+        return f"Vector2D({self.x}, {self.y})"
+
+    def __str__(self):
+        """Text for print()."""
+        return f"({self.x}, {self.y})"
+
+    def __eq__(self, other):
+        """Exact equality."""
+        return self.x == other.x and self.y == other.y
+
+    def __hash__(self):
+        """Equal positions share a hash."""
+        return hash((self.x, self.y))
+
+    def __lt__(self, other):
+        """Order by x, then y."""
+        return (self.x, self.y) < (other.x, other.y)
+
+    def __add__(self, other):
+        """Add two positions."""
+        return Vector2D(self.x + other.x, self.y + other.y)
+
+    def __radd__(self, other):
+        """Let sum() start from 0."""
+        if other == 0:
+            return self
+        return self + other
+
+    def is_close(self, other):
+        """Check for nearly the same position."""
+        return abs(self.x - other.x) < 0.001 and abs(self.y - other.y) < 0.001
+
+
+# Load the robot positions and report them
+robots = []
+for x, y in zip(xs, ys):
+    robots.append(Vector2D(x, y))
+print(len(set(robots)))
+print(sorted(robots))
+print(sum(robots))
+print(robots[0] == robots[1])
+print(robots[0].is_close(robots[1]))
+'''
+wrong = '''
+xs = [0.3, 0.1, 0.3]
+ys = [1, 2, 1]
+
+
+class Vector2D:
+    """A position."""
+
+    def __init__(self, x, y):
+        """Store the two coordinates."""
+        self.x = x
+        self.y = y
+
+    def __repr__(self):
+        """Text for programmers."""
+        return f"Vector2D({self.x}, {self.y})"
+
+    def __str__(self):
+        """Text for print()."""
+        return f"({self.x}, {self.y})"
+
+    def is_close(self, other):
+        """Check for nearly the same position."""
+        return abs(self.x - other.x) < 0.001 and abs(self.y - other.y) < 0.001
+
+    def __eq__(self, other):
+        """Approximate equality."""
+        return self.is_close(other)
+
+    def __hash__(self):
+        """Hash the exact values."""
+        return hash((self.x, self.y))
+
+    def __lt__(self, other):
+        """Order by x, then y."""
+        return (self.x, self.y) < (other.x, other.y)
+
+    def __add__(self, other):
+        """Add two positions."""
+        return Vector2D(self.x + other.x, self.y + other.y)
+
+    def __radd__(self, other):
+        """Let sum() start from 0."""
+        if other == 0:
+            return self
+        return self + other
+
+
+# Report the robots
+robots = []
+for x, y in zip(xs, ys):
+    robots.append(Vector2D(x, y))
+print(len(set(robots)))
+print(sorted(robots))
+print(sum(robots))
+print(robots[0] == robots[1])
+print(robots[0].is_close(robots[1]))
+'''
+hints = [
+  "sum() begins with 0 + first robot. int cannot do that, so which method of yours is asked?",
+  "Compare and hash the same pair (self.x, self.y). __radd__ returns self when other is 0.",
+  "def __lt__(self, other): return (self.x, self.y) < (other.x, other.y)",
+]
+
+[[wave.test]]
+expected_stdout = "2\n[Vector2D(0.1, 2), Vector2D(0.3, 1), Vector2D(0.3, 1)]\n(0.7, 4)\nFalse\nFalse\n"
+
+[[wave.test]]
+expected_stdout = "3\n[Vector2D(2, 1), Vector2D(2, 3), Vector2D(5, 0)]\n(9, 4)\nFalse\nFalse\n"
+values = { xs = [5, 2, 2], ys = [0, 3, 1] }
+
+[[wave.test]]
+expected_stdout = "2\n[Vector2D(1.0, 1), Vector2D(1.0001, 1)]\n(2.0000999999999998, 2)\nFalse\nTrue\n"
+values = { xs = [1.0, 1.0001], ys = [1, 1] }
+
+[[wave.test]]
+require = ["ClassDef"]
+
+[[wave]]
+kind = "debug"
+goal = "Fix three bugs in Vector2D."
+brief = "Fix three bugs: equal positions must count once, sorting goes by x then y, and sum() must work."
+starter = '''
+xs = [2, 1, 2, 2]
+ys = [5, 9, 5, 1]
+
+class Vector2D:
+    """A robot position."""
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+    def __repr__(self):
+        return f"Vector2D({self.x}, {self.y})"
+    def __eq__(self, other):
+        return self.x == other.x and self.y == other.y
+    def __hash__(self):
+        return hash(id(self))
+    def __lt__(self, other):
+        return self.x < other.x
+    def __add__(self, other):
+        return Vector2D(self.x + other.x, self.y + other.y)
+    def __radd__(self, other):
+        return self + other
+
+robots = []
+for x, y in zip(xs, ys):
+    robots.append(Vector2D(x, y))
+print(len(set(robots)))
+print(sorted(robots))
+print(sum(robots))
+'''
+reference = '''
+xs = [2, 1, 2, 2]
+ys = [5, 9, 5, 1]
+
+class Vector2D:
+    """A robot position."""
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+    def __repr__(self):
+        return f"Vector2D({self.x}, {self.y})"
+    def __eq__(self, other):
+        return self.x == other.x and self.y == other.y
+    def __hash__(self):
+        return hash((self.x, self.y))
+    def __lt__(self, other):
+        return (self.x, self.y) < (other.x, other.y)
+    def __add__(self, other):
+        return Vector2D(self.x + other.x, self.y + other.y)
+    def __radd__(self, other):
+        if other == 0:
+            return self
+        return self + other
+
+robots = []
+for x, y in zip(xs, ys):
+    robots.append(Vector2D(x, y))
+print(len(set(robots)))
+print(sorted(robots))
+print(sum(robots))
+'''
+wrong = '''
+xs = [2, 1, 2, 2]
+ys = [5, 9, 5, 1]
+
+class Vector2D:
+    """A robot position."""
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+    def __repr__(self):
+        return f"Vector2D({self.x}, {self.y})"
+    def __eq__(self, other):
+        return self.x == other.x and self.y == other.y
+    def __hash__(self):
+        return hash((self.x, self.y))
+    def __lt__(self, other):
+        return self.x < other.x
+    def __add__(self, other):
+        return Vector2D(self.x + other.x, self.y + other.y)
+    def __radd__(self, other):
+        if other == 0:
+            return self
+        return self + other
+
+robots = []
+for x, y in zip(xs, ys):
+    robots.append(Vector2D(x, y))
+print(len(set(robots)))
+print(sorted(robots))
+print(sum(robots))
+'''
+hints = [
+  "Check what __hash__ is built from, what __lt__ compares, and what sum() adds first.",
+  "Hash the values, not the id. Compare pairs. In __radd__, treat 0 on its own.",
+  "In __radd__, start with: if other == 0: return self",
+]
+
+[[wave.test]]
+expected_stdout = "3\n[Vector2D(1, 9), Vector2D(2, 1), Vector2D(2, 5), Vector2D(2, 5)]\nVector2D(7, 20)\n"
+
+[[wave.test]]
+expected_stdout = "2\n[Vector2D(4, 2), Vector2D(4, 8), Vector2D(4, 8)]\nVector2D(12, 18)\n"
+values = { xs = [4, 4, 4], ys = [8, 2, 8] }
+
+[[wave.test]]
+require = ["ClassDef"]

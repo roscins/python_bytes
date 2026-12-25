@@ -41,6 +41,13 @@ def player_texts(level):
     return texts
 
 
+def sources(wave, solution):
+    """Return the code texts of a solution: one, or one per file of a project wave."""
+    if wave.is_project():
+        return list(solution.values())
+    return [solution]
+
+
 class TestRealLevels(unittest.TestCase):
     """Check each level in levels/ against the level style guide."""
 
@@ -90,7 +97,8 @@ class TestRealLevels(unittest.TestCase):
             for wave in level.waves:
                 with self.subTest(level=level.id, wave=wave.kind):
                     if wave.reference is not None:
-                        self.assertTrue(is_valid_python(wave.reference))
+                        for code in sources(wave, wave.reference):
+                            self.assertTrue(is_valid_python(code))
                     if wave.mode == "predict":
                         self.assertTrue(is_valid_python(wave.code))
 
@@ -144,7 +152,9 @@ class TestRealLevels(unittest.TestCase):
                 if wave.reference is None:
                     continue
                 with self.subTest(level=level.id, wave=wave.kind):
-                    self.assertNotEqual(wave.reference.strip(), wave.wrong.strip())
+                    reference = [code.strip() for code in sources(wave, wave.reference)]
+                    wrong = [code.strip() for code in sources(wave, wave.wrong)]
+                    self.assertNotEqual(reference, wrong)
 
     def test_no_easy_or_simple(self):
         """The player never reads "easy" or "simple"."""
