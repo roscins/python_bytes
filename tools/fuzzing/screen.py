@@ -40,6 +40,9 @@ class Screen:
         self.cells = {}
         self.row = 0
         self.column = 0
+        # True after a move to a row. The game moves to every row it draws;
+        # typed text that the terminal echoes does not.
+        self.positioned = False
 
     def resize(self, columns, rows):
         """Change the window size."""
@@ -92,6 +95,7 @@ class Screen:
         elif letter == "H":
             self.row = (numbers[0] if numbers else 1) - 1
             self.column = (numbers[1] if len(numbers) > 1 else 1) - 1
+            self.positioned = True
         elif letter == "J":
             self.cells = {}
         elif letter == "K":
@@ -108,6 +112,7 @@ class Screen:
             self.column = 0
         elif character == "\n":
             self.column = 0
+            self.positioned = False
             self.row = self.row + 1
             if self.row >= self.rows:
                 self.row = self.rows - 1
@@ -124,6 +129,6 @@ class Screen:
                 cells[self.column + 1] = ""
             self.column = self.column + width
             # Only full-screen rows that are not the typed-command row count.
-            if (self.alternate and self.column > GAME_WIDTH and self.columns >= GAME_WIDTH
+            if (self.alternate and self.positioned and self.column > GAME_WIDTH and self.columns >= GAME_WIDTH
                     and self.row < self.rows - 1):
                 self.overflow = self.line(self.row)
