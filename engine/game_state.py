@@ -76,6 +76,8 @@ class GameState:
         self.xp = 0
         self.coins = STARTING_COINS
         self.combo = 0
+        # Set by --accessible: no time limits and no animation.
+        self.accessible = False
         # Colours of Snek bought in the shop, and the one worn.
         self.owned = []
         self.skin = DEFAULT_SKIN
@@ -91,7 +93,7 @@ class GameState:
         A wave that is already passed is no longer timed.
         """
         seconds = level.waves[number - 1].timer
-        if seconds is None or self.progress_for(level).wave_best[number - 1] >= 1.0:
+        if seconds is None or self.accessible or self.progress_for(level).wave_best[number - 1] >= 1.0:
             self.wave_timer = None
         elif self.wave_timer is None or self.wave_timer.key != (level.id, number):
             self.wave_timer = WaveTimer((level.id, number), seconds)

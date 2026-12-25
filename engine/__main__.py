@@ -164,7 +164,7 @@ def choose_screen(state, plain, display_factory):
 def run_game(levels_folder=LEVELS_FOLDER, save_path=DEFAULT_SAVE_PATH,
              workspace_root=WORKSPACE_FOLDER, concepts_file=CONCEPTS_FILE,
              read_line=input, write=write_line, plain=False, install_signals=True,
-             pause=time.sleep, color=None, display_factory=None):
+             pause=time.sleep, color=None, display_factory=None, accessible=False):
     """Load the levels, show the title screen, run the game, and return an exit code.
 
     levels/concepts.toml (`concepts_file`) lists every level of the game, so
@@ -190,6 +190,7 @@ def run_game(levels_folder=LEVELS_FOLDER, save_path=DEFAULT_SAVE_PATH,
     state = load_game(levels_folder, concepts_file, workspace_root, write)
     if state is None:
         return 1
+    state.accessible = accessible
     if color is None:
         color = not plain and "NO_COLOR" not in os.environ
     state.color = color
@@ -280,6 +281,8 @@ def parse_arguments(argv):
     parser = argparse.ArgumentParser(prog="python play.py", description="Python Bytes: learn Python by playing.")
     parser.add_argument("--plain", action="store_true",
                         help="plain text: no box characters (for screen readers and logs)")
+    parser.add_argument("--accessible", action="store_true",
+                        help="plain text, no animation and no time limits")
     parser.add_argument("--save", default=str(DEFAULT_SAVE_PATH), metavar="PATH",
                         help="where the game is saved (default: %(default)s)")
     return parser.parse_args(argv)
@@ -307,8 +310,8 @@ def main(argv=None):
     arguments = parse_arguments(sys.argv[1:] if argv is None else argv)
     enable_line_editing()
     # Without single keys (an unusual terminal) the plain line mode is used.
-    plain = wants_plain(arguments) or not keyboard_available()
-    return run_game(save_path=Path(arguments.save), plain=plain)
+    plain = arguments.accessible or wants_plain(arguments) or not keyboard_available()
+    return run_game(save_path=Path(arguments.save), plain=plain, accessible=arguments.accessible)
 
 
 if __name__ == "__main__":

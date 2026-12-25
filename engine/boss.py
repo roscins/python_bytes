@@ -30,10 +30,12 @@ class BossFight:
         started_at: the clock's time when this fight (or restart) began.
     """
 
-    def __init__(self, level, clock=time.monotonic):
+    def __init__(self, level, clock=time.monotonic, untimed=False):
         """Start a fight against `level` with full lives and full health."""
         self.level = level
         self.clock = clock
+        # Accessible mode: the time never runs out.
+        self.untimed = untimed
         self.hp_total = len(level.waves[0].tests)
         self.restart()
 
@@ -45,6 +47,8 @@ class BossFight:
 
     def time_left(self):
         """Return the seconds left before the time runs out (never below 0)."""
+        if self.untimed:
+            return self.level.time_limit
         left = self.level.time_limit - (self.clock() - self.started_at)
         if left < 0:
             return 0

@@ -39,7 +39,7 @@ def current_screen(fight, plain=False):
 
 def start_boss_fight(state, level):
     """Begin a new fight against `level` and return its boss screen."""
-    state.boss_fight = BossFight(level)
+    state.boss_fight = BossFight(level, untimed=state.accessible)
     return current_screen(state.boss_fight, state.plain)
 
 
@@ -86,7 +86,7 @@ def submit_to_boss(state, level):
     fight = state.boss_fight
     if fight is None or fight.level.id != level.id:
         # For example after quitting and starting the game again.
-        fight = BossFight(level)
+        fight = BossFight(level, untimed=state.accessible)
         state.boss_fight = fight
 
     if fight.time_is_up():

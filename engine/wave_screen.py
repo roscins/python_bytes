@@ -177,7 +177,7 @@ class WaveScreen:
         if not self.level.boss:
             self.panel = Panel("TASK", self.task_lines())
         elif self.state.boss_fight is None and not self.passed():
-            self.state.boss_fight = BossFight(self.level)
+            self.state.boss_fight = BossFight(self.level, untimed=self.state.accessible)
         self.buttons = Choice(self.labels())
 
     def load_editor(self):
@@ -770,7 +770,7 @@ class WaveScreen:
         self.state.undo_stack = []
         self.state.coding = True
         if self.level.boss:
-            self.state.boss_fight = BossFight(self.level)
+            self.state.boss_fight = BossFight(self.level, untimed=self.state.accessible)
         self.open()
         self.say("SNEK", "Wave restarted: the starter code is back.\n" + self.wave().brief.strip())
 
@@ -781,7 +781,7 @@ class WaveScreen:
         self.state.current_wave = 1
         self.state.coding = True
         if self.level.boss:
-            self.state.boss_fight = BossFight(self.level)
+            self.state.boss_fight = BossFight(self.level, untimed=self.state.accessible)
         self.open()
         self.say("SNEK", "Level restarted: the starter code is back.\n" + self.wave().brief.strip())
 

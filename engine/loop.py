@@ -201,6 +201,9 @@ class GameLoop:
             return None
         if self.display is not None:
             return self.display.show(answer)
+        if self.state.accessible and isinstance(answer, list):
+            # Only the last picture: redrawing confuses screen readers.
+            answer = answer[-1:]
         typed = show_answer(answer, self.write, self.pause, self.read, self.width)
         if answer and typed is None and self.state.running:
             self.write(footer_for(self.state))
