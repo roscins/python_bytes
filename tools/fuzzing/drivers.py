@@ -332,13 +332,20 @@ class Run:
 
     def solve(self, step):
         """Go to a wave, type an answer and hand it in."""
-        text = step["text"].strip("\n")
+        answer = step["text"]
+        # A project wave has one text for each file the player can edit.
+        files = answer if isinstance(answer, dict) else {None: answer}
+        text = "" if isinstance(answer, dict) else answer.strip("\n")
         if self.game.mode != "key":
             # ":map" first: play works as a command only outside a wave.
-            for command in (":map", f"play {step['level']}", f":wave {step['wave']}", ":clear"):
+            for command in (":map", f"play {step['level']}", f":wave {step['wave']}"):
                 self.press_line(command)
-            for part in text.split("\n"):
-                self.press_line(part)
+            for path, source in files.items():
+                if path is not None:
+                    self.press_line(f":file {path}")
+                self.press_line(":clear")
+                for part in source.strip("\n").split("\n"):
+                    self.press_line(part)
             self.press_line(":submit")
             return
         self.go_to_wave(step)
@@ -346,8 +353,14 @@ class Run:
         if step["mode"] in ("choice", "review"):
             self.answer_quiz(step, text)
         else:
-            self.type(up * 40 + "\x1b[H" + "\x1b[3~" * step["starter"] + "\x1b[3~" * 300, STEP_LIMIT)
-            self.type(text.replace("\n", "\r"), STEP_LIMIT)
+            for path, source in files.items():
+                if path is not None:
+                    self.type("\x05", STEP_LIMIT)
+                    self.type(f"file {path}\r", STEP_LIMIT)
+                # A project's files are longer than the rows Up can cross at once.
+                self.type(up * 200 + "\x1b[H" + "\x1b[3~" * step["starter"] + "\x1b[3~" * 300,
+                          STEP_LIMIT)
+                self.type(source.strip("\n").replace("\n", "\r"), STEP_LIMIT)
         self.type("\x13", RUN_STEP_LIMIT)
         if step["level"].startswith("boss") and step["kind"] == "right":
             state = invariants.read_save(self.save)[0]
