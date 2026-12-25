@@ -1,0 +1,299 @@
+[level]
+id = "boss-8"
+title = "The Output Gauntlet"
+world = 8
+boss = true
+time_limit = 1800
+sprite = "boss-output-gauntlet"
+
+cutscene = '''
+# >> The Foundry's sensors all start talking at once.
+def ticks():
+    yield "TEMP"
+    yield "FLOW"
+
+
+stream = ticks()
+print(next(stream), next(stream))
+print(next(stream, "SILENCE"))
+# >> Snek: "CLEAN THE STREAM. THEN TELL ME WHAT THE MACHINE WILL SAY."
+'''
+
+# TODO(D3): time the "what does this print?" round with the per-wave timer, and move it to its own wave
+[[wave]]
+kind = "boss"
+goal = "Build the sensor pipeline and beat the gauntlet."
+project = ["main.py", "gauntlet.py", "stream/__init__.py", "stream/records.py", "stream/pipeline.py", "test_stream.py"]
+readonly = ["test_stream.py"]
+files = ["sensors.csv", "sensors-b.csv"]
+brief = '''
+PART 1: the pipeline
+stream/records.py:
+Reading: a namedtuple with the fields sensor, tick, value.
+parse_line(line): "temp,4,-3" gives Reading("temp", 4, -3); spaces and newline
+at the ends are dropped. Raise ValueError for a wrong number of parts, an empty
+sensor name, or a tick or value that is not an int.
+ReadingLog(readings=()): keeps its own copy; supports len(), indexing, loops
+and slices (a slice is a new ReadingLog).
+stream/pipeline.py (the first four are lazy: sources may be endless):
+parse_stream(lines): yields a Reading per good line, skips bad ones.
+merge(*sources): yields all of each source in turn (use yield from).
+over_limit(readings, limit): the readings with value above limit.
+batches(items, size): yields lists of size items, the last may be shorter.
+jumps(lines): [sensor, value minus that sensor's previous value] for every good
+reading except each sensor's first.
+batch_values(lines, size): the good values, as a list of batches.
+log_window(lines, start, stop, step): take [start:stop:step] of a ReadingLog of
+the good lines; return [its length, its ticks, its type name].
+main.py:
+At least 3 comment lines of plan first. Under a main guard, read a file name and
+a limit with input() (no prompt text). Print READINGS n (good lines), then
+ALARM sensor tick value for each reading above the limit, in file order, then
+PEAK sensor value (the highest) for each sensor, sorted by name.
+test_stream.py is read-only: it shows part of what is checked.
+
+PART 2: the gauntlet (gauntlet.py)
+Write q1() to q10(). Each returns one string literal: exactly what snippet N
+prints, with \n between lines and none at the end. No calls, names or operators
+in gauntlet.py. Work it out in your head.
+--- q1 ---
+from collections import namedtuple
+R = namedtuple("R", "name x y")
+old = R("arm", 2, 5)
+new = old._replace(x=9)
+name, _, y = new
+print(old.x, new.x, name, y)
+print(new._fields)
+--- q2 ---
+t = ([1],)
+try:
+    t[0] += [2]
+except TypeError:
+    print("LOCKED")
+print(t)
+--- q3 ---
+it = iter([3, 1, 4])
+print(next(it))
+print(sum(it))
+print(sum(it), next(it, "end"))
+--- q4 ---
+def gen():
+    print("start")
+    yield 1
+    print("more")
+    yield 2
+
+g = gen()
+print("made")
+for x in g:
+    print(x)
+--- q5 ---
+k = 2
+g = (n * k for n in range(3))
+k = 10
+print(list(g))
+print(list(g))
+--- q6 ---
+funcs = [lambda: i for i in range(3)]
+print([f() for f in funcs])
+--- q7 ---
+class Bot:
+    count = 0
+
+    def __init__(self):
+        self.count += 1
+
+a = Bot()
+b = Bot()
+print(a.count, b.count, Bot.count)
+--- q8 ---
+class A:
+    def tag(self):
+        return "A"
+
+class B(A):
+    def tag(self):
+        return "B" + super().tag()
+
+class C(A):
+    def tag(self):
+        return "C" + super().tag()
+
+class D(B, C):
+    pass
+
+print(D().tag())
+--- q9 ---
+class Model:
+    known = []
+
+    def __init_subclass__(cls):
+        Model.known.append(cls.__name__)
+
+class Welder(Model):
+    speed = 3
+
+class Spot(Welder):
+    pass
+
+print(Model.known)
+print(getattr(Spot, "speed", 0), getattr(Spot, "arm", 0))
+--- q10 ---
+word = "PIPELINE"
+back = slice(None, None, -2)
+print(word[back])
+print(word[2:100:3])
+'''
+hints = [
+  "A generator runs only when asked for a value, and an iterator that is used up stays empty.",
+  "parse_stream wraps yield parse_line(line) in try and except. batches keeps a list and yields it when full, and once more at the end if anything is left.",
+  "A slice of ReadingLog: if isinstance(index, slice), return ReadingLog(self._readings[index]). In the gauntlet, ask when each name is looked up.",
+]
+
+[[wave.test]]
+unittest = "test_stream.py"
+
+[[wave.test]]
+hidden = "test_secret.py"
+
+[[wave.test]]
+call = "jumps"
+module = "stream.pipeline"
+args = [["a,1,5", "b,1,100", "bad", "a,2,9", "a,3,2", "b,2,90", "c,1,4"]]
+expected = [["a", 4], ["a", -7], ["b", -10]]
+
+[[wave.test]]
+call = "jumps"
+module = "stream.pipeline"
+args = [["x,7,-4", "x,8,-4", "y,9,0", "x,x,1", "x,10,6"]]
+expected = [["x", 0], ["x", 10]]
+
+[[wave.test]]
+call = "jumps"
+module = "stream.pipeline"
+args = [[]]
+expected = []
+
+[[wave.test]]
+call = "batch_values"
+module = "stream.pipeline"
+args = [["a,1,5", "b,1,100", "bad", "a,2,9", "a,3,2", "b,2,90", "c,1,4"], 4]
+expected = [[5, 100, 9, 2], [90, 4]]
+
+[[wave.test]]
+call = "batch_values"
+module = "stream.pipeline"
+args = [["x,7,-4", "x,8,-4", "y,9,0", "x,x,1", "x,10,6"], 2]
+expected = [[-4, -4], [0, 6]]
+
+[[wave.test]]
+call = "batch_values"
+module = "stream.pipeline"
+args = [["no"], 3]
+expected = []
+
+[[wave.test]]
+call = "log_window"
+module = "stream.pipeline"
+args = [["a,1,5", "b,1,100", "bad", "a,2,9", "a,3,2", "b,2,90", "c,1,4"], 1, 5, 2]
+expected = [2, [1, 3], "ReadingLog"]
+
+[[wave.test]]
+call = "log_window"
+module = "stream.pipeline"
+args = [["x,7,-4", "x,8,-4", "y,9,0", "x,x,1", "x,10,6"], -2, 99, 1]
+expected = [2, [9, 10], "ReadingLog"]
+
+[[wave.test]]
+call = "log_window"
+module = "stream.pipeline"
+args = [["a,1,5", "b,1,100", "bad", "a,2,9", "a,3,2", "b,2,90", "c,1,4"], 5, 0, -2]
+expected = [3, [1, 3, 1], "ReadingLog"]
+
+[[wave.test]]
+stdin = "sensors.csv\n30\n"
+expected_stdout = "READINGS 7\nALARM temp 2 35\nALARM temp 3 31\nALARM temp 4 41\nPEAK flow 12\nPEAK temp 41\n"
+
+[[wave.test]]
+stdin = "sensors.csv\n8\n"
+expected_stdout = "READINGS 6\nALARM volt 1 12\nALARM heat 1 80\nALARM volt 3 15\nALARM heat 3 75\nALARM heat 6 99\nPEAK amp 2\nPEAK heat 99\nPEAK volt 15\n"
+files = { "sensors.csv" = "sensors-b.csv" }
+
+[[wave.test]]
+stdin = "sensors-b.csv\n75\n"
+expected_stdout = "READINGS 6\nALARM heat 1 80\nALARM heat 6 99\nPEAK amp 2\nPEAK heat 99\nPEAK volt 15\n"
+
+[[wave.test]]
+call = "q1"
+module = "gauntlet"
+args = []
+expected = "2 9 arm 5\n('name', 'x', 'y')"
+
+[[wave.test]]
+call = "q2"
+module = "gauntlet"
+args = []
+expected = "LOCKED\n([1, 2],)"
+
+[[wave.test]]
+call = "q3"
+module = "gauntlet"
+args = []
+expected = "3\n5\n0 end"
+
+[[wave.test]]
+call = "q4"
+module = "gauntlet"
+args = []
+expected = "made\nstart\n1\nmore\n2"
+
+[[wave.test]]
+call = "q5"
+module = "gauntlet"
+args = []
+expected = "[0, 10, 20]\n[]"
+
+[[wave.test]]
+call = "q6"
+module = "gauntlet"
+args = []
+expected = "[2, 2, 2]"
+
+[[wave.test]]
+call = "q7"
+module = "gauntlet"
+args = []
+expected = "1 1 0"
+
+[[wave.test]]
+call = "q8"
+module = "gauntlet"
+args = []
+expected = "BCA"
+
+[[wave.test]]
+call = "q9"
+module = "gauntlet"
+args = []
+expected = "['Welder', 'Spot']\n3 0"
+
+[[wave.test]]
+call = "q10"
+module = "gauntlet"
+args = []
+expected = "EIEI\nPI"
+
+[[wave.test]]
+forbid = ["Call", "Name", "BinOp", "JoinedStr"]
+file = "gauntlet.py"
+
+[[wave.test]]
+require = ["Yield", "YieldFrom"]
+file = "stream/pipeline.py"
+
+[[wave.test]]
+require_call = ["namedtuple"]
+file = "stream/records.py"
+
+[[wave.test]]
+require_plan = 3

@@ -1,0 +1,233 @@
+[level]
+id = "8-1"
+title = "Records"
+world = 8
+new_concepts = ["tuples as records and the _ dummy", "namedtuple helpers: _fields, _replace, _make, _asdict, defaults=", "extending a named tuple", "named tuple versus class versus @dataclass"]
+power_up = "record"
+
+cutscene = '''
+# >> Sensor reports scroll past as anonymous rows.
+from collections import namedtuple
+from dataclasses import dataclass
+row = ("T-1", "lab", 21.5)
+sensor, _, value = row          # _ marks a part we do not need
+Reading = namedtuple("Reading", ["sensor", "room", "value"], defaults=[0.0])
+reading = Reading._make(row)    # a row becomes a record
+print(reading.room, Reading("T-2", "dock"))
+print(reading._replace(value=30.0))  # a changed copy
+print(reading._asdict())
+Alert = namedtuple("Alert", Reading._fields + ("level",))
+print(Alert("T-1", "lab", 21.5, "OK"))
+@dataclass
+class Station:
+    name: str
+    count: int = 0
+station = Station("base")
+station.count += 1              # a dataclass can change
+print(station)
+# >> Snek: "ROWS HAVE NAMES NOW."
+'''
+
+tips = [
+  "A tuple can be a record: sensor, _, value = row. The name _ marks a part you do not use.",
+  "namedtuple: R._make(row) builds, r._asdict() gives a dict, r._replace(value=1) gives a changed copy, R._fields lists names, defaults= fills the last fields.",
+  "Extend a named tuple by building a new one: namedtuple(\"Alert\", Reading._fields + (\"level\",)).",
+  "A named tuple cannot change. A @dataclass can, and writes __init__, __repr__ and __eq__ for you; fields are written name: type. A plain class writes none of them.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Turn a row into a record and unpack it."
+brief = "Build a Reading from the row, unpack it while ignoring the room, and print the field names last."
+starter = '''
+from collections import namedtuple
+
+row = ["T-1", "lab", 21.5]
+Reading = namedtuple("Reading", ["sensor", "room", "value"])
+reading = Reading.___(row)
+sensor, ___, value = reading
+print(sensor)
+print(value)
+print(reading)
+print(Reading.___)
+'''
+reference = '''
+from collections import namedtuple
+
+row = ["T-1", "lab", 21.5]
+Reading = namedtuple("Reading", ["sensor", "room", "value"])
+reading = Reading._make(row)
+sensor, _, value = reading
+print(sensor)
+print(value)
+print(reading)
+print(Reading._fields)
+'''
+wrong = '''
+from collections import namedtuple
+
+row = ["T-1", "lab", 21.5]
+Reading = namedtuple("Reading", ["sensor", "room", "value"])
+reading = Reading._make(row)
+sensor, _, value = reading
+print(sensor)
+print(value)
+print(reading)
+print(Reading._asdict)
+'''
+hints = [
+  "One helper builds a record from a row. Another name lists the fields.",
+  "Use _make, then the dummy name for the room, then _fields.",
+  "The middle blank is a single underscore: sensor, _, value = reading",
+]
+
+[[wave.test]]
+expected_stdout = "T-1\n21.5\nReading(sensor='T-1', room='lab', value=21.5)\n('sensor', 'room', 'value')\n"
+
+[[wave.test]]
+expected_stdout = "H-7\n40\nReading(sensor='H-7', room='dock', value=40)\n('sensor', 'room', 'value')\n"
+values = { row = ["H-7", "dock", 40] }
+
+[[wave.test]]
+require_call = ["Reading._make"]
+
+[[wave]]
+kind = "build"
+goal = "Name the rows, extend the record, count them."
+brief = '''
+Make Reading (sensor, room, value; value defaults to 0.0) and print Reading("SPARE", "roof").
+Make Alert from Reading._fields plus a level field.
+For each row of zip(sensors, rooms, values), build reading with _make, add 0.5 to its value with _replace, and print reading._asdict().
+Then print an Alert with the same three values and level "HIGH" if the value is above 20, else "OK".
+Last, make a @dataclass Station (name: str, count: int), create it as "base" with count 0, add 1 per row, and print it.
+'''
+starter = '''
+sensors = ["T-1", "T-2"]
+rooms = ["lab", "dock"]
+values = [21.5, 18.0]
+'''
+reference = '''
+# Sensor records
+from collections import namedtuple
+from dataclasses import dataclass
+
+sensors = ["T-1", "T-2"]
+rooms = ["lab", "dock"]
+values = [21.5, 18.0]
+class Reading(namedtuple("Reading", ["sensor", "room", "value"], defaults=[0.0])):
+    """One sensor report: sensor, room and value."""
+
+
+class Alert(namedtuple("Alert", Reading._fields + ("level",))):
+    """A report with a level added."""
+
+
+@dataclass
+class Station:
+    """A station that counts its reports."""
+
+    name: str
+    count: int
+
+
+station = Station("base", 0)
+print(Reading("SPARE", "roof"))
+for row in zip(sensors, rooms, values):
+    reading = Reading._make(row)
+    reading = reading._replace(value=reading.value + 0.5)
+    print(reading._asdict())
+    level = "HIGH" if reading.value > 20 else "OK"
+    sensor, room, value = reading
+    print(Alert(sensor, room, value, level))
+    station.count += 1
+print(station)
+'''
+wrong = '''
+# Sensor records
+from collections import namedtuple
+from dataclasses import dataclass
+
+sensors = ["T-1", "T-2"]
+rooms = ["lab", "dock"]
+values = [21.5, 18.0]
+class Reading(namedtuple("Reading", ["sensor", "room", "value"], defaults=[0.0])):
+    """One sensor report: sensor, room and value."""
+
+
+class Alert(namedtuple("Alert", Reading._fields + ("level",))):
+    """A report with a level added."""
+
+
+@dataclass
+class Station:
+    """A station that counts its reports."""
+
+    name: str
+    count: int
+
+
+station = Station("base", 0)
+print(Reading("SPARE", "roof"))
+for row in zip(sensors, rooms, values):
+    reading = Reading._make(row)
+    reading._replace(value=reading.value + 0.5)
+    print(reading._asdict())
+    level = "HIGH" if reading.value > 20 else "OK"
+    sensor, room, value = reading
+    print(Alert(sensor, room, value, level))
+    station.count += 1
+print(station)
+'''
+hints = [
+  "_replace does not change the record. What must you do with its result?",
+  "Define Reading, Alert and Station first, then loop over rows.",
+  "Start the loop with: reading = Reading._make(row), then reading = reading._replace(value=reading.value + 0.5)",
+]
+
+[[wave.test]]
+expected_stdout = "Reading(sensor='SPARE', room='roof', value=0.0)\n{'sensor': 'T-1', 'room': 'lab', 'value': 22.0}\nAlert(sensor='T-1', room='lab', value=22.0, level='HIGH')\n{'sensor': 'T-2', 'room': 'dock', 'value': 18.5}\nAlert(sensor='T-2', room='dock', value=18.5, level='OK')\nStation(name='base', count=2)\n"
+
+[[wave.test]]
+expected_stdout = "Reading(sensor='SPARE', room='roof', value=0.0)\n{'sensor': 'A', 'room': 'x', 'value': 19.5}\nAlert(sensor='A', room='x', value=19.5, level='OK')\n{'sensor': 'B', 'room': 'y', 'value': 20.5}\nAlert(sensor='B', room='y', value=20.5, level='HIGH')\n{'sensor': 'C', 'room': 'z', 'value': 5.5}\nAlert(sensor='C', room='z', value=5.5, level='OK')\nStation(name='base', count=3)\n"
+values = { sensors = ["A", "B", "C"], rooms = ["x", "y", "z"], values = [19.0, 20.0, 5.0] }
+
+[[wave.test]]
+require_call = ["Reading._make", "reading._replace", "reading._asdict"]
+
+[[wave.test]]
+require = ["ClassDef", "AnnAssign", "For"]
+
+[[wave]]
+kind = "debug"
+goal = "Type exactly what the program prints."
+mode = "predict"
+brief = "Three ways to hold a record. What does this program print?"
+code = '''
+from collections import namedtuple
+from dataclasses import dataclass
+Pair = namedtuple("Pair", ["a", "b"])
+@dataclass
+class Data:
+    a: int
+    b: int
+class Plain:
+    def __init__(self, a, b):
+        self.a = a
+        self.b = b
+print(Pair(1, 2) == (1, 2))
+print(Data(1, 2) == Data(1, 2))
+print(Data(1, 2) == (1, 2))
+print(Plain(1, 2) == Plain(1, 2))
+'''
+answer = "True\nTrue\nFalse\nFalse"
+wrong = "False\nTrue\nFalse\nTrue"
+explanation = '''
+A named tuple is still a tuple, so it equals a plain tuple with the same items.
+A dataclass writes __eq__ to compare fields, but only against its own class.
+A plain class has no __eq__: two separate objects are not equal.
+'''
+hints = [
+  "Which of the three types is also a tuple?",
+  "@dataclass writes __eq__. A plain class compares identity.",
+  "The first line is True and the last is False.",
+]
