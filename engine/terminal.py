@@ -100,12 +100,15 @@ def enable_virtual_terminal():
         return False
 
 
-def enable_line_editing(importer=__import__):
+def enable_line_editing(importer=__import__, platform=sys.platform):
     """Let input() use the arrow keys and recall earlier lines, where Python can.
 
     Importing readline is enough. Windows does not have it; then nothing
-    changes. Returns True if line editing is on.
+    changes. It is left out on macOS too: there a stop signal does not end an
+    input() that readline is running. Returns True if line editing is on.
     """
+    if platform == "darwin":
+        return False
     try:
         importer("readline")
     except ImportError:
