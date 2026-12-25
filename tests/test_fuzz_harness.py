@@ -33,6 +33,21 @@ class PartsTest(unittest.TestCase):
         self.assertEqual(plain_problems("> " + "a b " * 20 + "\n"), [])
         self.assertEqual(plain_problems("a b " * 30)[0][0], "width")
 
+    def test_a_line_drawn_again_by_ctrl_l_is_typing_not_the_game(self):
+        """Readline homes, clears and echoes; the game clears, then moves to a row."""
+        screen = Screen()
+        screen.feed("\x1b[?1049h\x1b[24;1H\x1b[H\x1b[2J" + "a" * 90)
+        self.assertIsNone(screen.overflow)
+        screen.feed("\x1b[2J\x1b[H" + "a" * 90)
+        self.assertIsNotNone(screen.overflow)
+
+    def test_unechoed_prompts_do_not_count_as_width(self):
+        """In a pipe the answer starts on the prompt's row; a terminal would not."""
+        answer = "word " * 15
+        for prompt in (CONTINUE_PROMPT, "Press Enter to go back. ", "Type yes to start a new game: "):
+            self.assertEqual(plain_problems(prompt + answer + "\n"), [])
+        self.assertEqual(plain_problems(CONTINUE_PROMPT + "word " * 17 + "\n")[0][0], "width")
+
     def test_shrink_keeps_only_what_is_needed(self):
         steps = shrink(list(range(40)), lambda s: 7 in s and 31 in s)
         self.assertEqual(steps, [7, 31])
