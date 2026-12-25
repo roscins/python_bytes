@@ -37,6 +37,8 @@ Modules, object-oriented and functional programming, state machines, control loo
  
 The full curriculum is in [`docs/curriculum.md`](docs/curriculum.md).
  
+The [player handbook](docs/player-handbook.md) explains the controls, commands and grading. The [contributor guide](CONTRIBUTING.md) shows how to make a level or a sprite.
+ 
 ---
  
 ## Install and play
@@ -101,6 +103,8 @@ Start the game in simple text-only mode:
 py play.py --plain        # Windows
 python3 play.py --plain   # macOS and Linux
 ```
+ 
+`--accessible` does the same and also turns off animation and time limits, for screen readers.
  
 ### "Terminal too small"
  
