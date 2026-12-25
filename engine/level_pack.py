@@ -41,9 +41,11 @@ PROJECT_PATH = re.compile(r"(?:[A-Za-z_]\w*/)?[A-Za-z_]\w*\.py")
 STARTER_FOLDER = "starter"
 REFERENCE_FOLDER = "reference"
 WRONG_FOLDER = "wrong"
+# The folder of a level that holds the test suites the player cannot see.
+HIDDEN_FOLDER = "tests"
 # The tests that can grade a project wave.
 PROJECT_TEST_KINDS = ["expected_stdout", "expected_stdout_contains", "expected_file", "unittest",
-                      "call", "require", "forbid", "require_comment", "require_call",
+                      "hidden", "call", "require", "forbid", "require_comment", "require_call",
                       "require_plan"]
 DATA_FILE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 RESERVED_FILE_NAMES = ["call.json", "catch.json"]
@@ -407,6 +409,8 @@ def check_project_tests(tests, project, readonly, place):
             raise LevelError(f"{place}: a test's file must be one of the project's")
         if kind == "call" and not isinstance(test.get("module"), str):
             raise LevelError(f"{place}: a call test of a project needs a module")
+        if kind == "hidden" and test["hidden"] in project:
+            raise LevelError(f"{place}: a hidden suite cannot be a file of the project")
         if kind == "unittest":
             name = test["unittest"]
             if name not in readonly or "/" in name or not name.startswith("test_"):
@@ -452,10 +456,53 @@ def get_tests(table, place, folder):
     for test in tests:
         test_number = test_number + 1
         check_test(test, f"{place}, test {test_number}")
+    tests = expand_hidden_tests(tests, place, folder)
     files = get_data_files(table, place, folder)
     for test in tests:
         add_data(test, files, place, folder)
     return tests
+
+
+def expand_hidden_tests(tests, place, folder):
+    """Turn each `hidden` suite into one test for each of its test methods."""
+    expanded = []
+    for test in tests:
+        if "hidden" in test:
+            expanded.extend(read_hidden_suite(test, place, folder))
+        else:
+            expanded.append(test)
+    return expanded
+
+
+def read_hidden_suite(test, place, folder):
+    """Return the tests of the suite tests/<test["hidden"]>.
+
+    Each is named after the first line of its method's docstring.
+    """
+    name = get_text(test, "hidden", place)
+    if not name.startswith("test_") or "/" in name or not PROJECT_PATH.fullmatch(name):
+        raise LevelError(f"{place}: hidden names a test_*.py file in {HIDDEN_FOLDER}/")
+    if folder is None:
+        raise LevelError(f"{place}: hidden tests need a level folder")
+    source = read_project_file(folder, HIDDEN_FOLDER, name, place)
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as error:
+        raise LevelError(f"{place}: {HIDDEN_FOLDER}/{name} is not valid Python") from error
+    cases = []
+    for group in tree.body:
+        if not isinstance(group, ast.ClassDef):
+            continue
+        for method in group.body:
+            if isinstance(method, ast.FunctionDef) and method.name.startswith("test_"):
+                described = ast.get_docstring(method)
+                if not described:
+                    raise LevelError(f"{place}: {name}: {method.name} needs a docstring")
+                cases.append(dict(test, suite=source, case=f"{group.name}.{method.name}",
+                                  title=described.strip().split("\n")[0]))
+    if not cases:
+        raise LevelError(f"{place}: {HIDDEN_FOLDER}/{name} has no tests")
+    return cases
 
 
 def get_optional_text(table, key, place):
