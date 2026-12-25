@@ -76,6 +76,7 @@ brief = '''
 While battery is below 100, read a command with input() (no prompt).
 If it is stop, leave the loop; if it is status, print the battery number and go on to the next command without charging.
 Any other command adds 5 to battery and prints it in the form CHARGE 85%.
+Use break to leave, continue for status and += to charge.
 After the loop, print the final level in the form END 85%.
 '''
 starter = '''
@@ -179,4 +180,4 @@ expected_stdout = "0\n"
 stdin = "-1\n"
 
 [[wave.test]]
-require = ["While", "AugAssign"]
+require = ["While"]

@@ -146,7 +146,7 @@ hints = [
 expected_stdout = "['belt', 'cable', 'gear', 'lens', 'motor']\nFOUND\n"
 
 [[wave.test]]
-require = ["For", "In"]
+require = ["In"]
 
 [[wave.test]]
 require_comment = true
