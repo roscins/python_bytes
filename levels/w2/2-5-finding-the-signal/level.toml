@@ -94,7 +94,7 @@ brief = '''
 The starter already finds the square root of target by enumeration and prints its number of tries.
 Now find it by bisection: set low to 0.0 and high to target, and guess the middle of the two.
 Loop while abs(guess ** 2 - target) >= tolerance, and count the tries.
-Print Bisection: and the number of tries, then Root: and the round(guess, 2).
+Print Bisection: and the number of tries, then Root: and round(guess, 2).
 Start the file with a plan of at least 3 comment lines, one saying which method needs fewer tries.
 '''
 starter = '''

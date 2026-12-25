@@ -13,7 +13,8 @@ def calls_itself(function, *arguments):
     def watch(frame, event, _):
         """Look for the code of a new call further down the stack."""
         caller = frame.f_back
-        while event == "call" and caller is not None:
+        ours = frame.f_code.co_filename == main.__file__
+        while event == "call" and ours and caller is not None:
             if caller.f_code is frame.f_code:
                 found.append(True)
             caller = caller.f_back

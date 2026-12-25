@@ -217,6 +217,9 @@ def is_warning(value, limit):
 require = ["Assert"]
 
 [[wave.test]]
+hidden = "test_uses_dict.py"
+
+[[wave.test]]
 require = ["FunctionDef", "With", "Try"]
 
 [[wave.test]]

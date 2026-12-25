@@ -155,6 +155,9 @@ expected_stdout_contains = ["TIME list", "TIME set", "TIME dict"]
 [[wave.test]]
 require = ["For", "Import"]
 
+[[wave.test]]
+hidden = "test_catalogue.py"
+
 [[wave]]
 kind = "debug"
 mode = "choice"

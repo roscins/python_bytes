@@ -65,6 +65,30 @@ WRONG = [
     ("boss-4", 0, "total() by sum(), no recursion", [
         ("    if len(numbers) == 0:\n        return 0\n    return numbers[0] + total(numbers[1:])",
          "    return sum(numbers)")]),
+    ("4-1", 1, "totals without a dict", [
+        ("catalogue = {}\nfor name, count in zip(names, counts):\n"
+         "    catalogue[name] = catalogue.get(name, 0) + count\n"
+         "for name, total in catalogue.items():",
+         "catalogue = []\nfor name in sorted(set(names), key=names.index):\n"
+         "    total = 0\n    for other, count in zip(names, counts):\n"
+         "        if other == name:\n            total += count\n"
+         "    catalogue.append((name, total))\n"
+         "for name, total in catalogue:"),
+        ("print(catalogue.get(wanted, 0))",
+         "print(sum(total for name, total in catalogue if name == wanted))"),
+        ('sum(catalogue.values())', 'sum(counts)'),
+        ('sorted(catalogue.keys())', 'sorted(set(names))'),
+        ('("list", list(catalogue)), ("set", set(catalogue)), ("dict", catalogue)',
+         '("list", names), ("set", set(names)), ("dict", names)')]),
+    ("boss-4", 0, "counts in a list", [
+        ("counts = {}", "counts = []"),
+        ("counts[name] = counts.get(name, 0) + 1", "counts.append(name)"),
+        ("for name, count in counts.items():\n        lines.append(f\"COUNT {name} {count}\")",
+         "for name in sorted(set(counts), key=counts.index):\n"
+         "        lines.append(f\"COUNT {name} {counts.count(name)}\")")]),
+    ("boss-4", 0, "deepcopy instead of recursion", [
+        ("    if len(numbers) == 0:\n        return 0\n    return numbers[0] + total(numbers[1:])",
+         "    import copy\n    return sum(copy.deepcopy([list(numbers)])[0])")]),
 ]
 
 
