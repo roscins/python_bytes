@@ -113,8 +113,8 @@ class MapScreen:
         """Remember what to draw on and the game."""
         self.display = display
         self.state = state
-        self.art = load_map_art(skin=SKINS[state.skin][1])
-        self.skin = state.skin
+        self.art = None
+        self.art_key = None
         self.selected = None
         self.on_buttons = False
         self.buttons = Choice(MAP_BUTTONS)
@@ -139,14 +139,18 @@ class MapScreen:
         ids = level_ids(self.state.slots_in_world(slot.world))
         return slot.world, ids, ids.index(slot.id), slot
 
+    def art_for(self, world):
+        """Return the world's map art in Snek's colour, reading it only when either changes."""
+        if self.art_key != (world, self.state.skin):
+            self.art_key = (world, self.state.skin)
+            self.art = load_map_art(skin=SKINS[self.state.skin][1], world=world)
+        return self.art
+
     def draw(self):
         """Draw the map, the chosen level's name and the buttons."""
-        if self.skin != self.state.skin:
-            self.skin = self.state.skin
-            self.art = load_map_art(skin=SKINS[self.skin][1])
         world, ids, index, slot = self.world_of_selected()
         status = map_status(self.state, self.state.slots_in_world(world))
-        lines = map_screen(world, ids, index, self.art, status).split("\n")
+        lines = map_screen(world, ids, index, self.art_for(world), status).split("\n")
         lines.append("")
         lines.append(f" [{slot.id}] {slot.title}")
         chosen = None
@@ -169,7 +173,7 @@ class MapScreen:
         if slots[target].world != world or not self.display.animating():
             return
         status = map_status(self.state, self.state.slots_in_world(world))
-        frames = slither_frames(world, world_ids, index, index + step, self.art, status)
+        frames = slither_frames(world, world_ids, index, index + step, self.art_for(world), status)
         play_frames(frames, lambda frame: self.display.draw(frame.split("\n")), self.display.sleep,
                     lambda: False, self.display.delay)
 

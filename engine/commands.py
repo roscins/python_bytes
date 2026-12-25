@@ -137,7 +137,7 @@ def do_map(state, arguments):
     if state.plain:
         picture = text_map(world, ids, snek_index, status)
     else:
-        picture = map_screen(world, ids, snek_index, load_map_art(skin=SKINS[state.skin][1]), status)
+        picture = map_screen(world, ids, snek_index, load_map_art(skin=SKINS[state.skin][1], world=world), status)
     gap = "\n\n"
     if state.plain:
         picture = picture + "\n\n\u2605 stars earned \u00b7 locked: clear the level before it \u00b7 COINS buy hints"
@@ -207,7 +207,8 @@ def do_play(state, arguments):
     world_slots = state.slots_in_world(level.world)
     ids = level_ids(world_slots)
     frames = slither_frames(level.world, ids, ids.index(previous.id), ids.index(level.id),
-                            load_map_art(skin=SKINS[state.skin][1]), map_status(state, world_slots))
+                            load_map_art(skin=SKINS[state.skin][1], world=level.world),
+                            map_status(state, world_slots))
     frames[-1] = frames[-1] + "\n\n" + intro
     return frames
 
