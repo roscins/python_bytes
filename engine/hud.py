@@ -71,5 +71,8 @@ def hud_info(state, flash=False):
             tries = (fight.lives, 3)
         elif level.boss:
             tries = (3, 3)
+    seconds = None
+    if level_id is not None and state.wave_timer is not None:
+        seconds = state.wave_timer.time_left()
     return HudInfo(world, WORLD_NAMES.get(world, ""), level_id, level_title, stars,
-                   MAX_STARS * len(slots), state.coins, state.combo, tries, flash)
+                   MAX_STARS * len(slots), state.coins, state.combo, tries, flash, seconds)
