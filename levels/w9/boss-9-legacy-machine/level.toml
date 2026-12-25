@@ -3,6 +3,7 @@ id = "boss-9"
 title = "The Legacy Machine"
 world = 9
 boss = true
+sprite = "boss-legacy-machine"
 time_limit = 1500
 
 cutscene = '''
@@ -32,7 +33,7 @@ alarms(readings): the hot readings, in order, without changing readings.
 summary(readings): "n=3 avg=50.0 hot=1", avg with one decimal.
 main.py: at least 3 comment lines of plan first. Under a main guard, read a
 line of space-separated whole numbers with input() (no prompt text) and print
-the summary. Document the module with a docstring.
+the summary. Give legacy/controller.py a module docstring.
 test_controller.py is read-only: it shows part of what is checked.
 """
 hints = [

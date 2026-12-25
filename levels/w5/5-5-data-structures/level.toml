@@ -32,7 +32,7 @@ print(belt.popleft())    # cog: one step, a list would shift every item
 
 tips = [
   "An abstract data type says what you can do (push, pop). The implementation (a list, nodes) says how.",
-  "Stack: last in, first out. Queue: first in, first out. Linked list: each node points to the next.",
+  "Stack: last in, first out. Queue: first in, first out. Linked list: each node has value and next (None at the end); walk it with node = node.next.",
   "len(x) calls x.__len__(). for, list() and in use x.__iter__(), which can return iter(a_list).",
   "list.pop() takes 1 step, list.pop(0) shifts every item. deque.popleft() takes 1 step.",
 ]

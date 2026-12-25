@@ -1,6 +1,10 @@
 """Tests of the fuzzer itself (tools/fuzz.py)."""
 
+import sys
 import unittest
+
+if not sys.platform.startswith("linux"):
+    raise unittest.SkipTest("the fuzzer needs Linux")
 
 from tools.fuzzing.drivers import run_plan
 from tools.fuzzing.invariants import plain_problems

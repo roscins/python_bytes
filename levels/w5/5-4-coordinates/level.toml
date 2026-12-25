@@ -275,6 +275,10 @@ values = { xs = [1.0, 1.0001], ys = [1, 1] }
 [[wave.test]]
 require = ["ClassDef"]
 
+[[wave.test]]
+expected_stdout = "2\n[Vector2D(1.0, 1), Vector2D(1.0, 2)]\n(2.0, 3)\nFalse\nFalse\n"
+values = { xs = [1.0, 1.0], ys = [1, 2] }
+
 [[wave]]
 kind = "debug"
 goal = "Fix three bugs in Vector2D."

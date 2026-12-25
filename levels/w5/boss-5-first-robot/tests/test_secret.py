@@ -33,3 +33,9 @@ class SecretTest(unittest.TestCase):
         first.run()
         self.assertEqual(len(second.queue), 0)
         self.assertEqual(second.battery.charge, 100)
+
+    def test_positions_differ_in_one_axis(self):
+        """(1, 2) and (1, 3) are two places."""
+        from robot.parts import distinct_positions
+
+        self.assertEqual(distinct_positions([[1, 2], [1, 3], [4, 2]]), 3)

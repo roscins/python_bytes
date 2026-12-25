@@ -72,7 +72,7 @@ values = { start = "C" }
 kind = "build"
 goal = "Count the steps to every station."
 brief = '''
-Write distances(graph, start) with a deque: it returns a dict from each node that can be reached to its number of steps.
+Write distances(graph, start) with a deque (use from collections import deque): it returns a dict from each node that can be reached to its number of steps.
 Then print distances(graph, start).
 '''
 grid = ["S..", "##.", "G.."]
@@ -112,7 +112,7 @@ def distances(graph, start):
         node = queue.pop()
         for neighbour in graph[node]:
             if neighbour not in steps:
-                steps[neighbour] = 1
+                steps[neighbour] = steps[node] + 1
                 queue.append(neighbour)
     return steps
 print(distances(graph, start))
@@ -125,6 +125,10 @@ expected_stdout = "{'D': 0, 'E': 1}\n"
 values = { start = "D" }
 [[wave.test]]
 require_call = ["deque"]
+[[wave.test]]
+call = "distances"
+args = [{ A = ["B", "C"], B = ["E"], C = ["D"], D = ["E"], E = [] }, "A"]
+expected = { A = 0, B = 1, C = 1, D = 2, E = 2 }
 
 [[wave]]
 kind = "debug"

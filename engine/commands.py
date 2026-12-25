@@ -305,13 +305,7 @@ def do_submit(state, arguments):
     if submission.result is None:
         return submission.problem or "Your code is empty. Type your first line, then :submit."
     reward = apply_submission(state, level, [submission])
-    results = results_text(level, [submission], [], reward)
-    if wave.grid and submission.result.all_passed():
-        route = path_lines(wave.grid, wave.path, state.color)
-        results = results + "\n\nThe route on the floor:\n" + "\n".join(route)
-    if wave.mode == "written" and submission.result.all_passed():
-        results = results + "\n" + "\n".join(self_check_lines(wave))
-    results = results + "\n\n" + advance_after_submit(state, level, number, submission.result)
+    results = submit_results(state, level, number, submission, reward)
     if not has_earned_the_animation(reward):
         return results
     if state.plain:
@@ -320,6 +314,18 @@ def do_submit(state, arguments):
     frames = clear_frames(state, level, reward)
     frames[-1] = frames[-1] + "\n\n" + results
     return frames
+
+
+def submit_results(state, level, number, submission, reward):
+    """Return the text below a graded wave, and move on if the wave is passed."""
+    wave = level.waves[number - 1]
+    results = results_text(level, [submission], [], reward)
+    if wave.grid and submission.result.all_passed():
+        route = path_lines(wave.grid, wave.path, state.color)
+        results = results + "\n\nThe route on the floor:\n" + "\n".join(route)
+    if wave.mode == "written" and submission.result.all_passed():
+        results = results + "\n" + "\n".join(self_check_lines(wave))
+    return results + "\n\n" + advance_after_submit(state, level, number, submission.result)
 
 
 def has_earned_the_animation(reward):
@@ -441,8 +447,9 @@ def run_command(state, text, colon):
         return ALL_CODE_COMMANDS["show"][0](state, rest)
     if name in POWER_UPS and not is_python_line(rest):
         return use_power_up(state, name, rest)
-    # "stats = 5" is a player's own variable, not the command.
-    if name not in COMMANDS or (name == "stats" and is_python_line(rest)):
+    # "report = 5" is a player's own variable, not the command.
+    is_variable = not colon and is_python_line(rest)
+    if name not in COMMANDS or is_variable:
         if colon:
             return (f"Unknown command: :{name}. Type :help to see the commands."
                     + did_you_mean(name, CODE_WORDS, colon=True))

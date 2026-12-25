@@ -23,7 +23,7 @@ brief = """
 Keep the data lines: the grader changes their values.
 
 add_delivery(items, item): fix it to return a new list, leaving items unchanged.
-audit(listed, seen): return three sorted lists without repeats, as a tuple: in both, only in listed, only in seen.
+audit(listed, seen): return three sorted lists without repeats, as a tuple: in both, only in listed, only in seen. Build them with set operators (&, -).
 low_items(names, amounts, limit): return the names whose amount (same position) is below limit, in order.
 fullest(names, amounts): return (name, amount) for the largest amount; the first one on a tie.
 

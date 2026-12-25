@@ -1,9 +1,9 @@
 Python Bytes: Development Plan for a Task-Based Python Learning Game
 Nov 24, 2026 · @Aleksander
 Overview
-Python Bytes (working title: small bites of Python, from a python that bites) is an arcade-style, pixel-art terminal game that teaches Python across 8 worlds, 40 levels and 8 boss fights. Each level teaches a few concepts, then the player clears coding waves to earn XP, stars and a new power-up before the next level on the map opens.
+Python Bytes (working title: small bites of Python, from a python that bites) is an arcade-style, pixel-art terminal game that teaches Python across 10 worlds, 50 levels and 10 boss fights. Each level teaches a few concepts, then the player clears coding waves to earn XP, stars and a new power-up before the next level on the map opens.
 • Basic tier (Worlds 1–4) covers the learning outcomes of OsloMet's Introduction to Python Programming: variables, data types, strings and numbers, conditionals, loops, functions, lists, tuples, sets, dictionaries, exception handling and file I/O.
-• Advanced tier (Worlds 5–8) covers Advanced Python Programming for Engineers: object-oriented and functional programming, choosing between them, robust design, debugging, reading other people's code and code review.
+• Advanced tier (Worlds 5–10) covers Advanced Python Programming for Engineers: object-oriented and functional programming, choosing between them, robust design, debugging, reading other people's code and code review.
 • Audience: first-year engineering students with no prior programming, who want real understanding, not memorised patterns.
 • Format: a terminal game written in Python, drawn with coloured Unicode block characters so it looks like an 8-bit console game. The game's own source code becomes level material in World 7.
 • Story frame: the player is a new technician in an abandoned robotics lab. The lab robot Snek, a forest-green robot snake, is offline; each world restores part of her, and from World 5 the player rebuilds the whole automated factory around her.
@@ -194,8 +194,8 @@ Style checks on Wave 2: naming, indentation, comments, docstrings
 • Waves can be replayed without limit; the best attempt counts.
 • Three hint levels per wave, paid in coins: a nudge (cheap), an approach outline (medium), a partial solution (expensive, and it caps that level at 2 stars).
 • Written answers in World 7 and 8 (trade-off notes, review reports) are graded against a published rubric, by self-assessment or a classmate.
-• A local high-score table is opt-in, so nobody is ranked against classmates without choosing it.
-Tier grade. Levels count 50 %, Bosses 1–3 (or 5–7) 20 % and the tier's final boss 30 %. The game shows the result on an A–F scale as a proposal: A ≥ 90 %, B ≥ 80 %, C ≥ 60 %, D ≥ 50 %, E ≥ 40 %, F below 40 %. These bands are my own choice for motivation and do not represent OsloMet's grading.
+• There is no leaderboard or high-score table: the save keeps only the player's personal bests.
+Tier grade. The progress report shows a game grade per tier, from the average best score of its levels (a level not played counts 0): A ≥ 89, B ≥ 77, C ≥ 65, D ≥ 53, E ≥ 41, F below. It is not a grade from OsloMet or any school.
 Look and feel: pixel art in the terminal
 The game runs in an ordinary terminal but looks like an 8-bit console game. The trick is the Unicode half-block character ▀: with a different foreground and background colour, each character cell shows two stacked pixels, so an 80 × 24 terminal becomes an 80 × 48 pixel screen.
 • Palette: one fixed 16-colour palette of my own, used for every sprite, so the game looks consistent.
@@ -610,21 +610,21 @@ Phase 5 – Worlds 3–4
 [x] Write Levels 4-1 to 4-5 and Boss 4
 Gate: Basic tier complete; every Basic outcome in the mapping table is tested.
 Postponed until after World 4
-[ ] Add the shop, badges and the Codex screen
-[ ] Add tier grades and a printable progress report
+[x] Add the shop, badges and the Codex screen
+[x] Add tier grades and a printable progress report
 Phase 6 – Engine features for the Advanced tier
-[ ] Multi-file projects: a mission can provide a folder of starter files
-[ ] Grading with hidden unittest suites
-[ ] Rubric-graded written answers (trade-off notes, review reports)
-[ ] Legacy-code missions that ship deliberately buggy modules
+[x] Multi-file projects: a mission can provide a folder of starter files
+[x] Grading with hidden unittest suites
+[x] Rubric-graded written answers (trade-off notes, review reports)
+[x] Legacy-code missions that ship deliberately buggy modules
 Gate: Level 5-1 runs on the new features.
 Phase 7 – Worlds 5–8 (content and art)
-[ ] Write the Advanced levels in order, using Python Bytes's own source code as material in World 7
-[ ] Build Bosses 5–7 and Boss 8 (the final boss), with its specification and test suite
-[ ] Draw paths on the pixel map (Level 8-4)
-[ ] Optional time limit per wave (Level 8-2 timing missions); pdb in Level 7-4 is graded as a predict/explain wave, not run
-[ ] Draw the factory tileset and the remaining boss sprites
-[ ] Make the engine readable for World 7: split functions over ~40 lines
+[x] Write the Advanced levels in order, using Python Bytes's own source code as material in World 7
+[x] Build Bosses 5–7 and Boss 8 (the final boss), with its specification and test suite
+[x] Draw paths on the pixel map (Level 8-4)
+[x] Optional time limit per wave (Level 8-2 timing missions); pdb in Level 7-4 is graded as a predict/explain wave, not run
+[x] Draw the factory tileset and the remaining boss sprites
+[x] Make the engine readable for World 7: split functions over ~40 lines
 Gate: Advanced tier playable end to end.
 Phase 8 – Playtest round 2 and balancing
 [ ] Full playthrough by student playtesters from both tiers
@@ -632,8 +632,8 @@ Phase 8 – Playtest round 2 and balancing
 [ ] Fix all bugs in the issue tracker
 Gate: no open critical bugs; pass rates per level reviewed.
 Phase 9 – Release 1.0
-[ ] Installation guide and player handbook
-[ ] Contributor guide: how to make a new level and its sprites
+[x] Installation guide and player handbook
+[x] Contributor guide: how to make a new level and its sprites
 [ ] Tag version 1.0 and share it with the class
 How I work, quality assurance and open questions
 Python Bytes is a solo project: I build it on my own, for students. I work the way the courses ask students to work: in small reviewed changes. Students take part as playtesters in Phases 4 and 8.
@@ -646,11 +646,11 @@ Quality checks
 • For every task: one reference solution that must pass and at least one typical wrong solution that must fail, so grading is neither too strict nor too lenient.
 • Progression checker run on all content, so no level uses a construct before it is taught.
 • Playtest data from the student playtesters (time, hints, failure points) reviewed after each round.
-Open questions
-• Decided: players write code inside the game (code mode), not in an external editor. Code is saved after every typed line.
-• Should the style checker use my own ast-based rules only, or the third-party pycodestyle package as an optional extra?
-• How should the game treat AI-generated or copied answers, given that it is self-study?
-• Is the grade scale in Game design acceptable, or should it be removed so the game is not confused with official OsloMet grading?
-• Which licence should the code and content use if the game is shared beyond the class?
-• Do I stay with pixel art in the terminal (standard library only), or move to a real graphics window with the third-party pygame package for true pixels and sound? (Proposal: terminal first; it keeps the game text-based and easy to install.)
-• Should a class-wide leaderboard exist at all, or only personal bests?
+Decisions (no open questions left)
+• Players write code inside the game (code mode), not in an external editor. Code is saved after every typed line.
+• The style checker uses my own ast-based rules only; no third-party package.
+• AI-generated or copied answers are not detected or punished: the game is self-study.
+• The A–F scale stays and is labelled "game grade", so it is not confused with OsloMet grading.
+• The code and content are shared under the MIT licence.
+• Pixel art stays in the terminal, standard library only.
+• No class leaderboard: personal bests only.

@@ -19,6 +19,10 @@ ART_FOLDER = Path(__file__).parent.parent / "art"
 MAP_WIDTH = 80          # pixels, the same as terminal cells
 NODE_SIZE = 8           # a node tile is 8 x 8 pixels
 SNEK_SIZE = 16          # Snek is 16 x 16 pixels
+# Each world's open nodes have their own colour: the palette code that takes
+# the place of TILE_CODE in the node tile.
+TILE_CODE = "7"
+WORLD_COLOURS = {1: "7", 2: "9", 3: "b", 4: "c", 5: "e", 6: "a", 7: "2", 8: "6", 9: "f", 10: "d"}
 NODE_TOP = 0            # nodes sit at the top of the picture
 SNEK_TOP = NODE_SIZE    # Snek stands just below the nodes
 MAP_HEIGHT = SNEK_TOP + SNEK_SIZE
@@ -216,6 +220,8 @@ def map_frame(world, level_ids, snek_column, art, status=None):
         node = art.node
         if status is not None and status.locked[index]:
             node = art.node_locked
+        else:
+            node = [row.replace(TILE_CODE, WORLD_COLOURS.get(world, TILE_CODE)) for row in node]
         paste(canvas, node, left, NODE_TOP)
     if snek_column is not None:
         paste(canvas, art.snek, snek_column, SNEK_TOP)

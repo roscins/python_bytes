@@ -112,6 +112,12 @@ values = { capacity = 9 }
 [[wave.test]]
 expected_stdout = "3\n"
 values = { capacity = 2 }
+[[wave.test]]
+expected_stdout = "7\n"
+values = { capacity = 5 }
+[[wave.test]]
+expected_stdout = "8\n"
+values = { capacity = 6 }
 
 [[wave]]
 kind = "debug"

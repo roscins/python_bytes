@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from engine.commands import handle_line
+from engine.commands import COMMANDS, handle_line
 from engine.game_state import GameState
 from engine.predict_lock import locked_message
 from engine.progress import progress_from_dict
@@ -131,6 +131,15 @@ class TestStats(unittest.TestCase):
     def test_a_variable_called_stats_is_python(self):
         """stats = 5 assigns."""
         self.assertEqual(handle_line(self.state, "stats = 5"), "")
+
+    def test_every_command_word_can_be_a_variable(self):
+        """report = 5 assigns too; the word alone is still the command."""
+        for name in COMMANDS:
+            with self.subTest(name=name):
+                self.assertEqual(handle_line(self.state, f"{name} = 5"), "")
+                self.assertEqual(handle_line(self.state, f"{name} += 1"), "")
+                self.assertEqual(handle_line(self.state, f"print({name})"), "6")
+        self.assertIn("BADGES", handle_line(self.state, "badges"))
 
 
 if __name__ == "__main__":

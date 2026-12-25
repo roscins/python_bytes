@@ -77,7 +77,7 @@ brief = '''
 Read two lines with input() and no prompt text: first the reference in volts, then the sensor reading in millivolts.
 Convert the sensor reading to volts (1000 mV is 1 V).
 The calibrated offset is the reference minus the sensor value in volts.
-Print only the offset, with 2 decimals.
+Print only the offset, with 2 decimals, using an f-string.
 Add a comment saying what the program does.
 '''
 reference = '''

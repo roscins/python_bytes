@@ -124,12 +124,8 @@ class Wave:
         self.reference = reference
         self.wrong = wrong
         self.answer = answer
-        if tests is None:
-            tests = []
-        self.tests = list(tests)
-        if hints is None:
-            hints = []
-        self.hints = list(hints)
+        self.tests = list(tests or [])
+        self.hints = list(hints or [])
         self.time_limit = time_limit
         self.explanation = explanation
         self.goal = goal

@@ -203,15 +203,7 @@ def load_progress(state, path):
         raise SaveError(f"{path}: current_level must be a level id or null")
     cleared = read_cleared(data, path)
 
-    xp = 0
-    coins = STARTING_COINS
-    combo = 0
-    progress = {}
-    if version >= 2:
-        xp = whole_number(data, "xp", path)
-        coins = whole_number(data, "coins", path)
-        combo = whole_number(data, "combo", path)
-        progress = read_level_progress(state, data.get("levels"), path)
+    xp, coins, combo, progress = read_scores(state, data, version, path)
 
     current_wave, coding, buffers = 1, False, {}
     if version >= 3:
@@ -235,6 +227,20 @@ def load_progress(state, path):
     state.progress = progress
     state.owned, state.skin = read_skins(data)
     return True
+
+
+def read_scores(state, data, version, path):
+    """Return (xp, coins, combo, progress); a version 1 save has none of them."""
+    xp = 0
+    coins = STARTING_COINS
+    combo = 0
+    progress = {}
+    if version >= 2:
+        xp = whole_number(data, "xp", path)
+        coins = whole_number(data, "coins", path)
+        combo = whole_number(data, "combo", path)
+        progress = read_level_progress(state, data.get("levels"), path)
+    return xp, coins, combo, progress
 
 
 def read_buffers(state, buffers, path):
@@ -264,8 +270,9 @@ def read_buffers(state, buffers, path):
             wave = level.waves[number - 1]
             if wave.is_project() and isinstance(text, dict):
                 files = starting_text(wave)
-                for path in files:
-                    files[path] = text.get(path, files[path])
+                # Not called `path`: that is the save file, named in the errors.
+                for project_path in files:
+                    files[project_path] = text.get(project_path, files[project_path])
                 result[level_id][number] = files
             elif not wave.is_project() and isinstance(text, str):
                 result[level_id][number] = text

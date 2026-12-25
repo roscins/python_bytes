@@ -1,0 +1,2819 @@
+# Extra exam-mode questions, one set per week of the course plan.
+# Each belongs to a level and joins the exam when that level's questions would.
+# kind "predict": type the output. kind "trace": type `watch` after each run of `line`.
+# kind "explain": pick the reason; `shows` is the real output, `proof` asserts the reason.
+# tests/test_exam_bank.py runs every one.
+
+# ---- Week 34: classes, __init__, public and private members
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "predict"
+code = '''
+class Bot:
+    made = 0
+
+    def __init__(self, name):
+        self.name = name
+        Bot.made = Bot.made + 1
+
+a = Bot("Bolt")
+b = Bot("Snek")
+a.made = 10
+print(a.made, b.made, Bot.made)
+print(a.name, b.name)
+'''
+answer = "10 2 2\nBolt Snek"
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "predict"
+code = '''
+class Safe:
+    def __init__(self):
+        self.open = True
+        self._log = 1
+        self.__pin = 42
+
+s = Safe()
+print(s.open, s._log)
+try:
+    print(s.__pin)
+except AttributeError:
+    print(s._Safe__pin)
+'''
+answer = "True 1\n42"
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "trace"
+line = 7
+watch = "tank.level"
+code = '''
+class Tank:
+    def __init__(self):
+        self.level = 5
+
+    def fill(self, amount):
+        total = self.level + amount
+        self.level = min(total, 20)
+
+tank = Tank()
+tank.fill(4)
+tank.fill(30)
+tank.fill(-6)
+'''
+answer = "9\n20\n14"
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "trace"
+line = 8
+watch = "len(a.items), len(b.items)"
+code = '''
+class Box:
+    items = []
+
+    def __init__(self):
+        self.count = 0
+
+    def add(self, item):
+        self.items.append(item)
+
+a = Box()
+b = Box()
+a.add(1)
+b.add(2)
+'''
+answer = "(1, 1)\n(2, 2)"
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "explain"
+ask = "Why does the second line print 1 2?"
+code = '''
+class Box:
+    items = []
+
+a = Box()
+b = Box()
+a.items.append(1)
+b.items.append(2)
+print(a.items is b.items)
+print(a.items[0], a.items[1])
+'''
+options = ["append copies the list", "The list belongs to the class and is shared", "b was made from a"]
+answer = "B"
+shows = "True\n1 2"
+proof = 'assert a.items is Box.items and "items" not in vars(a)'
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "explain"
+ask = "Why does the program print hidden?"
+code = '''
+class Safe:
+    def __init__(self):
+        self.__pin = 42
+
+s = Safe()
+try:
+    print(s.__pin)
+except AttributeError:
+    print("hidden")
+'''
+options = ["__init__ never ran", "Private values are deleted", "The name is stored as _Safe__pin"]
+answer = "C"
+shows = "hidden"
+proof = 'assert vars(s) == {"_Safe__pin": 42}'
+
+# ---- Week 35: inheritance, polymorphism, property, __str__, multiple inheritance
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "predict"
+code = '''
+class Part:
+    def __str__(self):
+        return "part"
+
+    def __repr__(self):
+        return "Part()"
+
+p = Part()
+print(p)
+print([p])
+print(f"{p} {p!r}")
+'''
+answer = "part\n[Part()]\npart Part()"
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "predict"
+code = '''
+class A:
+    def hi(self):
+        return "A"
+class B(A):
+    def hi(self):
+        return "B" + super().hi()
+class C(A):
+    def hi(self):
+        return "C" + super().hi()
+class D(B, C):
+    pass
+
+print(D().hi())
+print(isinstance(D(), C))
+'''
+answer = "BCA\nTrue"
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "trace"
+line = 11
+watch = "m.speed"
+code = '''
+class Motor:
+    def __init__(self):
+        self._speed = 0
+    @property
+    def speed(self):
+        return self._speed
+    @speed.setter
+    def speed(self, value):
+        if value >= 0:
+            self._speed = value
+        return
+m = Motor()
+m.speed = 5
+m.speed = -1
+m.speed = 8
+'''
+answer = "5\n5\n8"
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "trace"
+line = 11
+watch = "total"
+code = '''
+class Bot:
+    def cost(self):
+        return 2
+class Heavy(Bot):
+    def cost(self):
+        return super().cost() + 3
+
+total = 0
+fleet = [Bot(), Heavy(), Bot()]
+for bot in fleet:
+    total = total + bot.cost()
+'''
+answer = "2\n7\n9"
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "explain"
+ask = "Why does D().name() give 'B'?"
+code = '''
+class A:
+    def name(self):
+        return "A"
+class B(A):
+    def name(self):
+        return "B"
+class C(A):
+    def name(self):
+        return "C"
+class D(B, C):
+    pass
+print(D().name())
+'''
+options = ["B comes before C in the MRO", "C is overwritten and deleted", "B is defined first"]
+answer = "A"
+shows = "B"
+proof = "assert [k.__name__ for k in D.__mro__] == ['D', 'B', 'C', 'A', 'object']"
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "explain"
+ask = "Why does the last line print 0?"
+code = '''
+class Cell:
+    def __init__(self):
+        self._v = 0
+    @property
+    def v(self):
+        return self._v
+
+c = Cell()
+print(c.v)
+'''
+options = ["v is a method that returns None", "Reading c.v calls the getter", "c.v reads a class attribute 0"]
+answer = "B"
+shows = "0"
+proof = "assert isinstance(Cell.v, property)\nc._v = 7\nassert c.v == 7"
+
+# ---- Week 36: reference counting, typing, mutability, shared references
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "predict"
+code = '''
+a = [1, 2]
+b = a
+b += [3]
+print(a)
+b = b + [4]
+print(a, b)
+t = (1, [2])
+u = t
+t[1].append(5)
+print(u)
+'''
+answer = "[1, 2, 3]\n[1, 2, 3] [1, 2, 3, 4]\n(1, [2, 5])"
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "predict"
+code = '''
+import sys
+data = []
+before = sys.getrefcount(data)
+box = [data, data, data]
+print(sys.getrefcount(data) - before)
+box.pop()
+print(sys.getrefcount(data) - before)
+del box
+print(sys.getrefcount(data) - before)
+'''
+answer = "3\n2\n0"
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "trace"
+line = 6
+watch = "row, grid"
+code = '''
+row = [0]
+grid = [row, row]
+spare = list(row)
+
+for n in [1, 2]:
+    grid[0].append(n)
+    spare.append(9)
+'''
+answer = "([0, 1], [[0, 1], [0, 1]])\n([0, 1, 2], [[0, 1, 2], [0, 1, 2]])"
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "trace"
+line = 3
+watch = "type(x).__name__"
+code = '''
+x = 1
+for step in [7 / 7, "a" * 2, [0] + [1]]:
+    x = step
+'''
+answer = "'float'\n'str'\n'list'"
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "explain"
+ask = "Why does a print [1, 2]?"
+code = '''
+def extend(items):
+    items.append(2)
+
+a = [1]
+extend(a)
+print(a)
+'''
+options = ["The function returns the new list", "a is a global, so it is copied back", "items and a name the same list"]
+answer = "C"
+shows = "[1, 2]"
+proof = "def same(items):\n    return items is a\nassert same(a)"
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "explain"
+ask = "Why does the program print [[7], [7]]?"
+code = '''
+grid = [[]] * 2
+grid[0].append(7)
+print(grid)
+'''
+options = ["Both places refer to one inner list", "append adds to every list in grid", "* 2 doubles each value"]
+answer = "A"
+shows = "[[7], [7]]"
+proof = "assert grid[0] is grid[1]"
+
+# ---- Week 37: parameters, unpacking, *args, **kwargs, default values
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "predict"
+code = '''
+def show(first, *rest, sep="-", **extra):
+    print(first, rest, sep=sep)
+    print(extra)
+
+show(1, 2, 3)
+show(*"ab", **{"sep": "+", "mode": 4})
+'''
+answer = "1-(2, 3)\n{}\na+('b',)\n{'mode': 4}"
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "predict"
+code = '''
+head, *middle, last = "robot"
+print(head, middle, last)
+a, *b = [1]
+print(a, b)
+base = {"x": 1, "y": 2}
+print({**base, "y": 3})
+print([*range(2), *"hi"])
+'''
+answer = "r ['o', 'b', 'o'] t\n1 []\n{'x': 1, 'y': 3}\n[0, 1, 'h', 'i']"
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "trace"
+line = 3
+watch = "log"
+code = '''
+def add(item, log=[]):
+    "Add one item to the log."
+    log.append(item)
+
+add("a")
+add("b")
+add("c", [])
+add("d")
+'''
+answer = "['a']\n['a', 'b']\n['c']\n['a', 'b', 'd']"
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "trace"
+line = 3
+watch = "total"
+code = '''
+def mix(a, b=10, *, c=100):
+    "Add the three parts."
+    total = a + b + c
+
+mix(1)
+mix(1, 2)
+mix(b=3, a=4)
+mix(*[5, 6], c=0)
+'''
+answer = "111\n103\n107\n11"
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "explain"
+ask = "Why is the second line [1, 2] and not [2]?"
+code = '''
+def add(n, seen=[]):
+    seen.append(n)
+    return seen
+
+print(add(1))
+print(add(2))
+'''
+options = ["append returns the old list", "The default list is made once, at def", "seen is a global name"]
+answer = "B"
+shows = "[1]\n[1, 2]"
+proof = "assert add.__defaults__[0] == [1, 2]"
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "explain"
+ask = "Why does move(x=1) raise TypeError?"
+code = '''
+def move(x, /, y=0):
+    return x + y
+
+try:
+    move(x=1)
+except TypeError:
+    print("TypeError")
+'''
+options = ["y has no value", "x is a reserved name", "x is positional-only"]
+answer = "C"
+shows = "TypeError"
+proof = "assert move(1) == 1\nassert move.__code__.co_posonlyargcount == 1"
+
+# ---- Week 38: lambda, callables, map, filter, zip, comprehensions, reduce
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "predict"
+code = '''
+nums = [1, 2, 3, 4]
+big = filter(lambda n: n > 2, nums)
+double = map(lambda n: n * 2, nums)
+print(list(big))
+print(list(zip(double, "ab")))
+print(list(double))
+print(list(big))
+'''
+answer = "[3, 4]\n[(2, 'a'), (4, 'b')]\n[8]\n[]"
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "predict"
+code = '''
+from functools import reduce
+words = ["go", "to", "dock"]
+print(reduce(lambda a, b: b + a, words))
+print(reduce(lambda a, w: a + len(w), words, 0))
+print({w: len(w) for w in words if "o" in w})
+print(any([]), all([]))
+print(callable(len), callable("len"))
+'''
+answer = "docktogo\n8\n{'go': 2, 'to': 2, 'dock': 4}\nFalse True\nTrue False"
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "trace"
+line = 4
+watch = "acc"
+code = '''
+from functools import reduce
+
+def step(acc, n):
+    acc = acc * 10 + n
+    return acc
+
+print(reduce(step, [3, 1, 4]))
+'''
+answer = "31\n314"
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "trace"
+line = 4
+watch = "seen"
+code = '''
+seen = []
+
+def check(n):
+    seen.append(n)
+    return n % 2 == 0
+
+evens = filter(check, [1, 2, 3, 4])
+first = next(evens)
+second = next(evens)
+'''
+answer = "[1]\n[1, 2]\n[1, 2, 3]\n[1, 2, 3, 4]"
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "explain"
+ask = "Why is the second line empty?"
+code = '''
+pairs = zip([1, 2], "ab")
+print(list(pairs))
+print(list(pairs))
+'''
+options = ["zip is an iterator and is used up", "list() empties the input lists", "zip only works with lists"]
+answer = "A"
+shows = "[(1, 'a'), (2, 'b')]\n[]"
+proof = "assert iter(pairs) is pairs\nassert next(pairs, None) is None"
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "explain"
+ask = "Why can gain be called like a function?"
+code = '''
+class Gain:
+    def __init__(self, k):
+        self.k = k
+    def __call__(self, x):
+        return self.k * x
+
+gain = Gain(3)
+print(gain(4))
+'''
+options = ["Every object is callable", "Its class defines __call__", "__init__ makes it callable"]
+answer = "B"
+shows = "12"
+proof = "assert callable(gain) and not callable(object())\nassert Gain.__call__(gain, 4) == 12"
+
+# ---- Week 39: scopes, namespaces, closures, introspection
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "predict"
+code = '''
+x = "global"
+def outer():
+    x = "outer"
+    def inner():
+        print(x)
+    inner()
+    x = "changed"
+    inner()
+
+outer()
+print(x)
+'''
+answer = "outer\nchanged\nglobal"
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "predict"
+code = '''
+def make(k):
+    def times(n):
+        return n * k
+    return times
+
+double = make(2)
+print(double.__code__.co_freevars)
+print(double.__closure__[0].cell_contents)
+fs = [lambda: i for i in range(3)]
+print([f() for f in fs])
+'''
+answer = "('k',)\n2\n[2, 2, 2]"
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "trace"
+line = 5
+watch = "count"
+code = '''
+def counter():
+    count = 0
+    def tick(step):
+        nonlocal count
+        count = count + step
+    return tick
+
+a = counter()
+b = counter()
+a(2)
+a(3)
+b(10)
+a(1)
+'''
+answer = "2\n5\n10\n6"
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "trace"
+line = 6
+watch = "total"
+code = '''
+total = 1
+
+def grow(n):
+    "Change the global total."
+    global total
+    total = total * n
+
+for n in [2, 3, 5]:
+    grow(n)
+'''
+answer = "2\n6\n30"
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "explain"
+ask = "Why does bump() raise UnboundLocalError?"
+code = '''
+n = 1
+def bump():
+    n = n + 1
+
+try:
+    bump()
+except UnboundLocalError:
+    print("UnboundLocalError")
+'''
+options = ["Globals cannot be read in functions", "Assigning makes n local in all of bump", "n was deleted"]
+answer = "B"
+shows = "UnboundLocalError"
+proof = 'assert "n" in bump.__code__.co_varnames'
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "explain"
+ask = "Why do both functions give 2?"
+code = '''
+fs = []
+for i in [1, 2]:
+    fs.append(lambda: i)
+
+print(fs[0](), fs[1]())
+'''
+options = ["lambda copies the last value", "The list keeps one function", "i is looked up when called"]
+answer = "C"
+shows = "2 2"
+proof = "assert fs[0] is not fs[1]\ni = 9\nassert fs[0]() == 9"
+
+# ---- Week 41: decorators, functools, wraps, decorator parameters
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "predict"
+code = '''
+def tag(mark):
+    def deco(func):
+        print("wrap", mark)
+        def wrapper():
+            return mark + func() + mark
+        return wrapper
+    return deco
+
+@tag("*")
+@tag("-")
+def word():
+    return "hi"
+print(word())
+'''
+answer = "wrap -\nwrap *\n*-hi-*"
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "predict"
+code = '''
+from functools import lru_cache
+
+@lru_cache
+def square(n):
+    print("work", n)
+    return n * n
+
+print(square(3))
+print(square(3))
+print(square.cache_info().hits)
+'''
+answer = "work 3\n9\n9\n1"
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "trace"
+line = 5
+watch = "calls"
+code = '''
+calls = []
+
+def logged(func):
+    def wrapper(n):
+        calls.append(n)
+        return func(n)
+    return wrapper
+
+@logged
+def fact(n):
+    return 1 if n < 2 else n * fact(n - 1)
+
+fact(3)
+'''
+answer = "[3]\n[3, 2]\n[3, 2, 1]"
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "trace"
+line = 5
+watch = "result"
+code = '''
+def twice(func):
+    "Run func on its own result."
+    def wrapper(x):
+        first = func(x)
+        result = func(first)
+        return result
+    return wrapper
+
+@twice
+@twice
+def add3(x):
+    return x + 3
+
+add3(0)
+'''
+answer = "6\n12\n12"
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "explain"
+ask = "Why does it print wrapper, not scan?"
+code = '''
+def plain(func):
+    def wrapper():
+        return func()
+    return wrapper
+
+@plain
+def scan():
+    return 1
+
+print(scan.__name__)
+'''
+options = ["__name__ is always wrapper", "scan now names the wrapper function", "scan was never defined"]
+answer = "B"
+shows = "wrapper"
+proof = '''
+assert scan.__code__.co_name == "wrapper"
+assert scan.__closure__[0].cell_contents.__name__ == "scan"
+'''
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "explain"
+ask = "Why is ready printed before start?"
+code = '''
+def note(func):
+    print("ready")
+    return func
+
+@note
+def run():
+    pass
+print("start")
+'''
+options = ["Decorators run when def runs", "print is buffered", "run() is called automatically"]
+answer = "A"
+shows = "ready\nstart"
+proof = "def other():\n    pass\nassert note(other) is other"
+
+# ---- Week 42: tuples, unpacking, named tuples, defaults
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "predict"
+code = '''
+from collections import namedtuple
+Bot = namedtuple("Bot", "name power zone", defaults=[50, "A"])
+b = Bot("Bolt")
+c = b._replace(power=9)
+print(b.power, c.power, c[2])
+print(Bot._fields)
+print(Bot._field_defaults)
+print(Bot.__new__.__defaults__)
+'''
+answer = "50 9 A\n('name', 'power', 'zone')\n{'power': 50, 'zone': 'A'}\n(50, 'A')"
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "predict"
+code = '''
+from collections import namedtuple
+P = namedtuple("P", "x y")
+P3 = namedtuple("P3", P._fields + ("z",))
+p = P._make([1, 2])
+q = P3(*p, 3)
+_, y, z = q
+print(p)
+print(q._asdict())
+print(y + z, p == (1, 2))
+'''
+answer = "P(x=1, y=2)\n{'x': 1, 'y': 2, 'z': 3}\n5 True"
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "trace"
+line = 4
+watch = "name, total"
+code = '''
+rows = [("arm", "A", 3), ("leg", "B", 4)]
+total = 0
+for name, _, count in rows:
+    total += count
+'''
+answer = "('arm', 3)\n('leg', 7)"
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "trace"
+line = 5
+watch = "tuple(bot)"
+code = '''
+from collections import namedtuple
+Bot = namedtuple("Bot", "x y")
+bot = Bot(0, 0)
+for dx in [2, 5]:
+    bot = bot._replace(x=bot.x + dx, y=bot.x)
+'''
+answer = "(2, 0)\n(7, 2)"
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "explain"
+ask = "Why does setting p.x fail?"
+code = '''
+from collections import namedtuple
+P = namedtuple("P", "x y")
+p = P(1, 2)
+try:
+    p.x = 5
+except AttributeError:
+    print("AttributeError")
+'''
+options = ["x is private", "A named tuple is immutable", "P has no field x"]
+answer = "B"
+shows = "AttributeError"
+proof = "assert isinstance(p, tuple) and p.x == 1"
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "explain"
+ask = "Why is a == b True?"
+code = '''
+from collections import namedtuple
+P = namedtuple("P", "x y")
+a = P(1, 2)
+b = (1, 2)
+print(a == b)
+'''
+options = ["b is converted to P", "== compares only the names", "a is a tuple and compares by items"]
+answer = "C"
+shows = "True"
+proof = "assert isinstance(a, tuple) and type(a) is not type(b)\nassert P.__eq__ is tuple.__eq__"
+
+# ---- Week 43: sequence types, slices, copies, custom sequences, sorting
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "predict"
+code = '''
+s = slice(1, None, 2)
+text = "abcdefg"
+print(text[s])
+print(s.indices(len(text)))
+nums = [0, 1, 2, 3, 4]
+nums[1:3] = [9]
+print(nums)
+print(nums[::-1], nums[10:])
+'''
+answer = "bdf\n(1, 7, 2)\n[0, 9, 3, 4]\n[4, 3, 9, 0] []"
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "predict"
+code = '''
+class Line:
+    def __len__(self):
+        return 3
+    def __getitem__(self, i):
+        return [5, 6, 7][i]
+
+line = Line()
+print(line[-1], line[:2])
+print(6 in line, list(line))
+words = ["bb", "a", "cc"]
+print(sorted(words, key=len))
+'''
+answer = "7 [5, 6]\nTrue [5, 6, 7]\n['a', 'bb', 'cc']"
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "trace"
+line = 4
+watch = "a, b"
+code = '''
+a = [1]
+b = a
+for n in [2, 3]:
+    a += [n]
+a = a + [4]
+'''
+answer = "([1, 2], [1, 2])\n([1, 2, 3], [1, 2, 3])"
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "trace"
+line = 3
+watch = "items"
+code = '''
+items = [3, "a", 1.5]
+for i in [0, 1]:
+    items.insert(i, items.pop())
+'''
+answer = "[1.5, 3, 'a']\n[1.5, 'a', 3]"
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "explain"
+ask = "Why did the tuple change although += failed?"
+code = '''
+t = ([1],)
+try:
+    t[0] += [2]
+except TypeError:
+    print(t)
+'''
+options = ["Tuples are mutable", "The list grew before the tuple refused", "+= made a new tuple"]
+answer = "B"
+shows = "([1, 2],)"
+proof = "before = t[0]\ntry:\n    t[0] += [3]\nexcept TypeError:\n    pass\nassert t[0] is before and t[0] == [1, 2, 3]"
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "explain"
+ask = "Why does deep[0] stay [1]?"
+code = '''
+import copy
+a = [[1]]
+flat = a[:]
+deep = copy.deepcopy(a)
+a[0].append(2)
+print(flat[0], deep[0])
+'''
+options = ["A slice copies inner lists too", "append skips copies", "deepcopy copied the inner list"]
+answer = "C"
+shows = "[1, 2] [1]"
+proof = "assert flat[0] is a[0] and deep[0] is not a[0]"
+
+# ---- Week 44: iterables, iterators, lazy and infinite iterables
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "predict"
+code = '''
+class Down:
+    def __init__(self, n):
+        self.n = n
+    def __iter__(self):
+        return self
+    def __next__(self):
+        if self.n == 0:
+            raise StopIteration
+        self.n -= 1
+        return self.n
+
+d = Down(3)
+print(next(d))
+print(list(d), list(d))
+'''
+answer = "2\n[1, 0] []"
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "predict"
+code = '''
+it = iter("abcd")
+print(next(it))
+print(list(zip(it, it)))
+print(next(it, "end"))
+nums = [1, 2]
+print(iter(nums) is nums)
+i = iter(nums)
+print(iter(i) is i)
+'''
+answer = "a\n[('b', 'c')]\nend\nFalse\nTrue"
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "trace"
+line = 5
+watch = "got"
+code = '''
+from itertools import count
+got = []
+for n in count(5, 5):
+    if n > 15: break
+    got.append(n)
+'''
+answer = "[5]\n[5, 10]\n[5, 10, 15]"
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "trace"
+line = 4
+watch = "x, list(nums)"
+code = '''
+nums = [1, 2, 3]
+for x in nums:
+    if x < 3:
+        nums.append(x * 10)
+    if len(nums) > 4: break
+'''
+answer = "(1, [1, 2, 3, 10])\n(2, [1, 2, 3, 10, 20])"
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "explain"
+ask = "Why can nums be looped twice, but it cannot?"
+code = '''
+nums = [1, 2]
+it = iter(nums)
+print(sum(nums), sum(nums))
+print(sum(it), sum(it))
+'''
+options = ["nums gives a new iterator each time", "sum deletes what it reads", "it is a copy of nums"]
+answer = "A"
+shows = "3 3\n3 0"
+proof = "assert iter(nums) is not iter(nums)\nassert iter(it) is it"
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "explain"
+ask = "Why does this not run forever?"
+code = '''
+from itertools import count, islice
+evens = map(lambda n: n * 2, count())
+print(list(islice(evens, 3)))
+'''
+options = ["count() stops at 100", "Items are made only when asked for", "map stores three items"]
+answer = "B"
+shows = "[0, 2, 4]"
+proof = "assert next(evens) == 6"
+
+# ---- Week 45: generators, yield, generator expressions, memory
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "predict"
+code = '''
+def gen():
+    print("start")
+    yield 1
+    print("middle")
+    yield 2
+    print("end")
+
+g = gen()
+print("made")
+print(next(g))
+print(sum(g))
+'''
+answer = "made\nstart\n1\nmiddle\nend\n2"
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "predict"
+code = '''
+class Team:
+    def __iter__(self):
+        yield "Bolt"
+        yield "Snek"
+
+team = Team()
+print(list(team), list(team))
+squares = (n * n for n in range(4))
+print(1 in squares)
+print(4 in squares, list(squares))
+'''
+answer = "['Bolt', 'Snek'] ['Bolt', 'Snek']\nTrue\nTrue [9]"
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "trace"
+line = 6
+watch = "total"
+code = '''
+def running(values):
+    "Yield the sum so far."
+    total = 0
+    for v in values:
+        total += v
+        yield total
+
+print(list(running([4, 1, 5])))
+'''
+answer = "4\n5\n10"
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "trace"
+line = 4
+watch = "log"
+code = '''
+log = []
+
+def note(n):
+    log.append(n)
+    return n
+
+lazy = (note(n) for n in [1, 2, 3])
+log.append("made")
+next(lazy)
+list(lazy)
+'''
+answer = "['made', 1]\n['made', 1, 2]\n['made', 1, 2, 3]"
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "explain"
+ask = "Why is the generator so much smaller?"
+code = '''
+import sys
+a = [n for n in range(1000)]
+b = (n for n in range(1000))
+print(sys.getsizeof(b) < sys.getsizeof(a))
+'''
+options = ["It compresses the numbers", "It makes one item at a time", "range() is smaller in a generator"]
+answer = "B"
+shows = "True"
+proof = "big = (n for n in range(10 ** 9))\nassert sys.getsizeof(big) == sys.getsizeof(b)\nassert next(b) == 0"
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "explain"
+ask = "Why does nothing print before made?"
+code = '''
+def gen():
+    print("inside")
+    yield 1
+
+g = gen()
+print("made")
+next(g)
+'''
+options = ["print is delayed", "gen() failed silently", "The body runs only at next()"]
+answer = "C"
+shows = "made\ninside"
+proof = "import inspect\nassert inspect.getgeneratorstate(gen()) == 'GEN_CREATED'"
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "predict"
+code = '''
+class Arm:
+    def __init__(self, x=0):
+        self.x = x
+
+    def move(self, d):
+        self.x += d
+        return self
+
+a = Arm()
+b = a.move(2).move(3)
+print(a.x, b is a)
+'''
+answer = '''
+5 True'''
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "predict"
+code = '''
+class Tag:
+    kind = "bolt"
+
+t = Tag()
+u = Tag()
+t.kind = "nut"
+Tag.kind = "gear"
+print(t.kind, u.kind)
+'''
+answer = '''
+nut gear'''
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "predict"
+code = '''
+class Gauge:
+    def __init__(self):
+        self._v = 3
+
+    @property
+    def v(self):
+        return self._v * 10
+
+g = Gauge()
+print(g.v, g._v)
+'''
+answer = '''
+30 3'''
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "predict"
+code = '''
+class Cell:
+    count = 0
+
+    def __init__(self):
+        Cell.count += 1
+        self.id = Cell.count
+
+a = Cell()
+b = Cell()
+print(a.id, b.id, a.count)
+'''
+answer = '''
+1 2 2'''
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "trace"
+line = 7
+watch = "self.total"
+code = '''
+class Sum:
+    def __init__(self):
+        self.total = 1
+
+    def add(self, n):
+        for i in range(n):
+            self.total = self.total * 2
+
+s = Sum()
+s.add(3)
+'''
+answer = '''
+2
+4
+8'''
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "trace"
+line = 3
+watch = "len(self.items)"
+code = '''
+class Bin:
+    def put(self, x):
+        self.items.append(x)
+
+    def __init__(self):
+        self.items = []
+
+b = Bin()
+b.put("a")
+b.put("b")
+'''
+answer = '''
+1
+2'''
+
+[[question]]
+week = 34
+level = "5-3"
+kind = "trace"
+line = 3
+watch = "a, b"
+code = '''
+a, b = 0, 1
+for _ in range(4):
+    a, b = b, a + b
+'''
+answer = '''
+(1, 1)
+(1, 2)
+(2, 3)
+(3, 5)'''
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "predict"
+code = '''
+class Base:
+    def hello(self):
+        return "base"
+
+    def greet(self):
+        return "I am " + self.hello()
+
+class Sub(Base):
+    def hello(self):
+        return "sub"
+
+print(Sub().greet())
+'''
+answer = '''
+I am sub'''
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "predict"
+code = '''
+class A:
+    def __init__(self):
+        self.x = 1
+
+class B(A):
+    def __init__(self):
+        super().__init__()
+        self.y = self.x + 1
+
+b = B()
+print(b.x, b.y)
+print(isinstance(b, A))
+'''
+answer = '''
+1 2
+True'''
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "predict"
+code = '''
+class A:
+    def f(self):
+        return ["A"]
+
+class B(A):
+    def f(self):
+        return ["B"] + super().f()
+
+class C(A):
+    def f(self):
+        return ["C"] + super().f()
+
+class D(B, C):
+    pass
+
+print(D().f())
+'''
+answer = '''
+['B', 'C', 'A']'''
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "predict"
+code = '''
+class Part:
+    def __str__(self):
+        return "part"
+
+class Gear(Part):
+    pass
+
+print(Gear())
+print(isinstance(Part(), Gear))
+'''
+answer = '''
+part
+False'''
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "predict"
+code = '''
+class Engine:
+    def start(self):
+        return "vroom"
+
+class Car:
+    def __init__(self):
+        self.engine = Engine()
+
+print(Car().engine.start())
+print(isinstance(Car(), Engine))
+'''
+answer = '''
+vroom
+False'''
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "trace"
+line = 9
+watch = "self.log"
+code = '''
+class A:
+    def __init__(self):
+        self.log = ""
+
+class B(A):
+    def note(self):
+        for c in "abc":
+            d = c * 2
+            self.log += d
+
+B().note()
+'''
+answer = '''
+'aa'
+'aabb'
+'aabbcc''''
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "trace"
+line = 4
+watch = "total"
+code = '''
+total = 100
+for part in [5, 10]:
+    for n in range(2):
+        total -= part
+'''
+answer = '''
+95
+90
+80
+70'''
+
+[[question]]
+week = 35
+level = "6-1"
+kind = "trace"
+line = 2
+watch = "n"
+code = '''
+def halve(n):
+    n = n // 2
+    return n
+
+v = 40
+while v > 3:
+    v = halve(v)
+'''
+answer = '''
+20
+10
+5
+2'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "predict"
+code = '''
+a = [1, 2]
+b = a
+b += [3]
+print(a)
+b = b + [4]
+print(a, b)
+'''
+answer = '''
+[1, 2, 3]
+[1, 2, 3] [1, 2, 3, 4]'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "predict"
+code = '''
+a = [[1], [2]]
+b = list(a)
+b[0].append(9)
+b[1] = []
+print(a)
+print(b)
+'''
+answer = '''
+[[1, 9], [2]]
+[[1, 9], []]'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "predict"
+code = '''
+def reset(items):
+    items = []
+
+def clear(items):
+    items.clear()
+
+a = [1]
+reset(a)
+print(a)
+clear(a)
+print(a)
+'''
+answer = '''
+[1]
+[]'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "predict"
+code = '''
+x = 10
+y = x
+x += 1
+print(x, y)
+'''
+answer = '''
+11 10'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "predict"
+code = '''
+row = [0, 0]
+grid = [row, row]
+grid[1][0] = 5
+print(grid)
+print(grid[0] is row)
+'''
+answer = '''
+[[5, 0], [5, 0]]
+True'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "predict"
+code = '''
+a = (1, [2])
+b = a
+a[1].append(3)
+print(b)
+'''
+answer = '''
+(1, [2, 3])'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "trace"
+line = 3
+watch = "a"
+code = '''
+a = []
+for i in range(3):
+    a.append(i * i)
+'''
+answer = '''
+[0]
+[0, 1]
+[0, 1, 4]'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "trace"
+line = 4
+watch = "len(b)"
+code = '''
+a = [1]
+b = a
+for i in range(3):
+    a.append(i)
+'''
+answer = '''
+2
+3
+4'''
+
+[[question]]
+week = 36
+level = "7-1"
+kind = "trace"
+line = 2
+watch = "s"
+code = '''
+for n in [2, 4, 6]:
+    s = str(n) * (n // 2)
+'''
+answer = '''
+'2'
+'44'
+'666''''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "predict"
+code = '''
+def f(a, b=2, *rest):
+    print(a, b, rest)
+
+f(1)
+f(1, 3, 5, 7)
+'''
+answer = '''
+1 2 ()
+1 3 (5, 7)'''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "predict"
+code = '''
+def f(*, width, height=1):
+    return width * height
+
+print(f(width=4))
+print(f(height=3, width=2))
+'''
+answer = '''
+4
+6'''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "predict"
+code = '''
+def f(**opts):
+    for key in sorted(opts):
+        print(key, opts[key])
+
+f(z=1, a=2)
+'''
+answer = '''
+a 2
+z 1'''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "predict"
+code = '''
+first, *mid, last = "robot"
+print(first, mid, last)
+'''
+answer = '''
+r ['o', 'b', 'o'] t'''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "predict"
+code = '''
+def f(a, b, c):
+    return a * 100 + b * 10 + c
+
+args = [1, 2]
+print(f(*args, 3))
+print(f(**{"c": 1, "a": 2, "b": 3}))
+'''
+answer = '''
+123
+231'''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "predict"
+code = '''
+def tag(word, end="!"):
+    return word + end
+
+print(tag(end="?", word="ok"))
+print(tag("no"))
+'''
+answer = '''
+ok?
+no!'''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "trace"
+line = 3
+watch = "total"
+code = '''
+def add(*nums):
+    for n in nums:
+        total.append(n + len(nums))
+
+total = []
+add(1, 2, 3)
+'''
+answer = '''
+[4]
+[4, 5]
+[4, 5, 6]'''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "trace"
+line = 3
+watch = "rest"
+code = '''
+data = [9, 8, 7, 6]
+while len(data) > 1:
+    _, *rest = data
+    data = rest
+'''
+answer = '''
+[8, 7, 6]
+[7, 6]
+[6]'''
+
+[[question]]
+week = 37
+level = "7-2"
+kind = "trace"
+line = 3
+watch = "key, value"
+code = '''
+def show(**kw):
+    for key, value in kw.items():
+        pass
+
+show(x=1, y=2)
+'''
+answer = '''
+('x', 1)
+('y', 2)'''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "predict"
+code = '''
+ops = [abs, len, str]
+print(ops[0](-3), ops[1]("hey"), ops[2](4) + "0")
+'''
+answer = '''
+3 3 40'''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "predict"
+code = '''
+nums = [3, 1, 2]
+print(sorted(nums, key=lambda n: -n))
+print(nums)
+'''
+answer = '''
+[3, 2, 1]
+[3, 1, 2]'''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "predict"
+code = '''
+m = map(str, [1, 2])
+print("".join(m))
+print(list(m))
+'''
+answer = '''
+12
+[]'''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "predict"
+code = '''
+words = ["bolt", "nut", "gear"]
+print(max(words, key=len))
+print(min(words))
+'''
+answer = '''
+bolt
+bolt'''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "predict"
+code = '''
+z = list(zip("abc", [1, 2]))
+print(z)
+'''
+answer = '''
+[('a', 1), ('b', 2)]'''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "predict"
+code = '''
+odd = filter(lambda n: n % 2, range(6))
+print(next(odd))
+print(list(odd))
+'''
+answer = '''
+1
+[3, 5]'''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "trace"
+line = 2
+watch = "value"
+code = '''
+for f in [abs, lambda x: x * 3, str]:
+    value = f(-2)
+'''
+answer = '''
+2
+-6
+'-2''''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "trace"
+line = 3
+watch = "acc"
+code = '''
+acc = 1
+for n in map(lambda x: x + 1, [1, 2, 3]):
+    acc *= n
+'''
+answer = '''
+2
+6
+24'''
+
+[[question]]
+week = 38
+level = "7-3"
+kind = "trace"
+line = 4
+watch = "out"
+code = '''
+out = []
+data = [5, 0, 8]
+for x in filter(None, data):
+    out.append(x)
+'''
+answer = '''
+[5]
+[5, 8]'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "predict"
+code = '''
+x = "global"
+
+def outer():
+    x = "outer"
+
+    def inner():
+        x = "inner"
+
+    inner()
+    print(x)
+
+outer()
+print(x)
+'''
+answer = '''
+outer
+global'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "predict"
+code = '''
+def make(n):
+    def add(k):
+        return n + k
+    return add
+
+a = make(1)
+b = make(10)
+print(a(5), b(5))
+'''
+answer = '''
+6 15'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "predict"
+code = '''
+count = 0
+
+def hit():
+    global count
+    count += 2
+
+hit()
+hit()
+print(count)
+'''
+answer = '''
+4'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "predict"
+code = '''
+def outer():
+    n = 0
+
+    def inc():
+        nonlocal n
+        n += 1
+        return n
+
+    inc()
+    return inc()
+
+print(outer())
+print(outer())
+'''
+answer = '''
+2
+2'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "predict"
+code = '''
+fs = []
+for i in range(3):
+    fs.append(lambda i=i: i * 10)
+
+print([f() for f in fs])
+'''
+answer = '''
+[0, 10, 20]'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "predict"
+code = '''
+y = 5
+
+def read():
+    return y
+
+y = 8
+print(read())
+'''
+answer = '''
+8'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "trace"
+line = 5
+watch = "n"
+code = '''
+def counter():
+    n = 0
+    def step():
+        nonlocal n
+        n += 3
+    step()
+    step()
+    step()
+
+counter()
+'''
+answer = '''
+3
+6
+9'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "trace"
+line = 4
+watch = "seen"
+code = '''
+seen = []
+def visit(x):
+    global seen
+    seen = seen + [x]
+
+visit(1)
+visit(2)
+'''
+answer = '''
+[1]
+[1, 2]'''
+
+[[question]]
+week = 39
+level = "7-4"
+kind = "trace"
+line = 2
+watch = "x"
+code = '''
+def twice(x):
+    x = x * 2
+    return x
+
+r = twice(twice(twice(1)))
+'''
+answer = '''
+2
+4
+8'''
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "predict"
+code = '''
+def shout(func):
+    def wrapper(word):
+        return func(word).upper()
+    return wrapper
+
+@shout
+def say(word):
+    return word + "!"
+
+print(say("go"))
+'''
+answer = '''
+GO!'''
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "predict"
+code = '''
+def double(func):
+    def wrapper():
+        func()
+        func()
+    return wrapper
+
+@double
+def beep():
+    print("beep")
+
+beep()
+'''
+answer = '''
+beep
+beep'''
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "predict"
+code = '''
+def a(func):
+    def w():
+        return "a" + func() + "a"
+    return w
+
+def b(func):
+    def w():
+        return "b" + func() + "b"
+    return w
+
+@a
+@b
+def f():
+    return "-"
+
+print(f())
+'''
+answer = '''
+ab-ba'''
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "predict"
+code = '''
+def times(n):
+    def deco(func):
+        def wrapper():
+            return [func() for _ in range(n)]
+        return wrapper
+    return deco
+
+@times(3)
+def one():
+    return 1
+
+print(one())
+'''
+answer = '''
+[1, 1, 1]'''
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "predict"
+code = '''
+from functools import lru_cache
+
+@lru_cache
+def sq(n):
+    print("work", n)
+    return n * n
+
+print(sq(3))
+print(sq(3))
+'''
+answer = '''
+work 3
+9
+9'''
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "trace"
+line = 3
+watch = "calls"
+code = '''
+def counted(func):
+    def wrapper():
+        calls.append(len(calls))
+        return func()
+    return wrapper
+
+calls = []
+
+@counted
+def f():
+    return 0
+
+f()
+f()
+'''
+answer = '''
+[0]
+[0, 1]'''
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "trace"
+line = 2
+watch = "n"
+code = '''
+def fact(n):
+    n = int(n)
+    if n < 2:
+        return 1
+    return n * fact(n - 1)
+
+fact(4)
+'''
+answer = '''
+4
+3
+2
+1'''
+
+[[question]]
+week = 41
+level = "7-5"
+kind = "trace"
+line = 3
+watch = "result"
+code = '''
+result = 0
+for k in range(1, 5):
+    result += k ** 2
+'''
+answer = '''
+1
+5
+14
+30'''
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "predict"
+code = '''
+from collections import namedtuple
+P = namedtuple("P", "x y")
+p = P(2, 3)
+q = p._replace(y=9)
+print(p)
+print(q.x + q.y)
+'''
+answer = '''
+P(x=2, y=3)
+11'''
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "predict"
+code = '''
+from collections import namedtuple
+P = namedtuple("P", ["a", "b"])
+x, y = P(1, 2)
+print(y, x)
+print(P._fields)
+'''
+answer = '''
+2 1
+('a', 'b')'''
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "predict"
+code = '''
+from collections import namedtuple
+R = namedtuple("R", "name hp", defaults=[10])
+print(R("bot"))
+print(R("arm", 3)[1])
+'''
+answer = '''
+R(name='bot', hp=10)
+3'''
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "predict"
+code = '''
+from collections import namedtuple
+P = namedtuple("P", "x y")
+p = P._make([4, 5])
+print(p._asdict())
+'''
+answer = '''
+{'x': 4, 'y': 5}'''
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "predict"
+code = '''
+row = ("T1", "lab", 7)
+name, _, value = row
+print(name, value)
+print(len(row))
+'''
+answer = '''
+T1 7
+3'''
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "trace"
+line = 5
+watch = "total"
+code = '''
+from collections import namedtuple
+P = namedtuple("P", "name n")
+total = 0
+for item in [P("a", 2), P("b", 5)]:
+    total += item.n
+'''
+answer = '''
+2
+7'''
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "trace"
+line = 3
+watch = "name"
+code = '''
+pairs = [("a", 1), ("b", 2)]
+for pair in pairs:
+    name, _ = pair
+'''
+answer = '''
+'a'
+'b''''
+
+[[question]]
+week = 42
+level = "8-1"
+kind = "trace"
+line = 4
+watch = "p"
+code = '''
+p = (1,)
+for i in [2, 3]:
+    old = p
+    p = old + (i,)
+'''
+answer = '''
+(1, 2)
+(1, 2, 3)'''
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "predict"
+code = '''
+s = slice(1, 4)
+print("factory"[s])
+print([0, 1, 2, 3, 4][s])
+'''
+answer = '''
+act
+[1, 2, 3]'''
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "predict"
+code = '''
+a = [1, 2, 3, 4, 5]
+a[1:3] = [9]
+print(a)
+print(a[::-1])
+'''
+answer = '''
+[1, 9, 4, 5]
+[5, 4, 9, 1]'''
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "predict"
+code = '''
+t = (1, 2)
+u = t
+t += (3,)
+print(t, u)
+'''
+answer = '''
+(1, 2, 3) (1, 2)'''
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "predict"
+code = '''
+class Ring:
+    def __len__(self):
+        return 3
+
+    def __getitem__(self, i):
+        return "abc"[i]
+
+r = Ring()
+print(len(r), r[1], r[-1])
+'''
+answer = '''
+3 b c'''
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "predict"
+code = '''
+a = [3, 1, 2]
+b = sorted(a)
+c = a.sort()
+print(b, c, a)
+'''
+answer = '''
+[1, 2, 3] None [1, 2, 3]'''
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "trace"
+line = 3
+watch = "a"
+code = '''
+a = [1, 2, 3, 4]
+while len(a) > 1:
+    a = a[1:]
+'''
+answer = '''
+[2, 3, 4]
+[3, 4]
+[4]'''
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "trace"
+line = 3
+watch = "word[::2]"
+code = '''
+word = ""
+for c in "gears":
+    word += c
+'''
+answer = '''
+'g'
+'g'
+'ga'
+'ga'
+'gas''''
+
+[[question]]
+week = 43
+level = "8-2"
+kind = "trace"
+line = 3
+watch = "stack"
+code = '''
+stack = [1, 2, 3]
+while stack:
+    stack.pop(0)
+'''
+answer = '''
+[2, 3]
+[3]
+[]'''
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "predict"
+code = '''
+it = iter("abc")
+print(next(it))
+for c in it:
+    print(c)
+print(next(it, "done"))
+'''
+answer = '''
+a
+b
+c
+done'''
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "predict"
+code = '''
+it = iter([1, 2, 3, 4])
+print(list(zip(it, it)))
+'''
+answer = '''
+[(1, 2), (3, 4)]'''
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "predict"
+code = '''
+from itertools import count, islice
+print(list(islice(count(5, 5), 3)))
+'''
+answer = '''
+[5, 10, 15]'''
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "predict"
+code = '''
+class Down:
+    def __init__(self, n):
+        self.n = n
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.n == 0:
+            raise StopIteration
+        self.n -= 1
+        return self.n
+
+d = Down(3)
+print(list(d), list(d))
+'''
+answer = '''
+[2, 1, 0] []'''
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "predict"
+code = '''
+it = iter([2, 4, 6])
+print(4 in it)
+print(list(it))
+'''
+answer = '''
+True
+[6]'''
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "trace"
+line = 3
+watch = "item"
+code = '''
+it = iter([7, 8, 9])
+while True:
+    item = next(it, None)
+    if item is None:
+        break
+'''
+answer = '''
+7
+8
+9
+None'''
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "trace"
+line = 4
+watch = "got"
+code = '''
+from itertools import islice
+got = []
+for x in islice(range(100), 2, 9, 3):
+    got.append(x)
+'''
+answer = '''
+[2]
+[2, 5]
+[2, 5, 8]'''
+
+[[question]]
+week = 44
+level = "8-3"
+kind = "trace"
+line = 3
+watch = "a, b"
+code = '''
+it = iter(range(6))
+for a in it:
+    b = next(it)
+'''
+answer = '''
+(0, 1)
+(2, 3)
+(4, 5)'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "predict"
+code = '''
+def gen():
+    for i in range(3):
+        yield i * i
+
+g = gen()
+print(next(g), next(g))
+print(list(g))
+'''
+answer = '''
+0 1
+[4]'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "predict"
+code = '''
+def talk():
+    print("a")
+    yield 1
+    print("b")
+
+for v in talk():
+    print(v)
+'''
+answer = '''
+a
+1
+b'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "predict"
+code = '''
+def inner():
+    yield 1
+    yield 2
+
+def outer():
+    yield 0
+    yield from inner()
+
+print(list(outer()))
+'''
+answer = '''
+[0, 1, 2]'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "predict"
+code = '''
+g = (c.upper() for c in "hi")
+print("".join(g))
+print("".join(g) == "")
+'''
+answer = '''
+HI
+True'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "predict"
+code = '''
+def firsts(items):
+    for x in items:
+        if x < 0:
+            return
+        yield x
+
+print(list(firsts([3, 1, -1, 5])))
+'''
+answer = '''
+[3, 1]'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "predict"
+code = '''
+data = [1, 2]
+g = (x * 10 for x in data)
+data.append(3)
+print(list(g))
+'''
+answer = '''
+[10, 20, 30]'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "trace"
+line = 3
+watch = "n"
+code = '''
+def up():
+    for n in range(3):
+        yield n
+        n = n + 10
+
+list(up())
+'''
+answer = '''
+0
+1
+2'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "trace"
+line = 8
+watch = "total"
+code = '''
+def evens():
+    n = 0
+    while True:
+        yield n
+        n += 2
+total = 0
+for e in evens():
+    total += e
+    if e >= 6:
+        break
+'''
+answer = '''
+0
+2
+6
+12'''
+
+[[question]]
+week = 45
+level = "8-4"
+kind = "trace"
+line = 3
+watch = "x"
+code = '''
+def halves(n):
+    while n:
+        x = n
+        yield x
+        n //= 2
+
+list(halves(20))
+'''
+answer = '''
+20
+10
+5
+2
+1'''
