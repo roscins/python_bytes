@@ -355,6 +355,8 @@ def code_fields(level):
         if wave.mode == "review":
             fields.append((place + " code", wave.code))
             continue
+        if wave.mode == "written":
+            continue
         if wave.is_quiz():
             for question in wave.questions:
                 if "code" in question:

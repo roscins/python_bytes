@@ -10,6 +10,7 @@ This keeps them easy to test.
 import ast
 import re
 
+from engine.wave_report import self_check_lines
 from engine.boss_turns import start_boss_fight, submit_to_boss
 from engine.code_mode import (
     CODE_COMMANDS,
@@ -219,6 +220,8 @@ def reveal_text(wave):
             category = wave.categories[LETTERS.index(fault["category"])]
             lines.append(f"  line {fault['line']}: {fault['category']}) {category}")
             lines.append(f"     {fault['explanation'].strip()}")
+    elif wave.mode == "written":
+        lines = [f"That was try {GUESSES_BEFORE_REVEAL}. A model answer:", *wave.answer.strip().split("\n")]
     else:
         lines = [f"That was guess {GUESSES_BEFORE_REVEAL}. The program prints:"]
         for line in wave.answer.rstrip("\n").split("\n"):
@@ -237,7 +240,7 @@ def advance_after_submit(state, level, number, result):
     progress = state.progress_for(level)
     revealed = progress.revealed[number - 1]
     if not result.all_passed() and not revealed:
-        if wave.mode == "predict" or wave.is_quiz():
+        if wave.counts_guesses():
             left = GUESSES_BEFORE_REVEAL - progress.wave_attempts[number - 1]
             return (f"Not yet. Change your answer and :submit again, or buy a :hint.\n"
                     f"Wrong guesses left before Snek shows the output: {left}")
@@ -297,6 +300,8 @@ def do_submit(state, arguments):
         return submission.problem or "Your code is empty. Type your first line, then :submit."
     reward = apply_submission(state, level, [submission])
     results = results_text(level, [submission], [], reward)
+    if wave.mode == "written" and submission.result.all_passed():
+        results = results + "\n" + "\n".join(self_check_lines(wave))
     results = results + "\n\n" + advance_after_submit(state, level, number, submission.result)
     if not has_earned_the_animation(reward):
         return results

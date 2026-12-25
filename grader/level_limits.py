@@ -123,6 +123,11 @@ def check_answers(place, wave):
         problems.extend(check_question_code(place, wave))
         if wave.mode == "review":
             problems.extend(check_review_code(place, wave))
+    elif wave.mode == "written":
+        if not grade_wave(wave, wave.answer).all_passed():
+            problems.append(f"{place} model answer does not pass its own rubric")
+        if grade_wave(wave, wave.wrong).all_passed():
+            problems.append(f"{place} wrong answer passes")
     elif wave.mode == "predict":
         if wave.answer.strip() == wave.wrong.strip():
             problems.append(f"{place} answer and wrong are the same")
@@ -153,7 +158,7 @@ def check_wave(world, number, wave):
         problems.append(f"{place} has no goal")
     elif len(wave.goal) > MAX_GOAL_LENGTH or "\n" in wave.goal:
         problems.append(f"{place} goal must be one line of at most {MAX_GOAL_LENGTH} characters")
-    if wave.is_quiz():
+    if wave.is_quiz() or wave.mode == "written":
         return problems
     if wave.kind == "fill-in":
         problems.extend(check_fill_in(place, wave))

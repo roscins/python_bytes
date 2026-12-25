@@ -22,7 +22,7 @@ def wave_file_name(wave, number):
 
     A predict wave's answer is text, not code, so its file ends in .txt.
     """
-    if wave.mode == "predict":
+    if wave.mode in ("predict", "written"):
         return f"wave{number}.txt"
     return f"wave{number}.py"
 

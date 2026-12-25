@@ -5,6 +5,7 @@ code, or for a predict wave the output they predicted. The result says
 which checks passed, and for a build wave also the code-quality rules.
 """
 
+from grader.rubric import grade_note
 from grader.answer_sheet import grade_sheet
 from grader.checks import CheckResult, normalise_output, run_check
 from grader.style import project_style_checks, style_checks
@@ -79,6 +80,8 @@ def grade_wave(wave, text):
     """
     if wave.mode == "predict":
         return WaveResult([check_answer(wave, text)])
+    if wave.mode == "written":
+        return WaveResult(grade_note(wave, text))
     if wave.is_quiz():
         return WaveResult(grade_sheet(wave, text))
 

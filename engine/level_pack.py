@@ -23,7 +23,11 @@ WAVE_KINDS = ["fill-in", "build", "debug"]
 
 # The ways a wave can be answered without writing code. A quiz wave is
 # answered with an answer sheet (see grader/answer_sheet.py).
-MODES = ["predict", "choice", "review"]
+MODES = ["predict", "choice", "review", "written"]
+# Modes whose wrong guesses run out: then the answer is shown.
+GUESS_MODES = ["predict", "choice", "review", "written"]
+# The fewest words of a written note, if the wave does not say.
+DEFAULT_MIN_WORDS = 20
 QUIZ_MODES = ["choice", "review"]
 
 # Quiz modes are only for these kinds of wave: a build wave scores code
@@ -106,7 +110,7 @@ class Wave:
     def __init__(self, kind, brief, mode=None, starter=None, code=None,
                  reference=None, wrong=None, answer=None, tests=None, hints=None,
                  time_limit=None, explanation=None, goal=None, questions=None,
-                 lock=False, timer=None, exempt=None, faults=None, categories=None, files=None, project=None,
+                 lock=False, timer=None, exempt=None, rubric=None, need=0, min_words=0, faults=None, categories=None, files=None, project=None,
                  readonly=None):
         """Remember every part of the wave. Parts a wave does not have are None."""
         self.kind = kind
@@ -135,6 +139,10 @@ class Wave:
         # starter, reference and wrong are then {path: text}.
         self.project = list(project or [])
         self.timer = timer
+        # The points of a written wave, how many are needed, and its fewest words.
+        self.rubric = list(rubric or [])
+        self.need = need
+        self.min_words = min_words
         # Provided legacy files that the construct rule does not cover.
         self.exempt = list(exempt or [])
         self.readonly = list(readonly or [])
@@ -163,6 +171,10 @@ class Wave:
     def is_quiz(self):
         """Return True if the wave is answered with an answer sheet."""
         return self.mode in QUIZ_MODES
+
+    def counts_guesses(self):
+        """Return True if the answer is shown after too many wrong tries."""
+        return self.mode in GUESS_MODES
 
     def locks_console(self):
         """Return True if running code would give this wave's answer away."""
@@ -323,6 +335,25 @@ def get_exempt(table, project, place):
     return exempt
 
 
+def get_rubric(table, place):
+    """Return the rubric, the points needed and the fewest words of a written wave."""
+    rubric = table.get("rubric", [])
+    if not isinstance(rubric, list) or len(rubric) < 2:
+        raise LevelError(f"{place}: a written wave has at least 2 [[wave.rubric]] points")
+    for item in rubric:
+        get_text(item, "point", place)
+        get_list_of_text(item, "words", place)
+    need = len(rubric) - 1
+    if "need" in table:
+        need = get_whole_number(table, "need", place)
+    if not 1 <= need <= len(rubric):
+        raise LevelError(f"{place}: need must be from 1 to the number of points")
+    min_words = DEFAULT_MIN_WORDS
+    if "min_words" in table:
+        min_words = get_whole_number(table, "min_words", place)
+    return {"rubric": rubric, "need": need, "min_words": min_words}
+
+
 def get_answer_fields(table, mode, place):
     """Return the parts of a Wave about its answer: the sheet, questions, faults and lock."""
     fields = {"answer": table.get("answer"), "questions": [], "faults": [], "categories": []}
@@ -332,6 +363,9 @@ def get_answer_fields(table, mode, place):
     if mode == "review":
         fields["faults"], fields["categories"] = get_faults(table, place)
         fields["answer"] = fault_sheet(fields["faults"])
+    if mode == "written":
+        fields.update(get_rubric(table, place))
+        fields["answer"] = get_text(table, "model", place)
     lock = table.get("lock", False)
     if not isinstance(lock, bool) or (lock and mode != "choice"):
         raise LevelError(f"{place}: lock must be true or false, and only a choice wave can set it")
@@ -459,7 +493,7 @@ def get_mode(table, kind, place):
     mode = get_text(table, "mode", place)
     if mode not in MODES:
         raise LevelError(f"{place}: mode must be one of {MODES}, got {mode!r}")
-    if mode in QUIZ_MODES and kind not in QUIZ_KINDS:
+    if mode in QUIZ_MODES + ["written"] and kind not in QUIZ_KINDS:
         raise LevelError(f"{place}: a {mode} wave must be one of {QUIZ_KINDS}")
     return mode
 
@@ -472,7 +506,9 @@ def check_needed_parts(table, mode, place):
     questions or faults. Every other wave has a reference solution. All of
     them have a wrong solution.
     """
-    if mode == "predict":
+    if mode == "written":
+        needed = ["model", "wrong"]
+    elif mode == "predict":
         needed = ["code", "answer", "wrong"]
     elif mode in QUIZ_MODES:
         needed = ["wrong"]

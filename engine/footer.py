@@ -27,6 +27,8 @@ def footer_for(state):
         return "BOSS · :run is free · :submit uses a try · :show code · :help"
     if wave.mode == "predict":
         return "ANSWER · one printed line per Enter · :submit check · :hint · :help"
+    if wave.mode == "written":
+        return "NOTE · write in your own words · :submit check · :hint · :help"
     if wave.mode == "review":
         if wave.takes_comments():
             return "REVIEW · line: letter # comment, for example 4: a # why · :submit · :help"
