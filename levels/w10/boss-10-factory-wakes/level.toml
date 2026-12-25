@@ -1,0 +1,52 @@
+[level]
+id = "boss-10"
+title = "The Factory Wakes"
+world = 10
+boss = true
+time_limit = 1800
+
+cutscene = '''
+# >> Every light in the factory comes on at once.
+states = ["OFF"]
+states.append("RUNNING")
+print(states[-1])
+# >> Snek: "ALL OF IT, TECHNICIAN. EVERY WORLD. NOW."
+'''
+
+[[wave]]
+kind = "boss"
+goal = "Wake the whole factory."
+project = ["main.py", "factory/__init__.py", "factory/core.py", "test_factory.py"]
+readonly = ["test_factory.py"]
+brief = '''
+In factory/core.py:
+run_states(events): start OFF. OFF start gives RUNNING; RUNNING fault gives
+FAULT and RUNNING stop gives OFF; FAULT reset gives OFF; else no change.
+Return the state after each event.
+control(speed, target, gain, steps): each step adds gain * (target - speed).
+Return the speed rounded to 2 decimals.
+shortest_path(grid): rows use # . S G. Return the steps from S to G, or -1.
+best_value(jobs, capacity): jobs are [hours, value], each at most once.
+In main.py, with 3 comment lines of plan first and under a main guard, read a
+floor (rows joined by /) and the hours with input() (no prompt), then print
+STEPS n and VALUE n for the jobs [[3, 4], [4, 5], [2, 3]].
+test_factory.py is read-only: it shows part of what is checked.
+'''
+hints = ["Work one function at a time and run the tests.", "The state machine is a dict from (state, event) to the next state.", "shortest_path is the breadth-first walk of 10-2 on a grid."]
+
+[[wave.test]]
+unittest = "test_factory.py"
+
+[[wave.test]]
+hidden = "test_secret.py"
+
+[[wave.test]]
+stdin = "S../##./G..\n7\n"
+expected_stdout = "STEPS 6\nVALUE 9\n"
+
+[[wave.test]]
+stdin = "S#G\n2\n"
+expected_stdout = "STEPS -1\nVALUE 3\n"
+
+[[wave.test]]
+require_plan = 3

@@ -1,0 +1,158 @@
+[level]
+id = "10-3"
+title = "Weighted Routes"
+world = 10
+new_concepts = ["Dijkstra with heapq", "weighted edges", "path reconstruction", "A* with a heuristic"]
+power_up = "navigate"
+cutscene = '''
+# >> Some lanes are clear. Others are crowded and cost more.
+import heapq
+lanes = {"dock": [("saw", 4), ("lift", 1)], "lift": [("saw", 2)], "saw": []}
+queue = [(0, "dock")]
+while queue:                       # the cheapest comes out first
+    cost, place = heapq.heappop(queue)
+    print(cost, place)
+    for other, weight in lanes[place]:
+        heapq.heappush(queue, (cost + weight, other))
+def heuristic(cell, goal):         # A* guesses what is still left
+    return abs(cell[0] - goal[0]) + abs(cell[1] - goal[1])
+print(heuristic((0, 0), (2, 3)))
+# >> Snek: "SHORT IS NOT ALWAYS CHEAP."
+'''
+tips = ["Dijkstra always takes the node with the lowest cost so far from a heap.", "A weighted edge stores the neighbour together with its cost.", "Keep where each node was reached from, then walk back from the goal.", "A* orders by cost so far plus a guess that is never too high."]
+
+[[wave]]
+kind = "fill-in"
+goal = "Walk the route back from the goal."
+brief = '''
+Fill the blanks so the route is listed from start to goal.
+'''
+starter = '''
+goal = "D"
+came_from = {"B": "C", "C": "A", "D": "B"}
+def route(came_from, goal):
+    path = [___]
+    while path[-1] in came_from:
+        path.append(came_from[___])
+    return path[::___]
+print(route(came_from, goal))
+'''
+reference = '''
+goal = "D"
+came_from = {"B": "C", "C": "A", "D": "B"}
+def route(came_from, goal):
+    path = [goal]
+    while path[-1] in came_from:
+        path.append(came_from[path[-1]])
+    return path[::-1]
+print(route(came_from, goal))
+'''
+wrong = '''
+goal = "D"
+came_from = {"B": "C", "C": "A", "D": "B"}
+def route(came_from, goal):
+    path = [goal]
+    while path[-1] in came_from:
+        path.append(came_from[path[-1]])
+    return path
+print(route(came_from, goal))
+'''
+hints = ["Start at the goal and follow where you came from.", "Then turn the list around.", "The blanks are goal, path[-1] and -1."]
+[[wave.test]]
+expected_stdout = "['A', 'C', 'B', 'D']\n"
+[[wave.test]]
+expected_stdout = "['A', 'C']\n"
+values = { goal = "C" }
+
+[[wave]]
+kind = "build"
+goal = "Find the cheapest cost to each station."
+brief = '''
+Write costs(graph, start) with heapq: it returns a dict of the cheapest cost to every node that can be reached.
+Each edge is a (neighbour, weight) pair.
+Then print costs(graph, start).
+'''
+grid = ["S....", ".###.", "....G"]
+path = [[1, 0], [2, 0], [2, 1], [2, 2], [2, 3]]
+starter = '''
+start = "A"
+graph = {"A": [("B", 4), ("C", 1)], "B": [("D", 1)], "C": [("B", 2), ("D", 5)], "D": []}
+'''
+reference = '''
+# Cheapest cost to every station
+import heapq
+start = "A"
+graph = {"A": [("B", 4), ("C", 1)], "B": [("D", 1)], "C": [("B", 2), ("D", 5)], "D": []}
+def costs(graph, start):
+    """Return the cheapest cost to each node that can be reached."""
+    best = {start: 0}
+    queue = [(0, start)]
+    while queue:
+        cost, node = heapq.heappop(queue)
+        for other, weight in graph[node]:
+            new = cost + weight
+            if other not in best or new < best[other]:
+                best[other] = new
+                heapq.heappush(queue, (new, other))
+    return best
+print(costs(graph, start))
+'''
+wrong = '''
+# Cheapest cost to every station
+import heapq
+start = "A"
+graph = {"A": [("B", 4), ("C", 1)], "B": [("D", 1)], "C": [("B", 2), ("D", 5)], "D": []}
+def costs(graph, start):
+    """Return the cheapest cost to each node that can be reached."""
+    best = {start: 0}
+    queue = [(0, start)]
+    while queue:
+        cost, node = heapq.heappop(queue)
+        for other, weight in graph[node]:
+            new = cost + weight
+            if other not in best:
+                best[other] = new
+                heapq.heappush(queue, (new, other))
+    return best
+print(costs(graph, start))
+'''
+hints = ["A cheaper way can be found later.", "Update when the new cost is lower.", "if other not in best or new < best[other]:"]
+[[wave.test]]
+expected_stdout = "{'A': 0, 'B': 3, 'C': 1, 'D': 4}\n"
+[[wave.test]]
+expected_stdout = "{'C': 0, 'B': 2, 'D': 3}\n"
+values = { start = "C" }
+[[wave.test]]
+require_call = ["heapq.heappop"]
+
+[[wave]]
+kind = "debug"
+mode = "predict"
+goal = "Follow the A* order."
+brief = "What does this program print? Type the output exactly."
+code = '''
+import heapq
+goal = 6
+queue = []
+for place in [2, 9, 5]:
+    cost = place
+    guess = abs(goal - place)
+    heapq.heappush(queue, (cost + guess, place))
+while queue:
+    total, place = heapq.heappop(queue)
+    print(place, total)
+'''
+answer = '''
+2 6
+5 6
+9 12
+'''
+wrong = '''
+5 6
+2 6
+9 12
+'''
+explanation = '''
+Both 2 and 5 total 6, so the smaller place comes first.
+'''
+hints = ["Add cost and guess.", "Equal totals compare the place.", "9 totals 12."]

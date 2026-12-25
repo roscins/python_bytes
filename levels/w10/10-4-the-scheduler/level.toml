@@ -1,0 +1,146 @@
+[level]
+id = "10-4"
+title = "The Scheduler"
+world = 10
+new_concepts = ["greedy versus optimal", "memoised dynamic programming", "tabulated dynamic programming", "0/1 knapsack as job scheduling"]
+power_up = "schedule"
+cutscene = '''
+# >> One shift, seven hours, more jobs than time.
+jobs = [("frame", 5, 50), ("arm", 4, 40), ("leg", 3, 30)]
+hours, value = 7, 0
+for name, need, worth in jobs:      # greedy: biggest first
+    if need <= hours:
+        hours -= need
+        value += worth
+print(value)                        # arm and leg would give 70
+def total(n, known):                # memo: remember answers
+    if n not in known:
+        known[n] = n + total(n - 1, known) if n else 0
+    return known[n]
+print(total(4, {}))
+# >> Snek: "THE FIRST GOOD IDEA IS NOT ALWAYS THE BEST."
+'''
+tips = ["A greedy method takes what looks best now; it can miss the best total.", "Memoisation stores each answer the first time it is worked out.", "A table is filled from the smallest case upwards, without recursion.", "In 0/1 knapsack each job is taken once or not at all."]
+
+[[wave]]
+kind = "fill-in"
+goal = "Remember answers already found."
+brief = '''
+Fill the blanks so each case is worked out only once.
+'''
+starter = '''
+steps = 10
+def ways(left, known):
+    if left < 2:
+        return 1
+    if left ___ known:
+        known[left] = ways(left - 1, known) + ways(___, known)
+    return ___[left]
+print(ways(steps, {}))
+'''
+reference = '''
+steps = 10
+def ways(left, known):
+    if left < 2:
+        return 1
+    if left not in known:
+        known[left] = ways(left - 1, known) + ways(left - 2, known)
+    return known[left]
+print(ways(steps, {}))
+'''
+wrong = '''
+steps = 10
+def ways(left, known):
+    if left < 2:
+        return 1
+    if left not in known:
+        known[left] = ways(left - 1, known) + ways(left - 1, known)
+    return known[left]
+print(ways(steps, {}))
+'''
+hints = ["Look in the dict before working.", "A step is one or two long.", "The blanks are not in, left - 2 and known."]
+[[wave.test]]
+expected_stdout = "89\n"
+[[wave.test]]
+expected_stdout = "1346269\n"
+values = { steps = 30 }
+
+[[wave]]
+kind = "build"
+goal = "Fill the shift with the most value."
+brief = '''
+A job is (hours, value) and can be done once.
+Write best_value(jobs, capacity) with a table, returning the most value that fits.
+Then print best_value(jobs, capacity).
+'''
+starter = '''
+capacity = 7
+jobs = [(3, 4), (4, 5), (2, 3)]
+'''
+reference = '''
+# The best value that fits in the shift
+capacity = 7
+jobs = [(3, 4), (4, 5), (2, 3)]
+def best_value(jobs, capacity):
+    """Return the most value of jobs whose hours fit."""
+    table = [0] * (capacity + 1)
+    for hours, value in jobs:
+        for room in range(capacity, hours - 1, -1):
+            table[room] = max(table[room], table[room - hours] + value)
+    return table[capacity]
+print(best_value(jobs, capacity))
+'''
+wrong = '''
+# The best value that fits in the shift
+capacity = 7
+jobs = [(3, 4), (4, 5), (2, 3)]
+def best_value(jobs, capacity):
+    """Return the most value of jobs whose hours fit."""
+    table = [0] * (capacity + 1)
+    for hours, value in jobs:
+        for room in range(hours, capacity + 1):
+            table[room] = max(table[room], table[room - hours] + value)
+    return table[capacity]
+print(best_value(jobs, capacity))
+'''
+hints = ["Going upwards would use a job twice.", "Walk the rooms from large to small.", "for room in range(capacity, hours - 1, -1):"]
+[[wave.test]]
+expected_stdout = "9\n"
+[[wave.test]]
+expected_stdout = "12\n"
+values = { capacity = 9 }
+[[wave.test]]
+expected_stdout = "3\n"
+values = { capacity = 2 }
+
+[[wave]]
+kind = "debug"
+mode = "predict"
+goal = "See where greedy goes wrong."
+brief = "What does this program print? Type the output exactly."
+code = '''
+coins = [4, 3, 1]
+left = 6
+used = []
+for coin in coins:
+    while coin <= left:
+        left -= coin
+        used.append(coin)
+best = [0]
+for amount in range(1, 7):
+    best.append(1 + min(best[amount - c] for c in coins if c <= amount))
+print(used)
+print(best[6])
+'''
+answer = '''
+[4, 1, 1]
+2
+'''
+wrong = '''
+[3, 3]
+2
+'''
+explanation = '''
+Greedy takes 4 first and needs three coins. The table finds 3 + 3.
+'''
+hints = ["Greedy takes the largest coin first.", "The table tries every coin.", "The last line is 2."]
