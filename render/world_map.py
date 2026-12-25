@@ -90,11 +90,10 @@ def load_map_art(art_folder=ART_FOLDER, skin=None):
     """Read the palette, the node tile and Snek from the art folder."""
     palette = load_palette(art_folder / "palette.txt")
     node = load_sprite(art_folder / "node-open.txt", palette)
-    snek_palette = dict(palette)
+    snek = load_sprite(art_folder / "snek-offline.txt", palette)
     if skin is not None:
         # A shop colour takes the place of Snek's green.
-        snek_palette["9"] = palette[skin]
-    snek = load_sprite(art_folder / "snek-offline.txt", snek_palette)
+        snek = [row.replace("9", skin) for row in snek]
     node_locked = load_sprite(art_folder / "node-locked.txt", palette)
     return MapArt(palette, node, snek, node_locked)
 
