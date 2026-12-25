@@ -1,9 +1,9 @@
 Python Bytes: Development Plan for a Task-Based Python Learning Game
 Nov 24, 2026 · @Aleksander
 Overview
-Python Bytes (working title: small bites of Python, from a python that bites) is an arcade-style, pixel-art terminal game that teaches Python across 8 worlds, 40 levels and 8 boss fights. Each level teaches a few concepts, then the player clears coding waves to earn XP, stars and a new power-up before the next level on the map opens.
+Python Bytes (working title: small bites of Python, from a python that bites) is an arcade-style, pixel-art terminal game that teaches Python across 10 worlds, 50 levels and 10 boss fights. Each level teaches a few concepts, then the player clears coding waves to earn XP, stars and a new power-up before the next level on the map opens.
 • Basic tier (Worlds 1–4) covers the learning outcomes of OsloMet's Introduction to Python Programming: variables, data types, strings and numbers, conditionals, loops, functions, lists, tuples, sets, dictionaries, exception handling and file I/O.
-• Advanced tier (Worlds 5–8) covers Advanced Python Programming for Engineers: object-oriented and functional programming, choosing between them, robust design, debugging, reading other people's code and code review.
+• Advanced tier (Worlds 5–10) covers Advanced Python Programming for Engineers: object-oriented and functional programming, choosing between them, robust design, debugging, reading other people's code and code review.
 • Audience: first-year engineering students with no prior programming, who want real understanding, not memorised patterns.
 • Format: a terminal game written in Python, drawn with coloured Unicode block characters so it looks like an 8-bit console game. The game's own source code becomes level material in World 7.
 • Story frame: the player is a new technician in an abandoned robotics lab. The lab robot Snek, a forest-green robot snake, is offline; each world restores part of her, and from World 5 the player rebuilds the whole automated factory around her.
@@ -613,18 +613,18 @@ Postponed until after World 4
 [ ] Add the shop, badges and the Codex screen
 [ ] Add tier grades and a printable progress report
 Phase 6 – Engine features for the Advanced tier
-[ ] Multi-file projects: a mission can provide a folder of starter files
-[ ] Grading with hidden unittest suites
-[ ] Rubric-graded written answers (trade-off notes, review reports)
-[ ] Legacy-code missions that ship deliberately buggy modules
+[x] Multi-file projects: a mission can provide a folder of starter files
+[x] Grading with hidden unittest suites
+[x] Rubric-graded written answers (trade-off notes, review reports)
+[x] Legacy-code missions that ship deliberately buggy modules
 Gate: Level 5-1 runs on the new features.
 Phase 7 – Worlds 5–8 (content and art)
-[ ] Write the Advanced levels in order, using Python Bytes's own source code as material in World 7
-[ ] Build Bosses 5–7 and Boss 8 (the final boss), with its specification and test suite
-[ ] Draw paths on the pixel map (Level 8-4)
-[ ] Optional time limit per wave (Level 8-2 timing missions); pdb in Level 7-4 is graded as a predict/explain wave, not run
-[ ] Draw the factory tileset and the remaining boss sprites
-[ ] Make the engine readable for World 7: split functions over ~40 lines
+[x] Write the Advanced levels in order, using Python Bytes's own source code as material in World 7
+[x] Build Bosses 5–7 and Boss 8 (the final boss), with its specification and test suite
+[x] Draw paths on the pixel map (Level 8-4)
+[x] Optional time limit per wave (Level 8-2 timing missions); pdb in Level 7-4 is graded as a predict/explain wave, not run
+[x] Draw the factory tileset and the remaining boss sprites
+[x] Make the engine readable for World 7: split functions over ~40 lines
 Gate: Advanced tier playable end to end.
 Phase 8 – Playtest round 2 and balancing
 [ ] Full playthrough by student playtesters from both tiers

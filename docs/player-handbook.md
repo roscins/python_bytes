@@ -85,7 +85,9 @@ The **level score** decides the stars. It weights fill-in 20, build 50, debug 15
 You have three lives and a time limit. Losing restarts the fight only.
 
 **Exam mode** asks up to 10 questions in 10 minutes from the worlds you have finished
-(before that, from your cleared levels). Nothing is saved.
+(before that, from your cleared levels). Besides the predict and question waves of your levels,
+it draws predict, trace ("what is this value after each pass?") and "why?" questions from a bank that
+follows the MEK3100 course weeks. Nothing is saved.
 
 ## Game grade
 
