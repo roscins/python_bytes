@@ -130,7 +130,7 @@ values = { limit = 100 }
 kind = "debug"
 mode = "written"
 goal = "Report one finding to the team."
-brief = "Write a short review report about the line total = v in average(values): where it is, what goes wrong, why it matters, and how to fix it."
+brief = "Write a short review report about the line total = v in average(values): where it is, what goes wrong, why it matters, how to fix it, and which test would catch it."
 model = "In average, the line total = v replaces the total instead of adding to it, so the result is only the last value divided by the length. The controller would read a wrong temperature. Fix it with total = total + v and add a test with several values."
 wrong = "This code is bad."
 min_words = 25
