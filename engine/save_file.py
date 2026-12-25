@@ -183,6 +183,16 @@ def read_position(data, path):
     return current_wave, coding
 
 
+def read_rewards(state, data, path):
+    """Return (xp, coins, combo, level progress); a version 1 save has none of them."""
+    if data["version"] < 2:
+        return 0, STARTING_COINS, 0, {}
+    xp = whole_number(data, "xp", path)
+    coins = whole_number(data, "coins", path)
+    combo = whole_number(data, "combo", path)
+    return xp, coins, combo, read_level_progress(state, data.get("levels"), path)
+
+
 def load_progress(state, path):
     """Read the save file at `path` into `state`.
 
@@ -203,15 +213,7 @@ def load_progress(state, path):
         raise SaveError(f"{path}: current_level must be a level id or null")
     cleared = read_cleared(data, path)
 
-    xp = 0
-    coins = STARTING_COINS
-    combo = 0
-    progress = {}
-    if version >= 2:
-        xp = whole_number(data, "xp", path)
-        coins = whole_number(data, "coins", path)
-        combo = whole_number(data, "combo", path)
-        progress = read_level_progress(state, data.get("levels"), path)
+    xp, coins, combo, progress = read_rewards(state, data, path)
 
     current_wave, coding, buffers = 1, False, {}
     if version >= 3:

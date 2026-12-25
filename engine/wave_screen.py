@@ -30,6 +30,8 @@ from engine.submission import grade_text
 from engine.wave_report import explain_error, run_report, submit_report, syntax_error_of
 from engine.workspace import starting_text
 from grader.answer_sheet import comparison_lines
+from render.ansi import visible_length
+from render.panel import wrap_lines
 from render.editor_view import View, code_rows, divider, frame
 from render.ansi import strip_ansi
 from render.highlight import highlight_lines
@@ -170,6 +172,9 @@ class WaveScreen:
         self.leave = None
         self.panel = None
         self.shown_time = None
+        # The first line shown of a predict wave's code, and the last it can scroll to.
+        self.code_top = 0
+        self.code_max = 0
         self.state.timer_for(self.level, self.number)
         self.hidden = False
         self.small = False
@@ -288,7 +293,7 @@ class WaveScreen:
         # The GOAL line and the two borders of the frame.
         room = total - 3
         if self.wave().is_project():
-            room = room - 1
+            room = room - len(self.tab_rows())
         if not self.panel_open():
             return room
         if self.picker is not None:
@@ -300,6 +305,10 @@ class WaveScreen:
             return min(wanted, room - 2 - smallest)
         # A taller window gives its extra rows to the panel.
         return min(room - 2 - self.panel_rows(), TALLEST_EDITOR + PANEL_ROWS - self.panel_rows())
+
+    def tab_rows(self):
+        """Return the file names of a project, on as many rows as they need."""
+        return wrap_lines([tab_line(self.state, self.level, self.number)], WIDTH - 2)
 
     def code_to_read(self):
         """Return the lines a predict wave asks about."""
@@ -321,10 +330,41 @@ class WaveScreen:
             follow = (mark.row, mark.column or 0)
         rows = []
         if self.wave().mode == "predict":
-            rows = [f"      {line}" for line in self.code_to_read()]
-            rows.append(divider("YOUR ANSWER: one printed line per line", INNER))
+            rows = self.predict_rows(height)
         rows = rows + code_rows(self.editor.lines, self.view, height - len(rows), INNER, cursor, mark, follow)
         return frame(self.title(), rows, WIDTH)
+
+    def predict_rows(self, height):
+        """Return the code to read and the line above the answer.
+
+        Code too long for the window is shown in part: Up on the first line
+        of the answer and Down on the last one scroll it.
+        """
+        code = self.code_to_read()
+        answer = min(max(ANSWER_ROWS, len(self.editor.lines)), max(ANSWER_ROWS, height // 2))
+        room = max(1, height - 1 - answer)
+        self.code_max = max(0, len(code) - room)
+        self.code_top = min(self.code_top, self.code_max)
+        title = "YOUR ANSWER: one printed line per line"
+        if self.code_max:
+            title = title + " · ↑↓ more code"
+            code = code[self.code_top:self.code_top + room]
+        # Long lines get less indent, so that they are not cut.
+        longest = max((visible_length(line) for line in code), default=0)
+        indent = " " * max(0, min(6, INNER - 1 - longest))
+        return [indent + line for line in code] + [divider(title, INNER)]
+
+    def scroll_code(self, editor, key):
+        """Scroll a predict wave's code with a key that leaves the answer; return True if it did."""
+        if editor is not self.editor or self.wave().mode != "predict":
+            return False
+        if key == "up" and editor.row == 0 and self.code_top > 0:
+            self.code_top = self.code_top - 1
+            return True
+        if key == "down" and editor.on_last_line() and self.code_top < self.code_max:
+            self.code_top = self.code_top + 1
+            return True
+        return False
 
     def picker_frame(self, height):
         """Return the frame of a quiz wave, scrolled so that the cursor's line shows."""
@@ -352,7 +392,7 @@ class WaveScreen:
         height = self.editor_rows(total)
         lines = [f" GOAL: {goal}"]
         if self.wave().is_project():
-            lines.append(" " + tab_line(self.state, self.level, self.number))
+            lines.extend(" " + row for row in self.tab_rows())
         lines = lines + self.editor_frame(height)
         room = total - len(lines) - 2
         if not self.panel_open():
@@ -471,6 +511,8 @@ class WaveScreen:
 
     def press_in_editor(self, editor, key):
         """Move or change the text; Down on the last line goes to the buttons."""
+        if self.scroll_code(editor, key):
+            return
         if key == "down" and editor.on_last_line():
             self.focus_buttons()
             return

@@ -135,23 +135,31 @@ class Wave:
         self.goal = goal
         self.questions = list(questions or [])
         self.lock = lock
-        self.faults = list(faults or [])
-        self.categories = list(categories or [])
-        self.files = dict(files or {})
-        # The paths of a project wave, and the ones the player cannot change.
-        # starter, reference and wrong are then {path: text}.
-        self.project = list(project or [])
         self.timer = timer
         # The floor and the route drawn when the wave is passed.
         self.grid = list(grid or [])
         self.path = list(path or [])
+        self._keep_review_parts(faults, categories, rubric, need, min_words)
+        self._keep_file_parts(files, project, readonly, exempt)
+
+    def _keep_review_parts(self, faults, categories, rubric, need, min_words):
+        """Remember the parts of a review wave and of a written wave."""
+        self.faults = list(faults or [])
+        self.categories = list(categories or [])
         # The points of a written wave, how many are needed, and its fewest words.
         self.rubric = list(rubric or [])
         self.need = need
         self.min_words = min_words
+
+    def _keep_file_parts(self, files, project, readonly, exempt):
+        """Remember the data files of a wave and the files of a project."""
+        self.files = dict(files or {})
+        # The paths of a project wave, and the ones the player cannot change.
+        # starter, reference and wrong are then {path: text}.
+        self.project = list(project or [])
+        self.readonly = list(readonly or [])
         # Provided legacy files that the construct rule does not cover.
         self.exempt = list(exempt or [])
-        self.readonly = list(readonly or [])
 
     def is_project(self):
         """Return True if the wave is a program of several files."""

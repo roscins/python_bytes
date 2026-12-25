@@ -11,6 +11,7 @@ from engine.key_screens import MapScreen, is_map_answer
 from engine.wave_screen import WaveScreen
 from render.ansi import clean, split_cells
 from engine.screens import CONTINUE_PROMPT, SKIP_WORDS, split_screens, wrap_text
+from engine.screens import paginate_screen
 
 # How long each frame of an animation stays on screen, in seconds.
 FRAME_SECONDS = 0.05
@@ -85,36 +86,57 @@ def save_and_report(autosaver, write, already_reported):
 def show_screens(screens, write, read_line, width):
     """Write screens one at a time, waiting for Enter between them.
 
+    A screen too tall for the window is shown as several pages. "s" skips to
+    the first page of the last screen. Returns a line typed at a pause that
+    still has to be handled, or None.
+    """
+    pages = []
+    for screen in screens:
+        last_screen_at = len(pages)
+        pages.extend(paginate_screen(screen, width))
+    number = 0
+    while number < len(pages) - 1:
+        write(pages[number])
+        typed = read_line(CONTINUE_PROMPT)
+        word = typed.strip().lower()
+        if word == "":
+            number = number + 1
+        elif word in SKIP_WORDS:
+            number = last_screen_at if number < last_screen_at else len(pages) - 1
+        else:
+            write("\n".join(pages[max(number + 1, last_screen_at):]))
+            return typed
+    write(pages[-1])
+    return None
+
+
+def show_animation(frames, write, pause, read_line, width):
+    """Show frames as an animation, then the screens that came with the last one.
+
     Returns a line typed at a pause that still has to be handled, or None.
     """
-    for screen in screens[:-1]:
-        write(wrap_text(screen, width))
-        typed = read_line(CONTINUE_PROMPT)
-        if typed.strip() != "":
-            write(wrap_text(screens[-1], width))
-            if typed.strip().lower() in SKIP_WORDS:
-                return None
-            return typed
-    write(wrap_text(screens[-1], width))
-    return None
+    screens = split_screens(frames[-1])
+    screens[0] = wrap_text(screens[0], width)
+    show_frames(frames[:-1] + [screens[0]], write, pause)
+    if len(screens) == 1:
+        return None
+    typed = read_line(CONTINUE_PROMPT)
+    if typed.strip().lower() not in [""] + SKIP_WORDS:
+        write(wrap_text(screens[-1], width))
+        return typed
+    return show_screens(screens[1:], write, read_line, width)
 
 
 def show_answer(answer, write, pause, read_line=input, width=PLAIN_WIDTH):
     """Show what a command answered: a text, or a list of frames as an animation.
 
-    Returns a line typed at a pause that still has to be handled, or None.
+    A list of one frame is a text. Returns a line typed at a pause that still
+    has to be handled, or None.
     """
     if isinstance(answer, list):
-        screens = split_screens(answer[-1])
-        screens[0] = wrap_text(screens[0], width)
-        show_frames(answer[:-1] + [screens[0]], write, pause)
-        if len(screens) == 1:
-            return None
-        typed = read_line(CONTINUE_PROMPT)
-        if typed.strip().lower() not in [""] + SKIP_WORDS:
-            write(wrap_text(screens[-1], width))
-            return typed
-        return show_screens(screens[1:], write, read_line, width)
+        if len(answer) > 1:
+            return show_animation(answer, write, pause, read_line, width)
+        answer = answer[0]
     if answer:
         return show_screens(split_screens(answer), write, read_line, width)
     return None
