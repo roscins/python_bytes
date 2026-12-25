@@ -73,6 +73,9 @@ hints = [
 unittest = "test_line.py"
 
 [[wave.test]]
+hidden = "test_secret.py"
+
+[[wave.test]]
 call = "try_stop"
 module = "plant.line"
 args = ["jam"]
