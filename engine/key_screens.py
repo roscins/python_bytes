@@ -5,6 +5,7 @@ have typed ("play 1-1", "stats", "quit"), and the command loop handles it
 as always.
 """
 
+from engine.shop import SKINS
 from engine.commands import do_map, level_ids
 from engine.focus import Choice
 from engine.hud import map_status
@@ -112,7 +113,8 @@ class MapScreen:
         """Remember what to draw on and the game."""
         self.display = display
         self.state = state
-        self.art = load_map_art()
+        self.art = load_map_art(skin=SKINS[state.skin][1])
+        self.skin = state.skin
         self.selected = None
         self.on_buttons = False
         self.buttons = Choice(MAP_BUTTONS)
@@ -139,6 +141,9 @@ class MapScreen:
 
     def draw(self):
         """Draw the map, the chosen level's name and the buttons."""
+        if self.skin != self.state.skin:
+            self.skin = self.state.skin
+            self.art = load_map_art(skin=SKINS[self.skin][1])
         world, ids, index, slot = self.world_of_selected()
         status = map_status(self.state, self.state.slots_in_world(world))
         lines = map_screen(world, ids, index, self.art, status).split("\n")

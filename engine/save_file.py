@@ -22,6 +22,7 @@ import os
 import time
 from pathlib import Path
 
+from engine.shop import DEFAULT_SKIN, SKINS
 from engine.progress import is_number, progress_from_dict
 from engine.workspace import starting_text
 from engine.scoring import STARTING_COINS
@@ -129,6 +130,9 @@ def save_progress(state, path):
         "levels": levels,
         "buffers": buffers_to_dict(state.buffers),
     }
+    if state.owned:
+        data["owned"] = state.owned
+        data["skin"] = state.skin
     write_atomically(path, json.dumps(data, indent=2))
 
 
@@ -154,6 +158,18 @@ def read_cleared(data, path):
     if not isinstance(cleared, list) or not all(isinstance(item, str) for item in cleared):
         raise SaveError(f"{path}: cleared must be a list of level ids")
     return cleared
+
+
+def read_skins(data):
+    """Return (colours owned, colour worn); unknown names are dropped, not an error."""
+    owned = data.get("owned", [])
+    if not isinstance(owned, list):
+        owned = []
+    owned = [name for name in owned if isinstance(name, str) and name in SKINS]
+    skin = data.get("skin")
+    if skin not in owned:
+        skin = DEFAULT_SKIN
+    return owned, skin
 
 
 def read_position(data, path):
@@ -217,6 +233,7 @@ def load_progress(state, path):
     state.coins = coins
     state.combo = combo
     state.progress = progress
+    state.owned, state.skin = read_skins(data)
     return True
 
 

@@ -1,5 +1,6 @@
 """The state of one running game: which levels exist and where the player is."""
 
+from engine.shop import DEFAULT_SKIN
 from engine.progress import LevelProgress
 from engine.roadmap import build_slots
 from engine.scoring import STARTING_COINS
@@ -75,6 +76,9 @@ class GameState:
         self.xp = 0
         self.coins = STARTING_COINS
         self.combo = 0
+        # Colours of Snek bought in the shop, and the one worn.
+        self.owned = []
+        self.skin = DEFAULT_SKIN
         self.progress = {}
         self.boss_fight = None
         # The countdown of the wave on screen (see engine/wave_timer.py).
