@@ -27,7 +27,7 @@ print(sys.getsizeof(squares) < sys.getsizeof(stored))
 
 tips = [
   "A def with yield is a generator function: calling it runs nothing; each next() runs on to the next yield.",
-  "Write __iter__ with yield, and every for loop over the object gets a fresh generator.",
+  "Write __iter__ with yield, and every for loop over the object gets a fresh generator. yield from items hands out each item of another iterable.",
   "(x * 2 for x in data) is a generator expression: values are made one at a time, and only once.",
   "sys.getsizeof(x) is the bytes of x itself: a list grows with its length, a generator does not.",
 ]

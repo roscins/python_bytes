@@ -124,6 +124,8 @@ expected_stdout = "True\nFalse\n"
 values = { readings = [70, 10] }
 [[wave.test]]
 require_call = ["Mock", "control"]
+[[wave.test]]
+hidden = "test_control.py"
 
 [[wave]]
 kind = "debug"

@@ -188,8 +188,8 @@ hints = [
 expected_stdout = "Reading(sensor='SPARE', room='roof', value=0.0)\n{'sensor': 'T-1', 'room': 'lab', 'value': 22.0}\nAlert(sensor='T-1', room='lab', value=22.0, level='HIGH')\n{'sensor': 'T-2', 'room': 'dock', 'value': 18.5}\nAlert(sensor='T-2', room='dock', value=18.5, level='OK')\nStation(name='base', count=2)\n"
 
 [[wave.test]]
-expected_stdout = "Reading(sensor='SPARE', room='roof', value=0.0)\n{'sensor': 'A', 'room': 'x', 'value': 19.5}\nAlert(sensor='A', room='x', value=19.5, level='OK')\n{'sensor': 'B', 'room': 'y', 'value': 20.5}\nAlert(sensor='B', room='y', value=20.5, level='HIGH')\n{'sensor': 'C', 'room': 'z', 'value': 5.5}\nAlert(sensor='C', room='z', value=5.5, level='OK')\nStation(name='base', count=3)\n"
-values = { sensors = ["A", "B", "C"], rooms = ["x", "y", "z"], values = [19.0, 20.0, 5.0] }
+expected_stdout = "Reading(sensor='SPARE', room='roof', value=0.0)\n{'sensor': 'A', 'room': 'x', 'value': 20.0}\nAlert(sensor='A', room='x', value=20.0, level='OK')\n{'sensor': 'B', 'room': 'y', 'value': 20.5}\nAlert(sensor='B', room='y', value=20.5, level='HIGH')\n{'sensor': 'C', 'room': 'z', 'value': 5.5}\nAlert(sensor='C', room='z', value=5.5, level='OK')\nStation(name='base', count=3)\n"
+values = { sensors = ["A", "B", "C"], rooms = ["x", "y", "z"], values = [19.5, 20.0, 5.0] }
 
 [[wave.test]]
 require_call = ["Reading._make", "reading._replace", "reading._asdict"]

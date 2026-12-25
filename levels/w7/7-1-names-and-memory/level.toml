@@ -96,7 +96,7 @@ Make alias a second name for bank, make backup a deep copy of bank, then append 
 Print alias is bank, backup is bank and backup[0] is bank[0] on three lines, then print backup.
 Store sys.getrefcount(bank) in before, then make a list slots that holds bank robots times.
 Print how much the reference count of bank has grown since before.
-Bind reading to bank and print type(reading), then bind reading to len(bank) and print type(reading) again.
+Bind reading to bank and print type(reading), then bind reading to len(bank), print type(reading) again and add a # comment.
 """
 starter = '''
 cells = [1, 2]

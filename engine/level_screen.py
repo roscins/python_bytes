@@ -126,8 +126,9 @@ def wave_screen_text(level, number, buffer_text, plain=False, color=False):
     lines = [label]
     if wave.goal is not None:
         lines.extend(goal_box(wave.goal, plain))
+    # Only the right end is stripped: a brief may show code, and its indents matter.
     for line in wave.brief.strip().splitlines():
-        lines.append(line.strip())
+        lines.append(line.rstrip())
     if wave.files:
         lines.append(files_line(wave, keys=False))
     lines.extend(answer_heading(wave, plain, color))
@@ -172,8 +173,9 @@ def boss_intro_text(level, keys=False):
     lines.append("")
     wave = level.waves[0]
     lines.append("BOSS WAVE")
+    # Only the right end is stripped: a brief may show code, and its indents matter.
     for line in wave.brief.strip().splitlines():
-        lines.append(line.strip())
+        lines.append(line.rstrip())
     if wave.files:
         lines.append(files_line(wave, keys))
     minutes = level.time_limit // 60

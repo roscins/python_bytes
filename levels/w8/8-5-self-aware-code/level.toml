@@ -31,7 +31,7 @@ tips = [
   "getattr, setattr, hasattr take a name as text; vars(x) is x.__dict__, its attributes.",
   "@tag above a class passes it to tag(). __init_subclass__ runs for each new subclass.",
   "type(name, bases, attributes) builds a new class while the program runs.",
-  "A descriptor (property makes one) runs code on access; a metaclass makes classes.",
+  "A descriptor (property makes one) runs code on access; a metaclass makes classes: with class Bot(metaclass=Meta), Bot() first runs Meta.__call__(cls), and super().__call__() builds the object.",
 ]
 
 [[wave]]
@@ -91,7 +91,7 @@ require_call = ["setattr", "hasattr", "getattr"]
 kind = "build"
 goal = "Build a self-filling registry and a class factory."
 brief = '''
-In main.py, write class Robot with a dict registry that __init_subclass__ fills: class name to class.
+In main.py, write class Robot with a dict registry (class name to class) that __init_subclass__ fills, after calling super().__init_subclass__().
 Write make_model(name, sound): use type() to return a new Robot subclass with attribute sound.
 Write tag(cls), a class decorator that sets cls.tagged to True and returns cls.
 Write read_field(obj, field) returning that attribute, or "missing"; do not print anything.

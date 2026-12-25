@@ -31,14 +31,14 @@ print(entries)
 tips = [
   "Functions that return new data, or objects that keep and change their own: both can solve one problem.",
   "@dataclass(frozen=True) refuses changes. replace(obj, field=value) gives a changed copy.",
-  "@contextmanager turns a generator into a with block: before yield is entry, after it is exit. itertools steps chain lazily.",
+  "@contextmanager turns a generator into a with block: before yield is entry, after it is exit. Put yield in try/finally if the exit must run even after an error. itertools steps chain lazily.",
   "A trade-off note says what you chose, what it costs and when you would choose the other.",
 ]
 
 [[wave]]
 kind = "fill-in"
 goal = "Change a frozen record the right way."
-brief = "Fill the blanks: the job must stay as it was, and later must hold 45 minutes."
+brief = "Fill the blanks: changing job must fail (the program then prints LOCKED), and later must be a copy with 15 minutes more."
 starter = '''
 from dataclasses import dataclass, replace
 minutes = 30
@@ -47,6 +47,10 @@ class Job:
     name: str
     minutes: int
 job = Job("weld", minutes)
+try:
+    job.minutes = 0
+except AttributeError:
+    print("LOCKED")
 later = ___(job, minutes=job.minutes + 15)
 print(job.minutes)
 print(later.___)
@@ -59,6 +63,10 @@ class Job:
     name: str
     minutes: int
 job = Job("weld", minutes)
+try:
+    job.minutes = 0
+except AttributeError:
+    print("LOCKED")
 later = replace(job, minutes=job.minutes + 15)
 print(job.minutes)
 print(later.minutes)
@@ -71,15 +79,19 @@ class Job:
     name: str
     minutes: int
 job = Job("weld", minutes)
+try:
+    job.minutes = 0
+except AttributeError:
+    print("LOCKED")
 later = replace(job, minutes=job.minutes + 15)
 print(job.minutes)
 print(later.name)
 '''
 hints = ["One word makes a dataclass refuse changes.", "A function from dataclasses builds the changed copy.", "The blanks are frozen, replace and minutes."]
 [[wave.test]]
-expected_stdout = "30\n45\n"
+expected_stdout = "LOCKED\n30\n45\n"
 [[wave.test]]
-expected_stdout = "50\n65\n"
+expected_stdout = "LOCKED\n50\n65\n"
 values = { minutes = 50 }
 [[wave.test]]
 require_call = ["replace"]
@@ -152,12 +164,14 @@ expected_stdout = "['start', 'cut', 'stop']\n"
 values = { names = ["cut", "tap"], minutes = [25, 20] }
 [[wave.test]]
 require = ["ClassDef", "Yield", "With", "GeneratorExp"]
+[[wave.test]]
+hidden = "test_shift.py"
 
 [[wave]]
 kind = "debug"
 mode = "written"
 goal = "Say which design you would keep, and why."
-brief = "One scheduler is made of pure functions on frozen jobs, the other of objects that change their own queue. Write a short trade-off note: which would you keep for a factory line, what does it cost, and when would you choose the other?"
+brief = "One scheduler is made of pure functions on frozen jobs, the other of objects that change their own queue. Write a trade-off note of at least 30 words: which would you keep for a factory line and why (think of testing and hidden state), what does it cost, and when would you choose the other?"
 model = "I would keep the functions on frozen jobs, because they are easier to test and no hidden state can change a job. The cost is that every change makes a new copy, which uses more memory. I would choose objects when the queue changes all the time and must remember its own state."
 wrong = "The first one is nicer."
 min_words = 30
@@ -167,10 +181,10 @@ point = "which design is chosen"
 words = ["function", "object", "class"]
 [[wave.rubric]]
 point = "a reason about testing or hidden state"
-words = ["test", "state", "safe", "clear", "simple", "read"]
+words = ["test", "state", "safe", "clear", "simple", "read", "maintain", "debug", "bug", "understand", "predict", "change"]
 [[wave.rubric]]
 point = "what the choice costs"
-words = ["cost", "memory", "copy", "copies", "slow", "more code", "downside"]
+words = ["cost", "memory", "copy", "copies", "slow", "more code", "downside", "drawback", "overhead", "harder", "lose", "price"]
 [[wave.rubric]]
 point = "when the other design is better"
 words = ["when", "if", "other", "unless", "instead"]
