@@ -32,7 +32,7 @@ def abi_version():
     try:
         libc = ctypes.CDLL(None, use_errno=True)
         return max(0, libc.syscall(CREATE_RULESET, None, 0, 1))
-    except (OSError, AttributeError):
+    except (OSError, AttributeError, TypeError):  # TypeError: Windows
         return 0
 
 

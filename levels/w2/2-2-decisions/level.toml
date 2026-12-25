@@ -167,6 +167,14 @@ values = { temperature = 69, previous = "OK" }
 expected_stdout = "OK\n"
 values = { temperature = 64, previous = "CRITICAL" }
 
+[[wave.test]]
+expected_stdout = "WARNING\n"
+values = { temperature = 89, previous = "OK" }
+
+[[wave.test]]
+expected_stdout = "WARNING\n"
+values = { temperature = 66, previous = "CRITICAL" }
+
 [[wave]]
 kind = "debug"
 goal = "Type exactly what the program prints."

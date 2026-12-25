@@ -207,25 +207,11 @@ class TestRealTerminal(unittest.TestCase):
         self.read_until(master, "NEW GAME")
         os.write(master, b"\x1b[B")          # down to QUIT
         os.write(master, b"\r")
-        data = self.read_until(master, "\x1b[?1049l")
+        # Read to the end first: macOS can drop unread output when the game exits.
+        data = self.read_until(master, "Goodbye, technician.")
+        self.assertIn(b"\x1b[?1049l", data)
         _, status = os.waitpid(pid, 0)
         self.assertEqual(os.waitstatus_to_exitcode(status), 0)
-        self.assertIn(b"Goodbye, technician.", data + self.read_rest(master))
-
-    def read_rest(self, master):
-        """Read whatever is left after the game ended."""
-        import select
-
-        rest = b""
-        while select.select([master], [], [], 0.2)[0]:
-            try:
-                data = os.read(master, 65536)
-            except OSError:
-                break
-            if not data:
-                break
-            rest = rest + data
-        return rest
 
     def press_enter_until(self, master, text, tries=20):
         """Press Enter now and then until `text` shows (an Enter may be used to skip an animation)."""
@@ -267,10 +253,11 @@ class TestRealTerminal(unittest.TestCase):
         self.press(master, b"\x13", "tests passed")
         self.press(master, b"\x0f", ": command")       # Ctrl-O: the map
         os.write(master, b"\x1b[B\x1b[C\x1b[C\x1b[C\r")  # buttons, then Quit
-        data = self.read_until(master, "\x1b[?1049l")
+        # Read to the end first: macOS can drop unread output when the game exits.
+        data = self.read_until(master, "Goodbye, technician.")
+        self.assertIn(b"\x1b[?1049l", data)
         _, status = os.waitpid(pid, 0)
         self.assertEqual(os.waitstatus_to_exitcode(status), 0)
-        self.assertIn(b"Goodbye, technician.", data + self.read_rest(master))
         with open(save_path, encoding="utf-8") as save_file:
             saved = json.load(save_file)
         self.assertEqual(saved["current_level"], "1-1")

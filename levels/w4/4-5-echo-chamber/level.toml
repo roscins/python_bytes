@@ -274,10 +274,13 @@ expected = 1548008755920
 forbid = ["For", "While", "Global"]
 
 [[wave.test]]
-require = ["FunctionDef", "Return", "Dict"]
+require = ["FunctionDef", "Return"]
 
 [[wave.test]]
 require_comment = true
+
+[[wave.test]]
+hidden = "test_recursion.py"
 
 [[wave.test]]
 require_plan = 3

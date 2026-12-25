@@ -276,6 +276,27 @@ def advance_after_submit(state, level, number, result):
     return before + f"{start}, and that was the last wave. {where}"
 
 
+def restart_timed_out_wave(state, level, number):
+    """Put a timed wave back to its start and say why."""
+    state.wave_timer = None
+    state.buffer_for(level, number)
+    state.buffers[level.id][number] = starting_text(level.waves[number - 1])
+    return "Time is up! The wave starts again. No score is lost.\n\n" + show_wave(state)
+
+
+def passed_extras(state, wave, result):
+    """Return what a passed wave adds under its results: a route, or a self-check."""
+    if not result.all_passed():
+        return ""
+    extras = ""
+    if wave.grid:
+        route = path_lines(wave.grid, wave.path, state.color)
+        extras = "\n\nThe route on the floor:\n" + "\n".join(route)
+    if wave.mode == "written":
+        extras = extras + "\n" + "\n".join(self_check_lines(wave))
+    return extras
+
+
 def do_submit(state, arguments):
     """Grade the code of the current wave and show the results and score.
 
@@ -295,10 +316,7 @@ def do_submit(state, arguments):
     progress = state.progress_for(level)
     timer = state.timer_for(level, number)
     if timer is not None and timer.time_is_up():
-        state.wave_timer = None
-        state.buffer_for(level, number)
-        state.buffers[level.id][number] = starting_text(wave)
-        return "Time is up! The wave starts again. No score is lost.\n\n" + show_wave(state)
+        return restart_timed_out_wave(state, level, number)
     if progress.wave_is_perfect(number, wave):
         return f"Wave {number} already passed \u2713. Type :wave <n> to go to another wave."
     submission = grade_text(wave, number, state.wave_code(level, number))
@@ -306,11 +324,7 @@ def do_submit(state, arguments):
         return submission.problem or "Your code is empty. Type your first line, then :submit."
     reward = apply_submission(state, level, [submission])
     results = results_text(level, [submission], [], reward)
-    if wave.grid and submission.result.all_passed():
-        route = path_lines(wave.grid, wave.path, state.color)
-        results = results + "\n\nThe route on the floor:\n" + "\n".join(route)
-    if wave.mode == "written" and submission.result.all_passed():
-        results = results + "\n" + "\n".join(self_check_lines(wave))
+    results = results + passed_extras(state, wave, submission.result)
     results = results + "\n\n" + advance_after_submit(state, level, number, submission.result)
     if not has_earned_the_animation(reward):
         return results

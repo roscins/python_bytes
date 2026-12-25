@@ -7,9 +7,13 @@ skips there and is then handled as typed, so nothing the player types is lost.
 
 import textwrap
 
+from render.ansi import split_cells
+
 PAGE_BREAK = "\f"
 CONTINUE_PROMPT = "Enter to continue (s skips) > "
 SKIP_WORDS = ["s", "skip"]
+# Rows of one plain screen: 24, minus the line under it and the prompt.
+PLAIN_PAGE_ROWS = 22
 
 
 def join_screens(screens):
@@ -42,3 +46,26 @@ def wrap_text(text, width):
             indent = indent + "  "
         result.extend(textwrap.wrap(line, width=width, subsequent_indent=indent))
     return "\n".join(result)
+
+
+def paginate_screen(screen, width, height=PLAIN_PAGE_ROWS):
+    """Return `screen`, wrapped to `width`, as pages of at most `height` lines.
+
+    A page ends at a blank line in its second half, if it has one.
+    """
+    lines = []
+    for line in wrap_text(screen, width).split("\n"):
+        lines.extend(split_cells(line, width))
+    pages = []
+    while len(lines) > height:
+        cut = height
+        for index in range(height, height // 2, -1):
+            if not lines[index].strip():
+                cut = index
+                break
+        pages.append("\n".join(lines[:cut]).rstrip("\n"))
+        lines = lines[cut:]
+        while lines and not lines[0].strip():
+            lines = lines[1:]
+    pages.append("\n".join(lines))
+    return pages
