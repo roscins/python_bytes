@@ -3,7 +3,7 @@
 import random
 import unittest
 
-from engine.__main__ import LEVELS_FOLDER
+from engine.__main__ import LEVELS_FOLDER, hold_exam
 from engine.exam import EXAM_SECONDS, build_pool, run_exam
 from engine.level_pack import load_levels
 from engine.title import EXAM, SaveInfo, options_for
@@ -50,3 +50,27 @@ class ExamTest(unittest.TestCase):
         shown = []
         run_exam(self.pool[:1], lambda screen: "", shown.append, clock=lambda: next(times))
         self.assertIn("Total 0/1", shown[-1])
+
+    def test_accessible_mode_has_no_time_limit(self):
+        """Without a limit a late answer counts and no countdown is shown."""
+        minutes_later = iter(range(0, 100 * EXAM_SECONDS, EXAM_SECONDS + 1))
+        screens = []
+        answer = self.answering(self.pool, [])
+
+        def ask(screen):
+            """Remember the question, then answer it."""
+            screens.append(screen)
+            return answer(screen)
+
+        run_exam(self.pool, ask, screens.append, random.Random(1),
+                 clock=lambda: next(minutes_later), timed=False)
+        total = min(10, len(self.pool))
+        self.assertIn(f"Total {total}/{total} (100 %)", screens[-1])
+        self.assertNotIn(" left", screens[0].split("\n")[0])
+
+    def test_hold_exam_passes_the_setting_on(self):
+        """The title screen's exam shows a countdown only when it is timed."""
+        for timed in (True, False):
+            written = []
+            hold_exam(self.pool[:1], lambda prompt: "", written.append, timed=timed)
+            self.assertEqual(" left" in written[0].split("\n")[0], timed)

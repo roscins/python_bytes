@@ -31,11 +31,13 @@ Variables and types, numbers and strings, floating-point pitfalls, decisions, lo
  
 The basic tier follows the learning outcomes of OsloMet's *Introduction to Python Programming*. It also borrows topics from first-year engineering programming at Cambridge and MIT. Python Bytes is an independent project, not official course material.
  
-### Advanced tier (Worlds 5–8): coming soon
+### Advanced tier (Worlds 5–10): playable now
  
-Object-oriented and functional programming, state machines, control loops, algorithms and path planning.
+Modules, object-oriented and functional programming, state machines, control loops, decorators, generators, design and testing, algorithms, path planning and simulation.
  
 The full curriculum is in [`docs/curriculum.md`](docs/curriculum.md).
+ 
+The [player handbook](docs/player-handbook.md) explains the controls, commands and grading. The [contributor guide](CONTRIBUTING.md) shows how to make a level or a sprite.
  
 ---
  
@@ -102,6 +104,8 @@ py play.py --plain        # Windows
 python3 play.py --plain   # macOS and Linux
 ```
  
+`--accessible` does the same and also turns off animation and time limits, for screen readers.
+ 
 ### "Terminal too small"
  
 Make the window bigger. The game needs at least 80 × 24 characters.
@@ -112,6 +116,11 @@ Choose **NEW GAME** on the title screen.
  
 ---
  
+## Feedback
+ 
+Found a bug, got stuck on a level, or have an idea? Open an [issue](https://github.com/roscins/python_bytes/issues). Every report helps make the next level better.
+ 
+
 ## Tests
 
     python -m unittest
@@ -132,16 +141,3 @@ temporary folder, so your files are safe.
 
 The result is in `fuzz-report.md`, the shortened steps of each failure in
 `fuzz-out/`. Neither is committed. See `docs/design/fuzzing.md`.
-
-## Documentation
-
-- [Player handbook](docs/player-handbook.md): controls, commands and grading
-- [Contributor guide](CONTRIBUTING.md): make a level or a sprite
-- [MIT licence](LICENSE)
-
----
- 
-## Feedback
- 
-Found a bug, got stuck on a level, or have an idea? Open an [issue](https://github.com/roscins/python_bytes/issues). Every report helps make the next level better.
- 

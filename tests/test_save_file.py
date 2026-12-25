@@ -3,7 +3,9 @@
 import json
 import unittest
 
+from engine.__main__ import LEVELS_FOLDER
 from engine.game_state import GameState
+from engine.level_pack import load_levels
 from engine.scoring import STARTING_COINS
 from engine.save_file import (
     SAVE_VERSION,
@@ -170,6 +172,16 @@ class TestBrokenSaves(unittest.TestCase):
         }), encoding="utf-8")
         with self.assertRaisesRegex(SaveError, "level 1-1: wave_attempts must be a list"):
             load_progress(GameState(make_levels("1-1")), self.save_path)
+
+    def test_error_names_the_save_file_after_a_project_wave(self):
+        """The code of a project wave is read first; the message still names the save."""
+        self.save_path.write_text(json.dumps({
+            "version": SAVE_VERSION, "cleared": [], "xp": 0, "coins": 0, "combo": 0, "levels": {},
+            "buffers": {"5-1": {"2": {"main.py": "x = 1"}, "3": 5}},
+        }), encoding="utf-8")
+        with self.assertRaises(SaveError) as caught:
+            load_progress(GameState(load_levels(LEVELS_FOLDER)), self.save_path)
+        self.assertTrue(str(caught.exception).startswith(f"{self.save_path}: level 5-1"))
 
     def test_save_error_is_a_value_error(self):
         """Code that catches ValueError also catches SaveError."""
