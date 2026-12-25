@@ -143,3 +143,58 @@ hints = [
   "__call__ runs at Bot(); the property runs when level is read.",
   "The first line of the output is ready.",
 ]
+
+[[wave]]
+kind = "debug"
+mode = "review"
+goal = "Review a sensor pipeline before the gauntlet."
+brief = "Practice for the Gauntlet. Sources may be endless, no item may be lost, and a log keeps its own copy. Mark each faulty line."
+code = '''
+def parse_stream(lines):
+    for line in list(lines):
+        try:
+            yield int(line)
+        except ValueError:
+            pass
+
+def batches(items, size):
+    batch = []
+    for item in items:
+        batch.append(item)
+        if len(batch) == size:
+            yield batch
+            batch = []
+
+class ReadingLog:
+    def __init__(self, readings=()):
+        self.readings = readings
+    def __len__(self):
+        return len(self.readings)
+    def __getitem__(self, key):
+        if isinstance(key, slice):
+            return list(self.readings)[key]
+        return self.readings[key]
+'''
+categories = ["is not lazy", "loses items", "shares the source", "slice has the wrong type"]
+wrong = "2: b"
+hints = ["Think of an endless source, five items in batches of two, and a source list that grows later.", "One fault in each generator and two in ReadingLog.", "Line 2 reads the whole source before it yields anything."]
+
+[[wave.fault]]
+line = 2
+category = "a"
+explanation = "list() never finishes on an endless source. Loop over lines itself."
+
+[[wave.fault]]
+line = 10
+category = "b"
+explanation = "A last batch shorter than size is never yielded. Yield what is left after the loop."
+
+[[wave.fault]]
+line = 18
+category = "c"
+explanation = "The log changes when the source does. Store list(readings)."
+
+[[wave.fault]]
+line = 23
+category = "d"
+explanation = "A slice of a log must be a new ReadingLog, not a list."

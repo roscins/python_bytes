@@ -99,7 +99,7 @@ brief = '''
 Build the lab package: each file's docstring says what belongs in it.
 main.py needs a function main() that reads sensors.csv, skips the header and prints every line from build_report().
 Call main() only under a main guard, so that importing main prints nothing.
-The read-only test_lab.py shows what the other machines expect.
+Import between your files as from lab.checks import is_warning; the read-only test_lab.py shows what is expected.
 '''
 files = ["sensors.csv"]
 project = ["main.py", "lab/__init__.py", "lab/checks.py", "lab/maths.py", "lab/report.py", "test_lab.py"]

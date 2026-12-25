@@ -138,7 +138,7 @@ brief = '''
 Write make_reader(port): it returns a function read() that counts its own calls with nonlocal and returns text like "port 3: read 1".
 Keep the starter list ports and build a list readers with one reader per port, in a loop.
 Then loop over readers twice and print what each call returns.
-Last, print [cell.cell_contents for cell in readers[0].__closure__].
+Last, print sorted([cell.cell_contents for cell in readers[0].__closure__]).
 Add a # comment.
 '''
 starter = '''
@@ -164,7 +164,7 @@ for port in ports:
 for turn in range(2):
     for reader in readers:
         print(reader())
-print([cell.cell_contents for cell in readers[0].__closure__])
+print(sorted([cell.cell_contents for cell in readers[0].__closure__]))
 '''
 wrong = '''
 # All readers come from one function and share one count
@@ -187,7 +187,7 @@ readers = make_readers(ports)
 for turn in range(2):
     for reader in readers:
         print(reader())
-print([cell.cell_contents for cell in readers[0].__closure__])
+print(sorted([cell.cell_contents for cell in readers[0].__closure__]))
 '''
 hints = [
   "A function made in the loop sees the loop variable later. What gives each reader its own port?",

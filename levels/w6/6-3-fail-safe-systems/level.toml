@@ -412,6 +412,9 @@ values = { temperatures = [81, 80, 99] }
 [[wave.test]]
 require = ["With", "ClassDef"]
 
+[[wave.test]]
+hidden = "test_family.py"
+
 [[wave]]
 kind = "debug"
 mode = "review"

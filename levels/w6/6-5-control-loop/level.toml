@@ -438,3 +438,58 @@ values = { target = 6, kp = 4.0 }
 
 [[wave.test]]
 require = ["ClassDef", "For", "AugAssign"]
+
+[[wave]]
+kind = "debug"
+mode = "review"
+goal = "Review a production line before you build one."
+brief = "Practice for the Production Line. SafeStop must report and hide line faults only, and unknown events change nothing. Mark each faulty line."
+code = '''
+class SafeStop:
+    def __init__(self, belt, log):
+        self.belt = belt
+        self.log = log
+    def __enter__(self):
+        return self.belt
+    def __exit__(self, kind, error, trace):
+        self.belt.speed = 0.0
+        self.log.append(str(error))
+        return True
+
+class Courier(Worker):
+    def __init__(self, name, gripper):
+        self.gripper = gripper
+
+def next_mode(mode, event):
+    if event == "fail":
+        return Mode.FAULT
+    return TABLE.get((mode, event), Mode.IDLE)
+
+def drive(belt, pid, target):
+    for step in range(200):
+        push = pid.control(belt.speed - target, 0.05)
+        belt.step(push, 0.05)
+'''
+categories = ["treats every exit as a line fault", "the parent's setup never runs", "wrong fallback", "wrong sign"]
+wrong = "8: a"
+hints = ["Follow a KeyError through __exit__, then an unknown event, then the first control step.", "Two lines of __exit__ are wrong. Then check Courier, the .get default and the PID error.", "Line 10 hides every error, not only a LineFault."]
+
+[[wave.fault]]
+line = 9
+category = "a"
+explanation = "With no error this logs the text None. Append only if isinstance(error, LineFault)."
+
+[[wave.fault]]
+line = 10
+category = "a"
+explanation = "return True swallows even a typo. Return True only for a LineFault."
+
+[[wave.fault]]
+line = 14
+category = "b"
+explanation = "Without super().__init__(name), Courier gets no name and no done counter."
+
+[[wave.fault]]
+line = 20
+category = "c"
+explanation = "An unknown event keeps the mode: TABLE.get((mode, event), mode)."
