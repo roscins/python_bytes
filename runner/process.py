@@ -15,10 +15,14 @@ This protects the game against mistakes like infinite loops and crashes. It
 is not a security sandbox: players run their own code on their own machine.
 """
 
+import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
+import uuid
 from pathlib import Path
 
 # How many seconds a program may run before it is stopped.
@@ -27,6 +31,13 @@ DEFAULT_TIME_LIMIT = 2.0
 # How many characters of output are kept. A program that prints in a loop
 # that never ends could print millions of lines; the rest is cut off.
 MAX_OUTPUT_CHARACTERS = 100_000
+
+# How long to wait for the last output after the program has been stopped.
+READ_WAIT_SECONDS = 0.5
+
+# Every program gets this environment variable, so that the processes it
+# starts can be found again and stopped.
+RUN_MARK = "PYTHON_BYTES_RUN"
 
 # The file name the player's code gets when only one file is run.
 MAIN_FILE = "main.py"
@@ -85,19 +96,6 @@ class RunResult:
         return found
 
 
-def as_text(output):
-    """Return `output` as a string.
-
-    When a program is stopped by the time limit, the output printed so far
-    can come back as bytes instead of text, or as None if there was none.
-    """
-    if output is None:
-        return ""
-    if isinstance(output, bytes):
-        return output.decode("utf-8", errors="replace")
-    return output
-
-
 def cut_output(text):
     """Return `text` cut to MAX_OUTPUT_CHARACTERS, and whether it was cut."""
     if len(text) <= MAX_OUTPUT_CHARACTERS:
@@ -131,6 +129,83 @@ def read_written(folder, code_files, data):
     return written
 
 
+def stop_everything(process, mark):
+    """Stop `process` and every process it started.
+
+    On Linux and macOS they share a process group. A program can leave the
+    group; on Linux it is then found by the mark in its environment.
+    """
+    if os.name == "nt":
+        process.kill()
+        return
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
+    needle = f"{RUN_MARK}={mark}".encode()
+    for entry in Path("/proc").glob("[0-9]*/environ"):
+        try:
+            if needle in entry.read_bytes():
+                os.kill(int(entry.parent.name), signal.SIGKILL)
+        except OSError:
+            pass
+
+
+def start_marked(command, **options):
+    """Start a process in a group of its own; return (process, mark) for stop_everything."""
+    mark = uuid.uuid4().hex
+    environment = dict(os.environ)
+    environment[RUN_MARK] = mark
+    if os.name != "nt":
+        options["process_group"] = 0
+    return subprocess.Popen(command, env=environment, **options), mark
+
+
+def keep_start(stream, pieces):
+    """Read `stream` to its end, keeping only as much of its start as will be shown."""
+    room = 4 * MAX_OUTPUT_CHARACTERS + 4
+    for piece in iter(lambda: stream.read1(65536), b""):
+        if room > 0:
+            pieces.append(piece[:room])
+            room = room - len(piece)
+
+
+def decoded(pieces):
+    """Return the collected bytes as text with ordinary line endings."""
+    text = b"".join(pieces).decode("utf-8", errors="replace")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def run_and_capture(command, folder, stdin_text, time_limit):
+    """Run `command` in `folder`; return (stdout, stderr, exit code or None if it took too long).
+
+    When it returns, nothing the command started is still running.
+    """
+    with tempfile.TemporaryFile() as stdin_file:
+        stdin_file.write(stdin_text.encode("utf-8", errors="replace"))
+        stdin_file.seek(0)
+        process, mark = start_marked(command, cwd=folder, stdin=stdin_file,
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    outputs = [[], []]
+    readers = []
+    for stream, pieces in zip((process.stdout, process.stderr), outputs):
+        reader = threading.Thread(target=keep_start, args=(stream, pieces), daemon=True)
+        reader.start()
+        readers.append(reader)
+    try:
+        exit_code = process.wait(time_limit)
+    except subprocess.TimeoutExpired:
+        exit_code = None
+    finally:
+        stop_everything(process, mark)
+        process.wait()
+        for reader, stream in zip(readers, (process.stdout, process.stderr)):
+            reader.join(READ_WAIT_SECONDS)
+            if not reader.is_alive():
+                stream.close()
+    return decoded(outputs[0]), decoded(outputs[1]), exit_code
+
+
 def run_files(files, main_file, stdin_text="", time_limit=DEFAULT_TIME_LIMIT, data=None):
     """Write `files` into a new temporary folder, run `main_file` there, return a RunResult.
 
@@ -151,28 +226,8 @@ def run_files(files, main_file, stdin_text="", time_limit=DEFAULT_TIME_LIMIT, da
         # the player's environment variables.
         # -X utf8: the program reads and writes UTF-8 on every system.
         command = [sys.executable, "-I", "-X", "utf8", main_file]
-        try:
-            finished = subprocess.run(
-                command,
-                cwd=folder,
-                input=stdin_text,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=time_limit,
-            )
-            stdout = finished.stdout
-            stderr = finished.stderr
-            exit_code = finished.returncode
-            timed_out = False
-        except subprocess.TimeoutExpired as stopped:
-            # subprocess.run has already stopped the program; keep what it
-            # printed before that.
-            stdout = as_text(stopped.stdout)
-            stderr = as_text(stopped.stderr)
-            exit_code = None
-            timed_out = True
+        stdout, stderr, exit_code = run_and_capture(command, folder, stdin_text, time_limit)
+        timed_out = exit_code is None
 
         stdout, stdout_cut = cut_output(stdout)
         stderr, stderr_cut = cut_output(shorten_paths(stderr, folder))
