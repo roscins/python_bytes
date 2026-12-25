@@ -11,6 +11,7 @@ import ast
 import re
 
 from render.grid_path import path_lines
+from engine.shop import SKINS, do_buy, do_shop, do_wear
 from engine.ending import do_credits
 from engine.wave_report import self_check_lines
 from engine.boss_turns import start_boss_fight, submit_to_boss
@@ -133,7 +134,7 @@ def do_map(state, arguments):
     if state.plain:
         picture = text_map(world, ids, snek_index, status)
     else:
-        picture = map_screen(world, ids, snek_index, load_map_art(), status)
+        picture = map_screen(world, ids, snek_index, load_map_art(skin=SKINS[state.skin][1]), status)
     gap = "\n\n"
     if state.plain:
         picture = picture + "\n\n\u2605 stars earned \u00b7 locked: clear the level before it \u00b7 COINS buy hints"
@@ -203,7 +204,7 @@ def do_play(state, arguments):
     world_slots = state.slots_in_world(level.world)
     ids = level_ids(world_slots)
     frames = slither_frames(level.world, ids, ids.index(previous.id), ids.index(level.id),
-                            load_map_art(), map_status(state, world_slots))
+                            load_map_art(skin=SKINS[state.skin][1]), map_status(state, world_slots))
     frames[-1] = frames[-1] + "\n\n" + intro
     return frames
 
@@ -398,6 +399,9 @@ COMMANDS = {
     "play": (do_play, "start a level, for example: play 1-1"),
     "submit": (do_submit, "hand in the code of the wave you are on"),
     "hint": (do_hint, "buy a hint with coins, for example: hint 2 (or :hint)"),
+    "shop": (do_shop, "spend coins on colours for Snek"),
+    "buy": (do_buy, "buy from the shop, for example: buy cyan"),
+    "wear": (do_wear, "wear a colour you own"),
     "credits": (do_credits, "show the ending, after the last boss"),
     "where": (do_where, "save this wave's code in a file to open in an editor"),
     "quit": (do_quit, "leave the game"),
