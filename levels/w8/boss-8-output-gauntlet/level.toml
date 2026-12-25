@@ -154,6 +154,9 @@ hints = [
 unittest = "test_stream.py"
 
 [[wave.test]]
+hidden = "test_secret.py"
+
+[[wave.test]]
 call = "jumps"
 module = "stream.pipeline"
 args = [["a,1,5", "b,1,100", "bad", "a,2,9", "a,3,2", "b,2,90", "c,1,4"]]
