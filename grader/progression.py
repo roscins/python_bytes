@@ -321,6 +321,20 @@ def where_taught(curriculum, options):
     return f"taught in {first}"
 
 
+def checked_files(wave, folder_name):
+    """Return the project files of starter, reference or wrong that rule 1 covers.
+
+    These are the files the player can edit, and the modules given read-only
+    with the starter. Test files use unittest, and `exempt` files are legacy
+    code, so neither is covered.
+    """
+    paths = wave.editable()
+    if folder_name == "starter":
+        given = [path for path in wave.readonly if not path.split("/")[-1].startswith("test_")]
+        paths = paths + given
+    return [path for path in paths if path not in wave.exempt]
+
+
 def code_fields(level):
     """Return the pieces of code of a level that rule 1 looks at.
 
@@ -349,7 +363,7 @@ def code_fields(level):
         if wave.is_project():
             for name, files in (("starter", wave.starter), ("reference", wave.reference),
                                 ("wrong", wave.wrong)):
-                for path in wave.editable():
+                for path in checked_files(wave, name):
                     fields.append((f"{place} {name}/{path}", files[path]))
             continue
         if wave.starter is not None:

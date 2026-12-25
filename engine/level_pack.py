@@ -106,7 +106,7 @@ class Wave:
     def __init__(self, kind, brief, mode=None, starter=None, code=None,
                  reference=None, wrong=None, answer=None, tests=None, hints=None,
                  time_limit=None, explanation=None, goal=None, questions=None,
-                 lock=False, timer=None, faults=None, categories=None, files=None, project=None,
+                 lock=False, timer=None, exempt=None, faults=None, categories=None, files=None, project=None,
                  readonly=None):
         """Remember every part of the wave. Parts a wave does not have are None."""
         self.kind = kind
@@ -135,6 +135,8 @@ class Wave:
         # starter, reference and wrong are then {path: text}.
         self.project = list(project or [])
         self.timer = timer
+        # Provided legacy files that the construct rule does not cover.
+        self.exempt = list(exempt or [])
         self.readonly = list(readonly or [])
 
     def is_project(self):
@@ -310,6 +312,17 @@ def get_wave_parts(table, mode, kind, place, folder):
     return get_project(table, place, folder)
 
 
+def get_exempt(table, project, place):
+    """Return the project files listed as `exempt`: legacy code given with the level."""
+    if "exempt" not in table:
+        return []
+    exempt = get_list_of_text(table, "exempt", place)
+    for path in exempt:
+        if path not in project:
+            raise LevelError(f"{place}: exempt names {path!r}, which project does not list")
+    return exempt
+
+
 def get_answer_fields(table, mode, place):
     """Return the parts of a Wave about its answer: the sheet, questions, faults and lock."""
     fields = {"answer": table.get("answer"), "questions": [], "faults": [], "categories": []}
@@ -340,6 +353,7 @@ def make_wave(table, place, allowed_kinds=WAVE_KINDS, folder=None):
     brief = get_text(table, "brief", place)
     mode = get_mode(table, kind, place)
     project, readonly, sources = get_wave_parts(table, mode, kind, place, folder)
+    exempt = get_exempt(table, project, place)
     tests = get_tests(table, place, folder)
     check_project_tests(tests, project, readonly, place)
     return Wave(
@@ -359,6 +373,7 @@ def make_wave(table, place, allowed_kinds=WAVE_KINDS, folder=None):
         files=get_data_files(table, place, folder),
         project=project,
         readonly=readonly,
+        exempt=exempt,
         **get_answer_fields(table, mode, place),
     )
 

@@ -265,3 +265,5 @@ The tests of a project wave: `unittest` runs a read-only `test_*.py` file in the
 Hidden tests: `hidden = "test_x.py"` in `[[wave.test]]` reads `tests/test_x.py` in the level folder (works with and without a project). The player never sees the file. Every `test_*` method becomes one check, named by the first line of its docstring, so write it as a friendly sentence about what must work. It imports the player's code (`import main` for a single-file wave) and is exempt from the construct rule. One boss test of health is one method. After a timeout the remaining hidden tests are not run.
 
 A wave may set `timer = 90` (seconds, at least 10; not in a boss). When it runs out the wave starts again. It is not `time_limit`, which limits how long the program runs.
+
+**Legacy code.** A project wave can list given files in `exempt = ["lab/old.py"]`: the construct rule then skips them. Also list them in `readonly` if the player must not change them. Read-only modules that are not exempt follow the rule; `test_*.py` files never do.
