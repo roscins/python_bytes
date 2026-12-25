@@ -19,6 +19,7 @@ from engine.console import continue_pending
 from engine.data_files import files_line
 from engine.display import split_art_and_message
 from engine.editor import BLANK, Editor
+from engine.ending import CREDITS, ENDING, FINAL_BOSS
 from engine.focus import Choice
 from engine.hints import ask_for_hint, hint_lines
 from engine.predict_lock import locked_message
@@ -747,6 +748,13 @@ class WaveScreen:
         if won:
             self.state.coding = False
             self.focus_buttons()
+            self.show_ending()
+
+    def show_ending(self):
+        """After the last boss: the ending, then the credits, each on a page of its own."""
+        if self.level.id == FINAL_BOSS:
+            for text in (ENDING, CREDITS):
+                self.display.browse(self.display.pages_of(text.strip("\n")))
 
     def run_code(self):
         """Try the code without grading it; ask for its input first if it reads any."""

@@ -76,7 +76,8 @@ def win_frames(state, level, fight, submissions, hp_before, lives_before):
     if following is not None and not state.keys:
         lines.append(f"Next: play {following.id}")
     frames[-1] = frames[-1] + "\n\n" + "\n".join(lines)
-    if level.id == FINAL_BOSS:
+    # The full screen shows the ending as pages of its own.
+    if level.id == FINAL_BOSS and not state.keys:
         frames[-1] = frames[-1] + "\n\n" + ending_text()
     return frames
 
