@@ -31,9 +31,9 @@ Variables and types, numbers and strings, floating-point pitfalls, decisions, lo
  
 The basic tier follows the learning outcomes of OsloMet's *Introduction to Python Programming*. It also borrows topics from first-year engineering programming at Cambridge and MIT. Python Bytes is an independent project, not official course material.
  
-### Advanced tier (Worlds 5–8): coming soon
+### Advanced tier (Worlds 5–10): playable now
  
-Object-oriented and functional programming, state machines, control loops, algorithms and path planning.
+Modules, object-oriented and functional programming, state machines, control loops, decorators, generators, design and testing, algorithms, path planning and simulation.
  
 The full curriculum is in [`docs/curriculum.md`](docs/curriculum.md).
  
