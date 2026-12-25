@@ -123,6 +123,44 @@ def choose_how_to_start(state, info, save_path, read_line, write, plain, display
     return "play"
 
 
+def load_game(levels_folder, concepts_file, workspace_root, write):
+    """Return a new GameState with every level, or None after saying why not."""
+    try:
+        levels = load_levels(levels_folder)
+        curriculum = load_game_curriculum(concepts_file, levels)
+    except (OSError, ValueError, LevelError) as error:
+        write(f"Cannot load the levels: {error}")
+        return None
+    return GameState(levels, workspace_root, curriculum)
+
+
+def choose_screen(state, plain, display_factory):
+    """Return (the full-screen display or None for plain mode, True to quit).
+
+    A window too small for the full screen lets the player pick.
+    """
+    state.plain = plain
+    if display_factory is not None:
+        display = display_factory(state)
+    elif not plain:
+        display = make_real_display(state)
+    else:
+        display = None
+    if display is None:
+        return None, False
+    choice = wait_for_window_keys(display.keys, display.size, display.raw_write)
+    if choice == QUIT:
+        return None, True
+    if choice == PLAIN:
+        state.plain = True
+        state.color = False
+        return None, False
+    state.plain = False
+    state.color = True
+    state.keys = True
+    return display, False
+
+
 def run_game(levels_folder=LEVELS_FOLDER, save_path=DEFAULT_SAVE_PATH,
              workspace_root=WORKSPACE_FOLDER, concepts_file=CONCEPTS_FILE,
              read_line=input, write=write_line, plain=False, install_signals=True,
@@ -149,39 +187,15 @@ def run_game(levels_folder=LEVELS_FOLDER, save_path=DEFAULT_SAVE_PATH,
     itself. A broken save does not: it is set aside and the game starts
     fresh. A save that cannot be opened at all stops the game.
     """
-    try:
-        levels = load_levels(levels_folder)
-    except (OSError, LevelError) as error:
-        write(f"Cannot load the levels: {error}")
+    state = load_game(levels_folder, concepts_file, workspace_root, write)
+    if state is None:
         return 1
-    try:
-        curriculum = load_game_curriculum(concepts_file, levels)
-    except ValueError as error:
-        write(f"Cannot load the levels: {error}")
-        return 1
-    state = GameState(levels, workspace_root, curriculum)
-    state.plain = plain
     if color is None:
         color = not plain and "NO_COLOR" not in os.environ
     state.color = color
-    display = None
-    if display_factory is not None:
-        display = display_factory(state)
-    elif not plain:
-        display = make_real_display(state)
-    if display is not None:
-        choice = wait_for_window_keys(display.keys, display.size, display.raw_write)
-        if choice == QUIT:
-            return 0
-        if choice == PLAIN:
-            display = None
-            plain = True
-            state.plain = True
-            state.color = False
-        else:
-            state.plain = False
-            state.color = True
-            state.keys = True
+    display, wants_to_quit = choose_screen(state, plain, display_factory)
+    if wants_to_quit:
+        return 0
     if state.plain:
         write = plain_writer(write)
     guard = ShutdownGuard()
@@ -193,7 +207,7 @@ def run_game(levels_folder=LEVELS_FOLDER, save_path=DEFAULT_SAVE_PATH,
         # The variable keeps the handler alive until the game ends.
         close_handler = install_windows_close_handler(autosaver.save)
     try:
-        return play_session(state, autosaver, guard, read_line, write, plain, pause, display)
+        return play_session(state, autosaver, guard, read_line, write, state.plain, pause, display)
     except GameInterrupted as stop:
         autosaver.save()
         return stop.code
@@ -203,6 +217,22 @@ def run_game(levels_folder=LEVELS_FOLDER, save_path=DEFAULT_SAVE_PATH,
         guard.restore()
         state.close()
         del close_handler
+
+
+def open_display(display, guard, read_line):
+    """Start the full screen with the logo; return the function that shows text on it."""
+    display.read_line = lambda prompt: guard.read_input(read_line, prompt)
+    display.guard = guard
+    display.start()
+    display.show_title()
+    return display.show
+
+
+def say_goodbye(display, write):
+    """Leave the full screen, if it is on, and say goodbye there."""
+    if display is not None:
+        display.stop()
+        write("Goodbye, technician.")
 
 
 def play_session(state, autosaver, guard, read_line, write, plain, pause, display=None):
@@ -215,11 +245,7 @@ def play_session(state, autosaver, guard, read_line, write, plain, pause, displa
     info = inspect_save(save_path, state.levels, state.curriculum)
     say = write
     if display is not None:
-        display.read_line = lambda prompt: guard.read_input(read_line, prompt)
-        display.guard = guard
-        display.start()
-        display.show_title()
-        say = display.show
+        say = open_display(display, guard, read_line)
     try:
         how = choose_how_to_start(
             state, info, save_path, lambda prompt: guard.read_input(read_line, prompt),
@@ -235,9 +261,7 @@ def play_session(state, autosaver, guard, read_line, write, plain, pause, displa
         write(f"Cannot open your save file: {error}")
         return 1
     if how == "quit":
-        if display is not None:
-            display.stop()
-            write("Goodbye, technician.")
+        say_goodbye(display, write)
         return 0
     first = start_text(state)
     # A brand new player (no save at all) gets the tutorial first.
@@ -247,9 +271,7 @@ def play_session(state, autosaver, guard, read_line, write, plain, pause, displa
     run(state, read_line, write, pause=pause, guard=guard, autosaver=autosaver, display=display,
         first_answer=first)
     autosaver.save()
-    if display is not None:
-        display.stop()
-        write("Goodbye, technician.")
+    say_goodbye(display, write)
     return 0
 
 

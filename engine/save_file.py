@@ -132,6 +132,41 @@ def save_progress(state, path):
     write_atomically(path, json.dumps(data, indent=2))
 
 
+def read_save_data(path):
+    """Return the save file's JSON object, checked to be a version the game reads."""
+    try:
+        with open(path, encoding="utf-8") as save_file:
+            data = json.load(save_file)
+    except json.JSONDecodeError as error:
+        raise SaveError(f"{path}: not valid JSON: {error}") from error
+
+    if not isinstance(data, dict):
+        raise SaveError(f"{path}: a save must be a JSON object, like {{\"version\": 1}}")
+    version = data.get("version")
+    if version not in READABLE_VERSIONS:
+        raise SaveError(f"{path}: expected version {SAVE_VERSION}, got {version!r}")
+    return data
+
+
+def read_cleared(data, path):
+    """Return the save's list of cleared level ids."""
+    cleared = data.get("cleared", [])
+    if not isinstance(cleared, list) or not all(isinstance(item, str) for item in cleared):
+        raise SaveError(f"{path}: cleared must be a list of level ids")
+    return cleared
+
+
+def read_position(data, path):
+    """Return (current wave, True if in code mode) from a save of version 3 or later."""
+    current_wave = data.get("current_wave", 1)
+    if isinstance(current_wave, bool) or not isinstance(current_wave, int):
+        raise SaveError(f"{path}: current_wave must be a whole number")
+    coding = data.get("coding", False)
+    if not isinstance(coding, bool):
+        raise SaveError(f"{path}: coding must be true or false")
+    return current_wave, coding
+
+
 def load_progress(state, path):
     """Read the save file at `path` into `state`.
 
@@ -144,27 +179,13 @@ def load_progress(state, path):
     path = Path(path)
     if not path.exists():
         return False
-    try:
-        with open(path, encoding="utf-8") as save_file:
-            data = json.load(save_file)
-    except json.JSONDecodeError as error:
-        raise SaveError(f"{path}: not valid JSON: {error}") from error
-
-    if not isinstance(data, dict):
-        raise SaveError(f"{path}: a save must be a JSON object, like {{\"version\": 1}}")
-    version = data.get("version")
-    if version not in READABLE_VERSIONS:
-        raise SaveError(f"{path}: expected version {SAVE_VERSION}, got {version!r}")
+    data = read_save_data(path)
+    version = data["version"]
 
     current_level = data.get("current_level")
     if current_level is not None and not isinstance(current_level, str):
         raise SaveError(f"{path}: current_level must be a level id or null")
-    cleared = data.get("cleared", [])
-    if not isinstance(cleared, list):
-        raise SaveError(f"{path}: cleared must be a list of level ids")
-    for level_id in cleared:
-        if not isinstance(level_id, str):
-            raise SaveError(f"{path}: cleared must be a list of level ids")
+    cleared = read_cleared(data, path)
 
     xp = 0
     coins = STARTING_COINS
@@ -176,34 +197,22 @@ def load_progress(state, path):
         combo = whole_number(data, "combo", path)
         progress = read_level_progress(state, data.get("levels"), path)
 
-    current_wave = 1
-    coding = False
-    buffers = {}
+    current_wave, coding, buffers = 1, False, {}
     if version >= 3:
-        current_wave = data.get("current_wave", 1)
-        if isinstance(current_wave, bool) or not isinstance(current_wave, int):
-            raise SaveError(f"{path}: current_wave must be a whole number")
-        coding = data.get("coding", False)
-        if not isinstance(coding, bool):
-            raise SaveError(f"{path}: coding must be true or false")
+        current_wave, coding = read_position(data, path)
         buffers = read_buffers(state, data.get("buffers", {}), path)
 
     if current_level is not None and state.find_level(current_level) is None:
         current_level = None
     if current_level is None:
         coding = False
-    else:
-        wave_count = len(state.find_level(current_level).waves)
-        if current_wave < 1 or current_wave > wave_count:
-            current_wave = 1
+    elif not 1 <= current_wave <= len(state.find_level(current_level).waves):
+        current_wave = 1
     state.current_level = current_level
     state.current_wave = current_wave
     state.coding = coding
     state.buffers = buffers
-    state.cleared = []
-    for level_id in cleared:
-        if state.find_level(level_id) is not None:
-            state.cleared.append(level_id)
+    state.cleared = [item for item in cleared if state.find_level(item) is not None]
     state.xp = xp
     state.coins = coins
     state.combo = combo

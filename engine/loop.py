@@ -155,6 +155,111 @@ def keep_on_the_map(state, map_screen, answer):
     return False
 
 
+class GameLoop:
+    """One run of the command loop: it reads a line, handles it and shows the answer.
+
+    Attributes:
+        failure_reported: True once the player was told that saving fails.
+        queued: a command typed at a pause, to handle before reading again.
+    """
+
+    def __init__(self, state, read_line, write, pause, guard, autosaver, display):
+        """Remember the game, how to talk to the player and how to save."""
+        self.state = state
+        self.read_line = read_line
+        self.write = write
+        self.pause = pause
+        self.guard = guard
+        self.autosaver = autosaver
+        self.display = display
+        self.width = plain_width()
+        self.failure_reported = False
+        self.queued = None
+        # With a keyboard, the map and the waves are worked with keys instead of typed commands.
+        self.map_screen = None
+        self.wave_screen = None
+        if display is not None and state.slots():
+            self.map_screen = MapScreen(display, state)
+            self.wave_screen = WaveScreen(display, state, self.save_now)
+
+    def save_now(self):
+        """Save while a wave is being edited; say once if that does not work."""
+        self.failure_reported = save_and_report(self.autosaver, self.wave_report,
+                                                self.failure_reported)
+
+    def wave_report(self, text):
+        """Show a save problem in the panel of the wave."""
+        self.wave_screen.say("SNEK", text)
+
+    def read(self, prompt):
+        """Read one line through the guard and the display."""
+        return read_one_line(self.read_line, self.guard, self.display, prompt)
+
+    def present(self, answer):
+        """Show an answer; return a line typed at a pause, or None."""
+        if keep_on_the_map(self.state, self.map_screen, answer):
+            return None
+        if self.display is not None:
+            return self.display.show(answer)
+        typed = show_answer(answer, self.write, self.pause, self.read, self.width)
+        if answer and typed is None and self.state.running:
+            self.write(footer_for(self.state))
+        return typed
+
+    def quit_command(self):
+        """Return the command that quits, after input ended or Ctrl-C."""
+        # Start on a fresh line, because the terminal is still on the prompt.
+        self.write("")
+        return ":quit"
+
+    def next_line(self):
+        """Return the next command: queued, chosen on a screen, or typed."""
+        if self.queued is not None:
+            line, self.queued = self.queued, None
+            return line
+        playing_keys = self.state.pending is None
+        if self.map_screen is not None and not self.state.coding and playing_keys:
+            return self.map_screen.next_line()
+        if self.wave_screen is not None and self.state.coding and playing_keys:
+            return self.wave_screen.run()
+        return self.read(prompt_for(self.state))
+
+    def show_first(self, first_answer):
+        """Show the answer that comes before the first line is read."""
+        if first_answer is None:
+            return
+        try:
+            self.queued = self.present(first_answer)
+        except (EOFError, KeyboardInterrupt):
+            self.queued = self.quit_command()
+
+    def step(self):
+        """Read one command, carry it out, save and show the answer."""
+        try:
+            line = self.next_line()
+        except (EOFError, KeyboardInterrupt):
+            line = self.quit_command()
+        except OSError:
+            # The terminal is gone (the window was closed). Stop.
+            self.state.running = False
+            return
+        combo_before = self.state.combo
+        answer = handle_line(self.state, line)
+        # Save before showing: a screen may wait at a pause for a long time.
+        self.failure_reported = save_and_report(self.autosaver, self.write, self.failure_reported)
+        try:
+            self.queued = self.present(answer)
+            if self.display is not None:
+                self.display.after_command(combo_before)
+        except (EOFError, KeyboardInterrupt):
+            self.queued = self.quit_command()
+        except OSError:
+            # The terminal is gone (the window was closed). Save and stop.
+            self.state.running = False
+        if self.guard is not None and self.guard.requested:
+            self.state.running = False
+
+
 def run(state, read_line=input, write=print, save_path=None, pause=time.sleep,
         guard=None, autosaver=None, display=None, first_answer=None):
     """Keep asking for lines until the player quits.
@@ -184,78 +289,7 @@ def run(state, read_line=input, write=print, save_path=None, pause=time.sleep,
     """
     if autosaver is None and save_path is not None:
         autosaver = AutoSaver(state, save_path)
-    width = plain_width()
-    # With a keyboard, the map and the waves are worked with keys instead of typed commands.
-    map_screen = None
-    wave_screen = None
-
-    def save_now():
-        """Save while a wave is being edited; say once if that does not work."""
-        nonlocal failure_reported
-        failure_reported = save_and_report(autosaver, wave_report, failure_reported)
-
-    def wave_report(text):
-        """Show a save problem in the panel of the wave."""
-        wave_screen.say("SNEK", text)
-
-    if display is not None and state.slots():
-        map_screen = MapScreen(display, state)
-        wave_screen = WaveScreen(display, state, save_now)
-
-    def read(prompt):
-        """Read one line through the guard and the display."""
-        return read_one_line(read_line, guard, display, prompt)
-
-    def present(answer):
-        """Show an answer; return a line typed at a pause, or None."""
-        if keep_on_the_map(state, map_screen, answer):
-            return None
-        if display is not None:
-            return display.show(answer)
-        typed = show_answer(answer, write, pause, read, width)
-        if answer and typed is None and state.running:
-            write(footer_for(state))
-        return typed
-
-    failure_reported = False
-    queued = None
-    if first_answer is not None:
-        try:
-            queued = present(first_answer)
-        except (EOFError, KeyboardInterrupt):
-            write("")
-            queued = ":quit"
+    loop = GameLoop(state, read_line, write, pause, guard, autosaver, display)
+    loop.show_first(first_answer)
     while state.running:
-        try:
-            if queued is not None:
-                line, queued = queued, None
-            elif map_screen is not None and not state.coding and state.pending is None:
-                line = map_screen.next_line()
-            elif wave_screen is not None and state.coding and state.pending is None:
-                line = wave_screen.run()
-            else:
-                line = read(prompt_for(state))
-        except (EOFError, KeyboardInterrupt):
-            # Start on a fresh line, because the terminal is still on the prompt.
-            write("")
-            line = ":quit"
-        except OSError:
-            # The terminal is gone (the window was closed). Stop.
-            state.running = False
-            break
-        combo_before = state.combo
-        answer = handle_line(state, line)
-        # Save before showing: a screen may wait at a pause for a long time.
-        failure_reported = save_and_report(autosaver, write, failure_reported)
-        try:
-            queued = present(answer)
-            if display is not None:
-                display.after_command(combo_before)
-        except (EOFError, KeyboardInterrupt):
-            write("")
-            queued = ":quit"
-        except OSError:
-            # The terminal is gone (the window was closed). Save and stop.
-            state.running = False
-        if guard is not None and guard.requested:
-            state.running = False
+        loop.step()
