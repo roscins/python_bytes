@@ -151,7 +151,7 @@ brief = '''
 Write class Queue (a deque inside) with add(item), take() returning the oldest item, and __len__.
 Write class LinkedList (Node objects, no list inside) with add(item) at the end, __len__ and __iter__ (it may return iter() of a list you build).
 Put every part of parts into both, then print len() of the queue.
-Take from the queue until it is empty, printing each part.
+Take from the queue with a while loop until it is empty, printing each part.
 Also write second_part(parts), returning head.next.value of a new LinkedList; last print the list's len() and parts.
 '''
 starter = '''
@@ -337,7 +337,7 @@ expected_stdout = "3\ngear\nbolt\nspring\n3\ngear\nbolt\nspring\n"
 require = ["ClassDef", "While"]
 
 [[wave.test]]
-require_call = ["deque"]
+hidden = "test_containers.py"
 
 [[wave.test]]
 call = "second_part"
@@ -443,7 +443,7 @@ hints = [
 expected_stdout = "3\ngear\nbolt\nspring\n"
 
 [[wave.test]]
-require_call = ["deque"]
+hidden = "test_belt.py"
 
 [[wave.test]]
 expected_stdout = "4\ncog\nrod\npin\nnut\n"

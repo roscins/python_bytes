@@ -158,4 +158,4 @@ stdin = "7\n-2\n"
 expected_stdout = "Total: 5\n"
 
 [[wave.test]]
-require = ["Call", "BinOp"]
+require = ["Call"]

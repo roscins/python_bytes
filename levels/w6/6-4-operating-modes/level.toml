@@ -401,6 +401,9 @@ values = { events = ["fail", "reset", "start", "pause", "fail"] }
 expected_stdout = "Mode.RUNNING\nMode.IDLE\nMode.RUNNING\nMode.FAULT\n<enum 'Mode'>\n['RUNNING', 'IDLE', 'RUNNING', 'FAULT']\nRUNNING\nIDLE\nFAULT\n"
 values = { events = ["start", "stop", "start", "fail"] }
 
+[[wave.test]]
+hidden = "test_designs.py"
+
 [[wave]]
 
 kind = "debug"

@@ -194,14 +194,22 @@ def run_game(levels_folder=LEVELS_FOLDER, save_path=DEFAULT_SAVE_PATH,
     if state is None:
         return 1
     state.accessible = accessible
-    if color is None:
-        color = not plain and "NO_COLOR" not in os.environ
-    state.color = color
+    state.color = wants_color(plain) if color is None else color
     display, wants_to_quit = choose_screen(state, plain, display_factory)
     if wants_to_quit:
         return 0
     if state.plain:
         write = plain_writer(write)
+    return play_guarded(state, save_path, read_line, write, pause, display, install_signals)
+
+
+def wants_color(plain):
+    """Return True if code is coloured by default: not in plain mode, and NO_COLOR is not set."""
+    return not plain and "NO_COLOR" not in os.environ
+
+
+def play_guarded(state, save_path, read_line, write, pause, display, install_signals):
+    """Play with autosave and stop signals; put everything back at the end; return the exit code."""
     guard = ShutdownGuard()
     autosaver = AutoSaver(state, save_path)
     close_handler = None

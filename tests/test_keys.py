@@ -103,7 +103,8 @@ class TestPosixKeyboard(unittest.TestCase):
         self.assertNotEqual(termios.tcgetattr(self.slave), before)
         self.keyboard.stop()
         self.keyboard.stop()
-        self.assertEqual(termios.tcgetattr(self.slave), before)
+        self.assertEqual(without_pendin(termios.tcgetattr(self.slave)),
+                         without_pendin(before))
 
     def test_keys_arrive_one_at_a_time_without_enter(self):
         """An arrow and Ctrl-S (not taken by flow control)."""
@@ -133,14 +134,26 @@ class TestPosixKeyboard(unittest.TestCase):
         self.assertEqual(self.keyboard.read_key(2), "ø")
 
 
+def without_pendin(settings):
+    """Terminal settings without PENDIN, a state bit that macOS sets by itself."""
+    import termios
+
+    settings[3] &= ~getattr(termios, "PENDIN", 0)
+    return settings
+
+
 # Runs the game and then says whether the terminal settings are as before.
 WRAPPER = """
 import subprocess, sys, termios
-before = termios.tcgetattr(0)
+def settings():
+    found = termios.tcgetattr(0)
+    found[3] &= ~getattr(termios, "PENDIN", 0)  # macOS sets it by itself
+    return found
+before = settings()
 game = subprocess.Popen([sys.executable, "play.py", "--save", sys.argv[1]])
 print("PID", game.pid, "END", flush=True)
 code = game.wait()
-print("RESTORED", termios.tcgetattr(0) == before, "CODE", code, "DONE", flush=True)
+print("RESTORED", settings() == before, "CODE", code, "DONE", flush=True)
 """
 
 
