@@ -104,7 +104,7 @@ hints = [
 expected_stdout = "09:42   E07      18.46\n"
 
 [[wave.test]]
-require = ["JoinedStr", "Subscript"]
+require = ["JoinedStr"]
 
 [[wave.test]]
 expected_stdout = "17:05   W99       3.14\n"

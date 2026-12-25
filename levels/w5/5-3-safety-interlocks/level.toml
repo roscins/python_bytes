@@ -271,6 +271,9 @@ values = { start_battery = 25 }
 [[wave.test]]
 require = ["ClassDef", "Raise", "Try"]
 
+[[wave.test]]
+hidden = "test_interlocks.py"
+
 # Invariant checks: the limits 0 and 100 themselves are valid.
 [[wave.test]]
 expected_stdout = "BLOCKED\nBLOCKED\nBLOCKED\n0\n3\n"

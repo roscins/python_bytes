@@ -1,5 +1,6 @@
 """Boss 5: tests the player does not see."""
 import unittest
+from collections import deque
 
 
 class SecretTest(unittest.TestCase):
@@ -33,3 +34,10 @@ class SecretTest(unittest.TestCase):
         first.run()
         self.assertEqual(len(second.queue), 0)
         self.assertEqual(second.battery.charge, 100)
+
+    def test_queue_uses_a_deque(self):
+        """CommandQueue keeps its commands in a deque."""
+        from robot.parts import CommandQueue
+
+        values = vars(CommandQueue()).values()
+        self.assertTrue(any(isinstance(value, deque) for value in values))

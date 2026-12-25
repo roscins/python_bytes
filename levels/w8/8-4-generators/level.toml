@@ -98,7 +98,7 @@ expected_stdout = "ERR a\nERR b\nERR d\n3\n"
 kind = "build"
 goal = "Make a re-readable log stream and compare sizes."
 brief = '''
-Give SensorLog an __iter__ that yields int(text) for each text in self.readings.
+Give SensorLog an __iter__ with a for loop that uses yield to hand out int(text) for each text in self.readings.
 Make log = SensorLog(readings), then print sum(log) and max(log).
 Make stored, a list comprehension of value * 2 for value in log, and lazy, the same as a generator expression.
 Print sys.getsizeof(lazy) < sys.getsizeof(stored), then print sum(lazy) twice.

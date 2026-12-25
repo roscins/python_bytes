@@ -339,3 +339,59 @@ hints = [
   "The top decorator is the outer layer. Look for wraps before you write the last line.",
   "The first line of the output is: A in",
 ]
+
+[[wave]]
+kind = "debug"
+mode = "review"
+goal = "Review closures and decorators before the panel."
+brief = "Practice for the Instrument Panel. Each scaler has its own factor, counters count, and retry makes times tries in all. Mark each faulty line."
+code = '''
+from functools import wraps
+
+def make_scalers(factors):
+    scalers = []
+    for factor in factors:
+        scalers.append(lambda value: value * factor)
+    return scalers
+
+def make_counter():
+    count = 0
+    def tick():
+        count += 1
+        return count
+    return tick
+
+def retry(times):
+    def decorate(func):
+        def wrapper(*args, **kwargs):
+            for attempt in range(times - 1):
+                try:
+                    return func(*args, **kwargs)
+                except ValueError:
+                    pass
+        return wrapper
+    return decorate
+'''
+categories = ["reads the name too late", "needs nonlocal", "loses name and docstring", "gives up too soon or silently"]
+wrong = "6: b"
+hints = ["Ask when factor is read, where count lives, and what wrapper does when every try fails.", "There is one fault in make_scalers, one in tick, and more than one in retry.", "Line 6 reads factor only when the scaler is called."]
+
+[[wave.fault]]
+line = 6
+category = "a"
+explanation = "Every lambda sees the last factor. Make each scaler in a function of its own."
+
+[[wave.fault]]
+line = 12
+category = "b"
+explanation = "count += 1 makes count local: UnboundLocalError. Declare nonlocal count."
+
+[[wave.fault]]
+line = 18
+category = "c"
+explanation = "Put @wraps(func) above wrapper to keep the name and docstring."
+
+[[wave.fault]]
+line = 19
+category = "d"
+explanation = "This makes times - 1 tries and then returns None. Try times times and raise the last error."

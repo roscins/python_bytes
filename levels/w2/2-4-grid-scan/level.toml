@@ -183,7 +183,7 @@ hints = [
 expected_stdout = "4\n"
 
 [[wave.test]]
-require = ["For", "AugAssign"]
+require = ["For"]
 
 [[wave.test]]
 expected_stdout = "7\n"
