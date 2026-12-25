@@ -34,6 +34,11 @@ class ColonBlankTest(unittest.TestCase):
         handle_line(self.state, ":clear")
         self.assertEqual(self.state.wave_text(self.level, 1), "")
 
+    def test_command_with_a_space_after_the_colon(self):
+        """": clear" is a command too."""
+        handle_line(self.state, ": clear")
+        self.assertEqual(self.state.wave_text(self.level, 1), "")
+
 
 if __name__ == "__main__":
     unittest.main()

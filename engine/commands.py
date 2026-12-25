@@ -516,12 +516,12 @@ def code_mode_line(state, line):
 def answers_blank_with_colon(state, line):
     """Return True if `line` starts with ":" but is the text of a blank, such as ":" or "::2".
 
-    A command always has a letter right after its colon.
+    A command always has a letter after its colon, with or without spaces.
     """
     if not state.coding or state.pending is not None or not line.startswith(":"):
         return False
     level, number = current_context(state)
-    if level is None or line[1:2].isalpha():
+    if level is None or line[1:].lstrip()[:1].isalpha():
         return False
     return is_filling(level.waves[number - 1], state.wave_text(level, number))
 
