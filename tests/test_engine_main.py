@@ -194,7 +194,8 @@ class TestCommandLine(unittest.TestCase):
     def test_when_the_plain_look_is_used(self):
         """--plain, output that is not a terminal, or NO_COLOR."""
         fancy = engine_main.parse_arguments([])
-        self.assertFalse(engine_main.wants_plain(fancy, environment={}, is_terminal=True))
+        self.assertFalse(engine_main.wants_plain(fancy, environment={}, is_terminal=True,
+                                                enable_colour_codes=lambda: True))
         self.assertTrue(engine_main.wants_plain(engine_main.parse_arguments(["--plain"]), {}, True))
         self.assertTrue(engine_main.wants_plain(fancy, {}, False))
         self.assertTrue(engine_main.wants_plain(fancy, {"NO_COLOR": "1"}, True))

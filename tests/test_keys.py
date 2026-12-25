@@ -103,7 +103,11 @@ class TestPosixKeyboard(unittest.TestCase):
         self.assertNotEqual(termios.tcgetattr(self.slave), before)
         self.keyboard.stop()
         self.keyboard.stop()
-        self.assertEqual(termios.tcgetattr(self.slave), before)
+        after = termios.tcgetattr(self.slave)
+        # macOS sets PENDIN (3 is the local flags) by itself; it is not a setting.
+        pending = getattr(termios, "PENDIN", 0)
+        after[3], before[3] = after[3] & ~pending, before[3] & ~pending
+        self.assertEqual(after, before)
 
     def test_keys_arrive_one_at_a_time_without_enter(self):
         """An arrow and Ctrl-S (not taken by flow control)."""
@@ -140,7 +144,10 @@ before = termios.tcgetattr(0)
 game = subprocess.Popen([sys.executable, "play.py", "--save", sys.argv[1]])
 print("PID", game.pid, "END", flush=True)
 code = game.wait()
-print("RESTORED", termios.tcgetattr(0) == before, "CODE", code, "DONE", flush=True)
+after = termios.tcgetattr(0)
+pending = getattr(termios, "PENDIN", 0)
+after[3], before[3] = after[3] & ~pending, before[3] & ~pending
+print("RESTORED", after == before, "CODE", code, "DONE", flush=True)
 """
 
 

@@ -271,7 +271,8 @@ def run_files(files, main_file, stdin_text="", time_limit=DEFAULT_TIME_LIMIT, da
     """
     data = data or {}
     with tempfile.TemporaryDirectory() as folder_name:
-        folder = Path(folder_name)
+        # macOS reaches its temporary folder through a link; tracebacks show the real path.
+        folder = Path(folder_name).resolve()
         for name in data:
             (folder / name).write_text(data[name], encoding="utf-8")
         for name in files:

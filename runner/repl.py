@@ -9,6 +9,7 @@ process is stopped and a new one starts with the next line. The variables
 are gone then, and the result says so (was_reset).
 """
 
+import os
 import codeop
 import json
 import queue
@@ -101,7 +102,7 @@ class ReplSession:
 
     def start(self):
         """Start a worker process, in a temporary folder of its own."""
-        self.folder = tempfile.mkdtemp(prefix="python-bytes-console-")
+        self.folder = os.path.realpath(tempfile.mkdtemp(prefix="python-bytes-console-"))
         self.copied = {}
         self.replies = queue.Queue()
         self.process, self.mark = start_marked(
