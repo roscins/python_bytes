@@ -116,6 +116,29 @@ def enable_line_editing(importer=__import__, platform=sys.platform):
     return True
 
 
+def libedit_problem(importer=__import__, platform=sys.platform):
+    """Return why the game cannot run with this Python's line editing, or None.
+
+    Some Linux builds of Python use libedit instead of GNU readline. With it
+    a stop signal does not end a waiting input(), and the game hangs. macOS
+    and Windows are fine: the game does not load readline there.
+    """
+    if platform in ("darwin", "win32"):
+        return None
+    try:
+        module = importer("readline")
+    except ImportError:
+        return None
+    backend = getattr(module, "backend", None)
+    description = getattr(module, "__doc__", None) or ""
+    # Python 3.12 has no `backend`; there only the description tells.
+    if backend == "editline" or "libedit" in description:
+        return ("Python Bytes cannot run on this Python: it uses libedit for line editing, "
+                "and the game would freeze.\nUse a Python built with GNU readline, "
+                "for example the one from your Linux distribution.")
+    return None
+
+
 def default_write(text):
     """Write text to the terminal right away, without a newline."""
     sys.stdout.write(text)

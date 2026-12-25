@@ -8,6 +8,7 @@ from pathlib import Path
 
 from engine.exam import fit_screen, run_exam
 from engine.autosave import AutoSaver
+from engine.editor import MAX_TYPED_LETTERS
 from engine.game_state import GameState
 from engine.level_pack import LevelError, load_levels
 from engine.screens import join_screens
@@ -22,6 +23,7 @@ from engine.terminal import (
     default_write,
     enable_line_editing,
     enable_virtual_terminal,
+    libedit_problem,
     supports_truecolor,
     terminal_size,
 )
@@ -55,6 +57,21 @@ def load_game_curriculum(concepts_file, levels):
 def write_line(text):
     """Print a line and push it out at once, so a program reading our output sees it."""
     print(text, flush=True)
+
+
+def capped_reader(read_line, warn=None):
+    """Return read_line that keeps only the first MAX_TYPED_LETTERS of a line.
+
+    `warn` is called with a message when something was cut off.
+    """
+    def read_capped(prompt=""):
+        """Read one line and cut it if it is too long."""
+        line = read_line(prompt)
+        if len(line) > MAX_TYPED_LETTERS and warn is not None:
+            warn(f"Only the first {MAX_TYPED_LETTERS} letters of that line were kept.")
+        return line[:MAX_TYPED_LETTERS]
+
+    return read_capped
 
 
 def make_real_display(state):
@@ -208,6 +225,8 @@ def run_game(levels_folder=LEVELS_FOLDER, save_path=DEFAULT_SAVE_PATH,
         return 0
     if state.plain:
         write = plain_writer(write)
+    # The full screen has no free row for the warning: it just cuts.
+    read_line = capped_reader(read_line, warn=write if display is None else None)
     return play_guarded(state, save_path, read_line, write, pause, display, install_signals)
 
 
@@ -340,6 +359,10 @@ def main(argv=None):
     """Start the game from the command line (python play.py) and return the exit code."""
     make_output_safe()
     arguments = parse_arguments(sys.argv[1:] if argv is None else argv)
+    problem = libedit_problem()
+    if problem is not None:
+        print(problem, file=sys.stderr)
+        return 1
     enable_line_editing()
     # Without single keys (an unusual terminal) the plain line mode is used.
     plain = arguments.accessible or wants_plain(arguments) or not keyboard_available()
