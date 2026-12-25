@@ -9,12 +9,14 @@ player, through the read_line and write functions it is given.
 import os
 from pathlib import Path
 
+from engine.exam import build_pool
 from engine.game_state import GameState
 from engine.save_file import SaveError, load_progress
 
 CONTINUE = "continue"
 NEW = "new"
 QUIT = "quit"
+EXAM = "exam"
 
 TITLE = "PYTHON BYTES"
 
@@ -27,14 +29,16 @@ class SaveInfo:
         level_id: the level the player was on, or None for the map.
         wave: the wave the player was on.
         message: for a damaged save, why it cannot be used.
+        exam_pool: the questions exam mode can ask; empty before a level with any is cleared.
     """
 
-    def __init__(self, status, level_id=None, wave=1, message=""):
+    def __init__(self, status, level_id=None, wave=1, message="", exam_pool=()):
         """Remember the facts about the save."""
         self.status = status
         self.level_id = level_id
         self.wave = wave
         self.message = message
+        self.exam_pool = list(exam_pool)
 
 
 def inspect_save(path, levels, curriculum):
@@ -47,7 +51,8 @@ def inspect_save(path, levels, curriculum):
         load_progress(scratch, path)
     except (SaveError, OSError) as error:
         return SaveInfo("damaged", message=str(error))
-    return SaveInfo("ok", scratch.current_level, scratch.current_wave)
+    return SaveInfo("ok", scratch.current_level, scratch.current_wave,
+                    exam_pool=build_pool(levels, scratch.cleared))
 
 
 def options_for(info):
@@ -60,6 +65,8 @@ def options_for(info):
             where = f"level {info.level_id}, wave {info.wave}"
         options.append((CONTINUE, f"CONTINUE ({where})"))
     options.append((NEW, "NEW GAME"))
+    if info.exam_pool:
+        options.append((EXAM, "EXAM MODE"))
     options.append((QUIT, "QUIT"))
     return options
 
@@ -96,7 +103,7 @@ def choice_from(text, options):
 
 
 def ask_title(info, read_line, write, plain=False):
-    """Show the title screen and return CONTINUE, NEW or QUIT.
+    """Show the title screen and return CONTINUE, NEW, EXAM or QUIT.
 
     Enter alone picks the first option. Starting a new game over a good save
     asks for a yes first; the old save is kept (see keep_old_save).
