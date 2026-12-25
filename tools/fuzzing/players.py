@@ -81,7 +81,14 @@ def solution(wave):
 
 
 def mutate(text, rng):
-    """Return `text` slightly broken, or "" if the result would not be safe to run."""
+    """Return `text` slightly broken, or "" if the result would not be safe to run.
+
+    For a project, {path: text}, one of the files is broken.
+    """
+    if isinstance(text, dict):
+        path = rng.choice(sorted(text))
+        broken = mutate(text[path], rng)
+        return dict(text, **{path: broken}) if broken else ""
     lines = text.strip("\n").split("\n")
     how = rng.choice(["delete", "swap", "quotes", "number"])
     if how == "swap" and len(lines) > 1:
@@ -113,8 +120,13 @@ def answer(level, number, text=None, kind="right"):
     wave = level.waves[number - 1]
     if text is None:
         text = solution(wave)
+    starter = wave.starter or ""
+    if isinstance(starter, dict):
+        longest = max(len(source) for source in starter.values())
+    else:
+        longest = len(starter)
     return {"op": "solve", "level": level.id, "wave": number, "text": text, "kind": kind,
-            "mode": wave.mode or "", "starter": len(wave.starter or "") + 10}
+            "mode": wave.mode or "", "starter": longest + 10}
 
 
 def speedrunner(rng, mode):
@@ -135,7 +147,8 @@ def struggler(rng, mode):
                 wrong = rng.choice([wave.wrong, mutate(solution(wave), rng)])
                 if wave.mode in ("choice", "review"):
                     wrong = wave.wrong
-                if wrong and not FORBIDDEN.search(wrong):
+                # A project's own wrong solution is level content: safe to run.
+                if wrong and (isinstance(wrong, dict) or not FORBIDDEN.search(wrong)):
                     steps.append(answer(level, number, wrong, "wrong"))
             if rng.random() < 0.5:
                 steps.append(line(":hint") if mode != "key" else keys("\x14\x1b[C\r"))
