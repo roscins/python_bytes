@@ -34,7 +34,11 @@ def main():
         import fcntl
         import termios
         fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+    return play(folder, mode, ready)
 
+
+def play(folder, mode, ready):
+    """Run the game, reporting on the `ready` pipe each time it waits."""
     import engine.__main__ as game
     from engine.key_display import KeyDisplay
     from engine.keys import PosixKeyboard

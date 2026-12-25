@@ -3,6 +3,7 @@ id = "boss-9"
 title = "The Legacy Machine"
 world = 9
 boss = true
+sprite = "boss-legacy-machine"
 time_limit = 1500
 
 cutscene = '''

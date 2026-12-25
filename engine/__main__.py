@@ -202,6 +202,11 @@ def run_game(levels_folder=LEVELS_FOLDER, save_path=DEFAULT_SAVE_PATH,
         return 0
     if state.plain:
         write = plain_writer(write)
+    return run_protected(state, save_path, read_line, write, pause, display, install_signals)
+
+
+def run_protected(state, save_path, read_line, write, pause, display, install_signals):
+    """Play with the stop signals watched, and always put the terminal back."""
     guard = ShutdownGuard()
     autosaver = AutoSaver(state, save_path)
     close_handler = None
