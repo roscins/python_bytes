@@ -82,7 +82,7 @@ kind = "build"
 goal = "Write merge sort."
 brief = '''
 Write merge_sort(values) that returns a new sorted list by sorting both halves and merging them.
-Do not use sorted or .sort.
+Do the sorting yourself, without sorted or .sort.
 Then print merge_sort(left + right).
 '''
 starter = '''

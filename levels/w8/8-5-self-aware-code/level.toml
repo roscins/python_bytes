@@ -31,7 +31,7 @@ tips = [
   "getattr, setattr, hasattr take a name as text; vars(x) is x.__dict__, its attributes.",
   "@tag above a class passes it to tag(). __init_subclass__ runs for each new subclass.",
   "type(name, bases, attributes) builds a new class while the program runs.",
-  "A descriptor (property makes one) runs code on access; a metaclass makes classes.",
+  "A descriptor (property makes one) runs code on access; a metaclass makes classes: with class Bot(metaclass=Meta), Bot() first runs Meta.__call__(cls), and super().__call__() builds the object.",
 ]
 
 [[wave]]

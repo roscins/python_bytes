@@ -92,6 +92,7 @@ Add each part named in delivery (names separated by commas, like stored) to the 
 If the part named broken is on the shelf, remove one of it.
 Then sort the shelf and print the whole list.
 Last, print FOUND if the part named wanted is on the shelf, or MISSING if it is not.
+Add a # comment.
 '''
 starter = '''
 stored = "motor,cable,fuse,gear"

@@ -171,7 +171,7 @@ hidden = "test_shift.py"
 kind = "debug"
 mode = "written"
 goal = "Say which design you would keep, and why."
-brief = "One scheduler is made of pure functions on frozen jobs, the other of objects that change their own queue. Write a trade-off note of at least 30 words: which would you keep for a factory line, what does it cost, and when would you choose the other?"
+brief = "One scheduler is made of pure functions on frozen jobs, the other of objects that change their own queue. Write a trade-off note of at least 30 words: which would you keep for a factory line and why (think of testing and hidden state), what does it cost, and when would you choose the other?"
 model = "I would keep the functions on frozen jobs, because they are easier to test and no hidden state can change a job. The cost is that every change makes a new copy, which uses more memory. I would choose objects when the queue changes all the time and must remember its own state."
 wrong = "The first one is nicer."
 min_words = 30
@@ -181,10 +181,10 @@ point = "which design is chosen"
 words = ["function", "object", "class"]
 [[wave.rubric]]
 point = "a reason about testing or hidden state"
-words = ["test", "state", "safe", "clear", "simple", "read"]
+words = ["test", "state", "safe", "clear", "simple", "read", "maintain", "debug", "bug", "understand", "predict", "change"]
 [[wave.rubric]]
 point = "what the choice costs"
-words = ["cost", "memory", "copy", "copies", "slow", "more code", "downside"]
+words = ["cost", "memory", "copy", "copies", "slow", "more code", "downside", "drawback", "overhead", "harder", "lose", "price"]
 [[wave.rubric]]
 point = "when the other design is better"
 words = ["when", "if", "other", "unless", "instead"]

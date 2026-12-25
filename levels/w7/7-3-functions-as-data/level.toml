@@ -40,7 +40,7 @@ tips = [
 kind = "fill-in"
 goal = "Filter out bad readings and double the rest."
 brief = '''
-Keep the readings that are 0 or more, then double each one.
+Keep the readings that are 0 or more, then double each one, using two lambdas.
 The last line must show what is left in valid after map has read it all.
 '''
 starter = '''
