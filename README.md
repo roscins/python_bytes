@@ -1,5 +1,10 @@
 # python_bytes
-A python learning game with basic and advanced levels
+A terminal game that teaches Python, in pixel art. You wake Snek, a robot snake, by writing code:
+ten worlds of levels and bosses, from `print()` to path finding and scheduling.
+
+- [Player handbook](docs/player-handbook.md): controls, commands and grading
+- [Contributor guide](CONTRIBUTING.md): make a level or a sprite
+- [MIT licence](LICENSE)
 
 ## Play
 
@@ -15,13 +20,16 @@ Needs a window of at least 80 x 24. `python play.py --plain` is the plain look (
 colour, no animation, no full screen, ASCII boxes): use it with a screen reader, in a
 log, or when something looks wrong. It is also used when the output is not a
 terminal, and when the `NO_COLOR` variable is set.
+`python play.py --accessible` is plain mode without animation or time limits.
+
 Optional: `pip install -e .` adds a `python-bytes` command that does the same.
 Your save is `~/.python-bytes/save.json` (`--save PATH` changes it).
 
 Inside a level you write code in an editor: arrows move, Ctrl-S submits, Ctrl-R
 runs, and Down from the last line reaches the buttons. Ctrl-G lists every key, and
 Ctrl-E takes a typed word (a power-up, `stats`, a line of Python). On the map, press
-`:` to type a command. A level is cleared when every wave is passed.
+`:` to type a command. A level is cleared when every wave is passed
+(from World 3 the code quality counts too).
 
 In `--plain` you type code line by line, and commands start with a colon (`:submit`,
 `:run`, `:undo`, `:edit`, `:help` ...).
