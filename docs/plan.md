@@ -194,8 +194,8 @@ Style checks on Wave 2: naming, indentation, comments, docstrings
 • Waves can be replayed without limit; the best attempt counts.
 • Three hint levels per wave, paid in coins: a nudge (cheap), an approach outline (medium), a partial solution (expensive, and it caps that level at 2 stars).
 • Written answers in World 7 and 8 (trade-off notes, review reports) are graded against a published rubric, by self-assessment or a classmate.
-• A local high-score table is opt-in, so nobody is ranked against classmates without choosing it.
-Tier grade. Levels count 50 %, Bosses 1–3 (or 5–7) 20 % and the tier's final boss 30 %. The game shows the result on an A–F scale as a proposal: A ≥ 90 %, B ≥ 80 %, C ≥ 60 %, D ≥ 50 %, E ≥ 40 %, F below 40 %. These bands are my own choice for motivation and do not represent OsloMet's grading.
+• There is no leaderboard or high-score table: the save keeps only the player's personal bests.
+Tier grade. The progress report shows a game grade per tier, from the average best score of its levels (a level not played counts 0): A ≥ 89, B ≥ 77, C ≥ 65, D ≥ 53, E ≥ 41, F below. It is not a grade from OsloMet or any school.
 Look and feel: pixel art in the terminal
 The game runs in an ordinary terminal but looks like an 8-bit console game. The trick is the Unicode half-block character ▀: with a different foreground and background colour, each character cell shows two stacked pixels, so an 80 × 24 terminal becomes an 80 × 48 pixel screen.
 • Palette: one fixed 16-colour palette of my own, used for every sprite, so the game looks consistent.
@@ -632,8 +632,8 @@ Phase 8 – Playtest round 2 and balancing
 [ ] Fix all bugs in the issue tracker
 Gate: no open critical bugs; pass rates per level reviewed.
 Phase 9 – Release 1.0
-[ ] Installation guide and player handbook
-[ ] Contributor guide: how to make a new level and its sprites
+[x] Installation guide and player handbook
+[x] Contributor guide: how to make a new level and its sprites
 [ ] Tag version 1.0 and share it with the class
 How I work, quality assurance and open questions
 Python Bytes is a solo project: I build it on my own, for students. I work the way the courses ask students to work: in small reviewed changes. Students take part as playtesters in Phases 4 and 8.
@@ -646,11 +646,11 @@ Quality checks
 • For every task: one reference solution that must pass and at least one typical wrong solution that must fail, so grading is neither too strict nor too lenient.
 • Progression checker run on all content, so no level uses a construct before it is taught.
 • Playtest data from the student playtesters (time, hints, failure points) reviewed after each round.
-Open questions
-• Decided: players write code inside the game (code mode), not in an external editor. Code is saved after every typed line.
-• Should the style checker use my own ast-based rules only, or the third-party pycodestyle package as an optional extra?
-• How should the game treat AI-generated or copied answers, given that it is self-study?
-• Is the grade scale in Game design acceptable, or should it be removed so the game is not confused with official OsloMet grading?
-• Which licence should the code and content use if the game is shared beyond the class?
-• Do I stay with pixel art in the terminal (standard library only), or move to a real graphics window with the third-party pygame package for true pixels and sound? (Proposal: terminal first; it keeps the game text-based and easy to install.)
-• Should a class-wide leaderboard exist at all, or only personal bests?
+Decisions (no open questions left)
+• Players write code inside the game (code mode), not in an external editor. Code is saved after every typed line.
+• The style checker uses my own ast-based rules only; no third-party package.
+• AI-generated or copied answers are not detected or punished: the game is self-study.
+• The A–F scale stays and is labelled "game grade", so it is not confused with OsloMet grading.
+• The code and content are shared under the MIT licence.
+• Pixel art stays in the terminal, standard library only.
+• No class leaderboard: personal bests only.
