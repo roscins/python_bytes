@@ -19,6 +19,8 @@ import builtins
 import difflib
 import re
 
+from render.ansi import clean
+
 # The files whose lines are the player's own code. A traceback also holds
 # lines of Python's library, and those are not the player's business.
 PLAYER_FILES = ["main.py", "player.py", "<repl>", "<stdin>", "<string>"]
@@ -289,12 +291,13 @@ def format_friendly(error, source_text, plain=False, color=False):
     source_lines = source_text.splitlines()
     if error.line is not None and 1 <= error.line <= len(source_lines):
         bar = "|" if plain else "│"
-        lines.append(f"{error.line:>3} {bar} {source_lines[error.line - 1]}")
-    if error.detail:
+        lines.append(f"{error.line:>3} {bar} {clean(source_lines[error.line - 1])}")
+    detail = clean(error.detail)
+    if detail:
         if color:
-            lines.append(f"{GREY}{error.detail}{RESET}")
+            lines.append(f"{GREY}{detail}{RESET}")
         else:
-            lines.append(f"(Python says: {error.detail})")
+            lines.append(f"(Python says: {detail})")
     return "\n".join(lines)
 
 

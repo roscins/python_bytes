@@ -25,6 +25,7 @@ from engine.friendly import format_friendly, friendly_for_source, friendly_timeo
 from engine.predict_lock import locked_message
 from engine.suggest import MAP_WORDS, did_you_mean
 from engine.wave_report import explain_project_error
+from render.ansi import clean
 from runner.process import DEFAULT_TIME_LIMIT, Project, run_code
 from runner.repl import ReplSession, classify
 
@@ -96,7 +97,7 @@ def run_source(state, source):
     result = get_repl(state).run(source)
     parts = []
     if result.output:
-        parts.append(result.output.rstrip("\n"))
+        parts.append(clean(result.output.rstrip("\n")))
     if result.output_cut:
         parts.append("(the output was too long and was cut)")
     if result.timed_out:
@@ -188,7 +189,7 @@ def run_wave_code(state, code, stdin_text):
         return locked
     lines = ["RUN (this is not graded)"]
     if result.stdout.strip() != "":
-        lines.append(result.stdout.rstrip("\n"))
+        lines.append(clean(result.stdout.rstrip("\n")))
     elif result.finished_cleanly():
         lines.append("(no output)")
     lines.extend(written_lines(result.written))

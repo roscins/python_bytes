@@ -25,3 +25,24 @@ Ctrl-E takes a typed word (a power-up, `stats`, a line of Python). On the map, p
 
 In `--plain` you type code line by line, and commands start with a colon (`:submit`,
 `:run`, `:undo`, `:edit`, `:help` ...).
+
+## Tests
+
+    python -m unittest
+    python tools/fuzz.py --games 100     # a quick fuzz run (about 4 minutes)
+
+## Fuzz testing
+
+`tools/fuzz.py` plays the game with simulated players (speedrunner, struggler,
+chaos monkey, quitter, explorer, window resizer) in line mode and through a
+pseudo-terminal, and checks after every step that nothing broke. It needs Linux
+with Landlock: the kernel then forbids each game to write outside its own
+temporary folder, so your files are safe.
+
+    python tools/fuzz.py                      # 1000 games
+    python tools/fuzz.py --first-seed 5000    # 1000 other games
+    python tools/fuzz.py --seed 4711          # replay one game and show what happened
+    python tools/fuzz.py --replay fuzz-out/4711-width.json   # replay the shortened steps
+
+The result is in `fuzz-report.md`, the shortened steps of each failure in
+`fuzz-out/`. Neither is committed. See `docs/design/fuzzing.md`.

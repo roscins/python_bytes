@@ -19,6 +19,8 @@ import tempfile
 import threading
 from pathlib import Path
 
+from runner.process import start_marked, stop_everything
+
 WORKER_FILE = Path(__file__).parent / "repl_worker.py"
 
 # How many seconds one line may run.
@@ -102,7 +104,7 @@ class ReplSession:
         self.folder = tempfile.mkdtemp(prefix="python-bytes-console-")
         self.copied = {}
         self.replies = queue.Queue()
-        self.process = subprocess.Popen(
+        self.process, self.mark = start_marked(
             [sys.executable, "-I", "-u", str(WORKER_FILE)],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             cwd=self.folder, text=True, encoding="utf-8",
@@ -122,8 +124,7 @@ class ReplSession:
         process = self.process
         self.process = None
         if process is not None:
-            if process.poll() is None:
-                process.kill()
+            stop_everything(process, self.mark)
             process.wait()
             for stream in (process.stdin, process.stdout):
                 if stream is not None:
