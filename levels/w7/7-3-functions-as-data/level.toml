@@ -223,6 +223,10 @@ require = ["Lambda", "ListComp", "ClassDef"]
 [[wave.test]]
 require_call = ["map", "filter", "functools.reduce", "any", "all", "callable"]
 
+[[wave.test]]
+expected_stdout = "True\n[10, 200]\n210\nTrue\nTrue\n"
+values = { raw = ["10", "200"], limit = 5 }
+
 [[wave]]
 kind = "debug"
 goal = "Type exactly what the program prints."
