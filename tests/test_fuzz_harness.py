@@ -2,6 +2,10 @@
 
 import unittest
 
+if not sys.platform.startswith("linux"):
+    raise unittest.SkipTest("the fuzzer needs Linux")
+
+from engine.screens import CONTINUE_PROMPT
 from tools.fuzzing.drivers import run_plan
 from tools.fuzzing.invariants import plain_problems
 from tools.fuzzing.landlock import abi_version
@@ -40,6 +44,7 @@ class PartsTest(unittest.TestCase):
         self.assertIsNone(screen.overflow)
         screen.feed("\x1b[2J\x1b[H" + "a" * 90)
         self.assertIsNotNone(screen.overflow)
+
 
     def test_unechoed_prompts_do_not_count_as_width(self):
         """In a pipe the answer starts on the prompt's row; a terminal would not."""
