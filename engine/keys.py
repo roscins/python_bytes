@@ -156,6 +156,12 @@ class PosixKeyboard:
         settings[6][termios.VTIME] = 0
         termios.tcsetattr(self.fd, termios.TCSADRAIN, settings)
 
+    def keep_flow_off(self):
+        """Keep Ctrl-S from freezing the screen while a line is typed (until stop)."""
+        settings = termios.tcgetattr(self.fd)
+        settings[0] = settings[0] & ~termios.IXON
+        termios.tcsetattr(self.fd, termios.TCSADRAIN, settings)
+
     def stop(self):
         """Put the terminal back as it was (does nothing if not started)."""
         if not self.started:
@@ -189,6 +195,10 @@ class PosixKeyboard:
             if text:
                 return text
         return None
+
+    def pending(self):
+        """Return True if a key waits to be read."""
+        return bool(self.waiting) or self.ready(0)
 
     def read_key(self, timeout=None):
         """Return the next key, or None after `timeout` seconds (None waits for ever)."""
