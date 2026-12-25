@@ -6,6 +6,7 @@ import sys
 import time
 from pathlib import Path
 
+from engine.exam import run_exam
 from engine.autosave import AutoSaver
 from engine.game_state import GameState
 from engine.level_pack import LevelError, load_levels
@@ -24,7 +25,7 @@ from engine.terminal import (
     supports_truecolor,
     terminal_size,
 )
-from engine.title import NEW, QUIT, ask_title, inspect_save, keep_old_save
+from engine.title import NEW, QUIT, ask_title, inspect_save, keep_old_save, EXAM
 from engine.workspace import WORKSPACE_FOLDER
 from grader.progression import CONCEPTS_FILE, load_curriculum
 
@@ -70,6 +71,31 @@ def make_real_display(state):
                       truecolor=supports_truecolor())
 
 
+def hold_exam(pool, read_line, write, display=None):
+    """Run exam mode on the plain or the full screen, then wait for Enter."""
+    def ask(screen):
+        """Show a question and return the typed line."""
+        if display is None:
+            write(screen)
+            return read_line("> ")
+        display.buttons = None
+        display.draw(screen.split("\n"))
+        return display.read(display.read_line, "> ")
+
+    def show(screen):
+        """Show the result until the player goes on."""
+        if display is None:
+            write(screen)
+            try:
+                read_line("Press Enter to go back. ")
+            except EOFError:
+                pass
+        else:
+            display.browse(display.pages_of(screen), footer="Enter back to the title")
+
+    run_exam(pool, ask, show)
+
+
 def choose_how_to_start(state, info, save_path, read_line, write, plain, display=None):
     """Show the title screen and set the game up as the player chose.
 
@@ -77,10 +103,14 @@ def choose_how_to_start(state, info, save_path, read_line, write, plain, display
     be read is never deleted: it is set aside as .broken (or kept as .old
     for a new game over a good save).
     """
-    if display is not None:
-        choice = title_menu(display, info)
-    else:
-        choice = ask_title(info, read_line, write, plain)
+    while True:
+        if display is not None:
+            choice = title_menu(display, info)
+        else:
+            choice = ask_title(info, read_line, write, plain)
+        if choice != EXAM:
+            break
+        hold_exam(info.exam_pool, read_line, write, display)
     if choice == QUIT:
         return "quit"
     if choice == NEW:

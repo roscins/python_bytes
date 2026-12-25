@@ -1,0 +1,142 @@
+"""Exam mode: timed "what does this print?" and multiple-choice questions.
+
+The questions come from the predict and choice waves of the worlds the
+player has finished. No code is run, and nothing is saved or scored.
+"""
+
+import random
+import time
+
+from grader.answer_sheet import LETTERS
+from grader.checks import normalise_output
+from render.world_map import WORLD_NAMES
+
+QUESTION_COUNT = 10
+EXAM_SECONDS = 600
+# A question longer than this does not fit on the full screen.
+MOST_LINES = 17
+
+
+class Question:
+    """One exam question.
+
+    Attributes:
+        world: the world it comes from, which is its topic.
+        text: the question, with its code and options.
+        answer: the right output, or the right letter.
+        typed_output: True if the answer is a program's output, of any number of lines.
+    """
+
+    def __init__(self, world, text, answer, typed_output):
+        """Remember the parts of the question."""
+        self.world = world
+        self.text = text
+        self.answer = answer
+        self.typed_output = typed_output
+
+    def is_right(self, typed):
+        """Return True if the typed answer is right."""
+        if self.typed_output:
+            return normalise_output(typed) == normalise_output(self.answer)
+        return typed.strip().upper() == self.answer
+
+
+def numbered(code):
+    """Return the lines of `code`, numbered."""
+    return [f"{number:>3} | {line}" for number, line in enumerate(code.strip("\n").split("\n"), 1)]
+
+
+def questions_of(level):
+    """Return the exam questions of one level."""
+    found = []
+    for wave in level.waves:
+        if wave.mode == "predict":
+            lines = ["What does this program print?"] + numbered(wave.code)
+            found.append(Question(level.world, "\n".join(lines), wave.answer, True))
+        for item in wave.questions:
+            lines = [item["ask"].strip()]
+            if "code" in item:
+                lines = lines + numbered(item["code"])
+            lines = lines + [f"  {letter}  {option}" for letter, option in zip(LETTERS, item["options"])]
+            found.append(Question(level.world, "\n".join(lines), item["answer"], False))
+    return [question for question in found if len(question.text.split("\n")) <= MOST_LINES]
+
+
+def finished_worlds(levels, cleared):
+    """Return the numbers of the worlds whose levels are all cleared."""
+    worlds = {level.world for level in levels}
+    return {world for world in worlds
+            if all(level.id in cleared for level in levels if level.world == world)}
+
+
+def build_pool(levels, cleared):
+    """Return every question the player may be asked.
+
+    These are from finished worlds; before the first world is finished, from
+    the cleared levels.
+    """
+    worlds = finished_worlds(levels, cleared)
+    pool = []
+    for level in levels:
+        if level.world in worlds or (not worlds and level.id in cleared):
+            pool.extend(questions_of(level))
+    return pool
+
+
+def result_text(asked, right, seconds_used):
+    """Return the result screen: a score for each topic and the total.
+
+    `asked` are the questions of the exam, `right` those answered correctly.
+    """
+    lines = ["EXAM RESULT", ""]
+    for world in sorted({question.world for question in asked}):
+        total = sum(1 for question in asked if question.world == world)
+        good = sum(1 for question in right if question.world == world)
+        lines.append(f"  World {world} {WORLD_NAMES.get(world, ''):<20} {good}/{total}")
+    share = round(100 * len(right) / len(asked))
+    minutes, seconds = divmod(int(seconds_used), 60)
+    lines.extend(["", f"  Total {len(right)}/{len(asked)} ({share} %) in {minutes}:{seconds:02d}"])
+    return "\n".join(lines)
+
+
+def ask_question(question, heading, ask):
+    """Show one question and return what the player typed as the answer.
+
+    An output is typed line by line and ends with an empty line.
+    """
+    screen = f"{heading}\n\n{question.text}"
+    if not question.typed_output:
+        return ask(screen + "\nType a letter.")
+    typed = []
+    while True:
+        shown = screen + "\nType the output. An empty line ends it.\n" + "\n".join(typed[-4:])
+        line = ask(shown)
+        if line == "":
+            return "\n".join(typed)
+        typed.append(line)
+
+
+def run_exam(pool, ask, show, rng=None, clock=time.monotonic):
+    """Hold one exam and show its result.
+
+    `ask(text)` shows a screen and returns the typed line; `show(text)` shows
+    a screen. Ctrl-D ends the exam early. Questions not answered in time count
+    as wrong.
+    """
+    rng = rng or random.Random()
+    asked = rng.sample(pool, min(QUESTION_COUNT, len(pool)))
+    right = []
+    started = clock()
+    for number, question in enumerate(asked, start=1):
+        left = EXAM_SECONDS - (clock() - started)
+        if left <= 0:
+            break
+        heading = f"Question {number} of {len(asked)} · {int(left // 60)}:{int(left % 60):02d} left"
+        try:
+            typed = ask_question(question, heading, ask)
+        except EOFError:
+            break
+        # An answer that arrives after the time is up does not count.
+        if clock() - started <= EXAM_SECONDS and question.is_right(typed):
+            right.append(question)
+    show(result_text(asked, right, min(clock() - started, EXAM_SECONDS)))
