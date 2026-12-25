@@ -1,7 +1,11 @@
 """Run every exam question and compare the result with its stored answer."""
 
+import ast
 import contextlib
 import io
+import json
+import os
+import subprocess
 import sys
 import unittest
 
@@ -12,6 +16,8 @@ from grader.checks import normalise_output
 from grader.progression import check_code, load_curriculum
 
 WEEKS = [34, 35, 36, 37, 38, 39, 41, 42, 43, 44, 45]
+# Questions aimed at per course week (docs/design/phase-9-exam-bank.md).
+WEIGHTS = dict(zip(WEEKS, [50, 55, 40, 40, 50, 45, 45, 40, 45, 45, 45]))
 FILE_NAME = "<question>"
 
 
@@ -48,6 +54,16 @@ def trace(code, line, watch):
     finally:
         sys.settrace(old)
     return "\n".join(seen)
+
+
+def shape(code):
+    """Return the syntax tree of `code`, so comments and layout do not count."""
+    return ast.dump(ast.parse(code.strip("\n")))
+
+
+def every_output():
+    """Return what each question's code prints, as a list in bank order."""
+    return [run(item["code"].strip("\n"), {"__name__": "__main__"}) for item in load_bank()]
 
 
 class ExamBankTest(unittest.TestCase):
@@ -91,9 +107,39 @@ class ExamBankTest(unittest.TestCase):
                 self.assertGreaterEqual(kinds.count(kind), 2, (week, kind))
 
     def test_no_duplicates(self):
-        """No two questions show the same code."""
-        codes = [item["code"].strip("\n") for item in self.bank]
+        """No two questions have the same code, however it is laid out."""
+        codes = [shape(item["code"]) for item in self.bank]
         self.assertEqual(len(codes), len(set(codes)))
+
+    def test_no_repeat_of_level_waves(self):
+        """No question repeats a predict wave of a level."""
+        waves = {shape(wave.code) for level in load_levels(LEVELS_FOLDER)
+                 for wave in level.waves if wave.mode == "predict" and not wave.files}
+        self.assertEqual([item["code"] for item in self.bank if shape(item["code"]) in waves], [])
+
+    def test_weeks_are_weighted(self):
+        """Each week has close to its share of the bank."""
+        for week, wanted in WEIGHTS.items():
+            count = sum(1 for item in self.bank if item["week"] == week)
+            self.assertLessEqual(abs(count - wanted), 6, (week, count, wanted))
+
+    def test_options_differ(self):
+        """An explain question has three different options."""
+        for item in self.bank:
+            if item["kind"] == "explain":
+                self.assertEqual(len(set(item["options"])), 3, item["ask"])
+
+    def test_outputs_do_not_depend_on_the_hash_seed(self):
+        """Another Python process prints the same, so no answer is left to chance."""
+        program = ("import json; from tests.test_exam_bank import every_output; "
+                   "print(json.dumps(every_output()))")
+        printed = []
+        for seed in ("1", "2"):
+            done = subprocess.run([sys.executable, "-c", program], capture_output=True, text=True,
+                                  cwd=LEVELS_FOLDER.parent, check=True,
+                                  env={**os.environ, "PYTHONHASHSEED": seed})
+            printed.append(json.loads(done.stdout))
+        self.assertEqual(printed[0], printed[1])
 
     def test_fits_and_uses_taught_code(self):
         """A question fits the screen and uses only what its level allows."""
