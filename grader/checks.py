@@ -299,6 +299,8 @@ def check_expected_stdout_contains(test, code, time_limit=DEFAULT_TIME_LIMIT):
     """Every text in test["expected_stdout_contains"] must appear in the output."""
     pieces = test["expected_stdout_contains"]
     name = "prints " + ", ".join(pieces) + values_note(test) + input_note(test)
+    # The name is one line of the results, also when a piece has several.
+    name = name.replace("\n", " / ")
     code, problem = code_for_test(test, code)
     if problem:
         return CheckResult(False, name, problem)

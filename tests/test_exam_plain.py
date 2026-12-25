@@ -17,3 +17,15 @@ class PlainExamTest(unittest.TestCase):
                   lambda prompt: next(typed), written.append)
         self.assertEqual(sum("What is printed?" in text for text in written), 1)
         self.assertIn("Total 1/1", written[-1])
+
+    def test_the_result_starts_on_a_new_line_after_ctrl_d(self):
+        """Ctrl-D leaves the cursor on the prompt, so an empty line is written first."""
+        written = []
+
+        def end_of_input(prompt):
+            """Press Ctrl-D."""
+            raise EOFError
+
+        hold_exam([Question(1, "What is printed?", "1", True)], end_of_input, written.append)
+        result = next(number for number, text in enumerate(written) if "EXAM RESULT" in text)
+        self.assertEqual(written[result - 1], "")

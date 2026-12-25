@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-from engine.exam import run_exam
+from engine.exam import fit_screen, run_exam
 from engine.autosave import AutoSaver
 from engine.game_state import GameState
 from engine.level_pack import LevelError, load_levels
@@ -82,9 +82,15 @@ def hold_exam(pool, read_line, write, display=None, timed=True):
             # An empty screen: the question is already on the screen.
             if screen:
                 write(screen)
-            return read_line("> ")
+            try:
+                return read_line("> ")
+            except EOFError:
+                # Ctrl-D leaves the cursor on the prompt: the result starts on a new line.
+                write("")
+                raise
         display.buttons = None
-        display.draw(screen.split("\n"))
+        body, status, footer = fit_screen(screen, display.height())
+        display.draw(body, status, footer)
         return display.read(display.read_line, "> ")
 
     def show(screen):

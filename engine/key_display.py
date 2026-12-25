@@ -130,15 +130,18 @@ class KeyDisplay:
         """Return how many rows the body has."""
         return body_height(self.size()[1])
 
-    def draw(self, body, status=""):
-        """Draw a whole screen: the HUD, `body` (a list of lines) and a status line."""
+    def draw(self, body, status="", footer=""):
+        """Draw a whole screen: the HUD, `body` (a list of lines) and a status line.
+
+        `footer` is the line under the status, on a screen without buttons.
+        """
         columns, rows = self.size()
         if columns < MIN_COLUMNS or rows < MIN_ROWS:
             self.write("\x1b[2J\x1b[H" + too_small_message(columns, rows))
             self.last_frame = None
             return
         if self.buttons is None:
-            frame = compose_screen(self.hud(), body, status, rows)
+            frame = compose_screen(self.hud(), body, status, rows, footer)
         else:
             frame = key_screen(self.hud(), body, status, rows, self.buttons, self.keys_footer)
         self.last_frame = frame
@@ -356,6 +359,10 @@ class KeyDisplay:
         heading, body = title_and_body("STORY", lines)
         text = "\n".join(body)
         full_height = len(wrap_lines(body, WIDTH - 4))
+        # A story taller than the window is not typed: its end would be off
+        # the screen. The pages that come next show all of it.
+        if full_height + 2 > self.height():
+            return
 
         def show_prefix(prefix):
             """Draw the story as far as it has been typed."""
