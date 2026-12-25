@@ -198,7 +198,7 @@ brief = """
 In sensors.py write an ABC Sensor(name, raw) with abstract read() and report() giving "name: reading", plus HeatSensor (reading raw / 10) and LightSensor (raw * 2).
 Write BeaconTag(name), not a Sensor, whose report() gives "name: here".
 Write a Protocol Reportable with report(), and read_all(devices: list[Reportable]) returning the list of reports.
-Give every method and read_all a return type hint.
+Give read_all and every method a return type hint, with read() -> float in Sensor.
 In main.py, print each line of read_all for HeatSensor("core", 215), LightSensor("eye", 80) and BeaconTag("dock").
 """
 project = ["main.py", "sensors.py", "test_sensors.py"]

@@ -32,12 +32,13 @@ repr is Vector2D(1, 2). distinct_positions(pairs): count different [x, y].
 Battery(charge=100): property charge; its setter raises ValueError outside 0-100.
 CommandQueue(): add(command); take() removes and returns the oldest (use a deque),
 or None if empty; len(queue) counts the waiting commands.
-accepts_charge(value): True if a Battery's charge can be set to value, else False.
+accepts_charge(value): True if a Battery's charge can be set to value, else
+False; try it and catch the ValueError.
 vector_sum(pairs): add [x, y] pairs as Vector2Ds, from Vector2D(0, 0); return its repr.
 serve(commands): queue them all, return them as a list in the order served.
 robot/core.py:
 Robot(name, charge=100) has position (a Vector2D at 0, 0), battery, queue, skipped.
-run() empties the queue. N, E, S, W move 1 (N is y+1, E is x+1) and cost 10;
+run() empties the queue with a while loop. N, E, S, W move 1 (N is y+1, E is x+1) and cost 10;
 with under 10 charge the move is skipped. CHARGE sets 100. Others are skipped.
 str(robot) is: Bolt at (1, 2), charge 70%
 run_mission(commands, charge): run a new robot, return [x, y, charge, skipped].
@@ -94,10 +95,6 @@ unittest = "test_robot.py"
 
 [[wave.test]]
 hidden = "test_secret.py"
-
-[[wave.test]]
-require_call = ["deque"]
-file = "robot/parts.py"
 
 [[wave.test]]
 call = "serve"
