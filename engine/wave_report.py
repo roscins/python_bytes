@@ -133,14 +133,8 @@ def wrong_answer_mark(wave, answer):
     return Mark(min(difference[0], len(typed) - 1))
 
 
-def submit_report(level, submission, reward, progress):
-    """Return (panel lines, Mark or None) for a graded wave of a normal level."""
-    wave = submission.wave
-    result = submission.result
-    mark = None
-    lines = []
-    # The first two lines are the heading, which the panel's title replaces.
-    full = results_text(level, [submission], [], reward)[len(f"LEVEL {level.id} · RESULTS\n\n"):]
+def crash_of(wave, submission, result):
+    """Return (the traceback to mark in the editor or "", the files of a project or None)."""
     error_text = ""
     if wave.is_project():
         files = wave.as_project(submission.code).all_files()
@@ -152,8 +146,33 @@ def submit_report(level, submission, reward, progress):
             error_text = ""
         if broken:
             error_text = error_text or "SyntaxError"
-    elif wave.mode is None and "___" not in submission.code:
+        return error_text, files
+    if wave.mode is None and "___" not in submission.code:
         error_text = error_text_of(result, submission.code)
+    return error_text, None
+
+
+def verdict_line(wave, result, progress, number):
+    """Return the first line of the panel: passed, or what to do now."""
+    if result.all_passed():
+        return f"{TICK} Wave {number} passed!"
+    if progress.revealed[number - 1]:
+        return f"Wave {number} is done: Snek shows the output below."
+    if wave.mode == "predict" or wave.is_quiz():
+        left = GUESSES_BEFORE_REVEAL - progress.wave_attempts[number - 1]
+        return f"Not yet. Wrong guesses left before Snek shows the output: {left}"
+    return "Not yet. Fix it and press Ctrl-S again. Ctrl-T buys a hint."
+
+
+def submit_report(level, submission, reward, progress):
+    """Return (panel lines, Mark or None) for a graded wave of a normal level."""
+    wave = submission.wave
+    result = submission.result
+    mark = None
+    lines = []
+    # The first two lines are the heading, which the panel's title replaces.
+    full = results_text(level, [submission], [], reward)[len(f"LEVEL {level.id} · RESULTS\n\n"):]
+    error_text, files = crash_of(wave, submission, result)
     if error_text:
         if wave.is_project():
             lines, mark = explain_project_error(error_text, files)
@@ -167,16 +186,7 @@ def submit_report(level, submission, reward, progress):
         lines = full.split("\n")
         if wave.mode == "predict" and not result.all_passed():
             mark = wrong_answer_mark(wave, submission.code)
-    number = submission.number
-    if result.all_passed():
-        lines.insert(0, f"{TICK} Wave {number} passed!")
-    elif progress.revealed[number - 1]:
-        lines.insert(0, f"Wave {number} is done: Snek shows the output below.")
-    elif wave.mode == "predict" or wave.is_quiz():
-        left = GUESSES_BEFORE_REVEAL - progress.wave_attempts[number - 1]
-        lines.insert(0, f"Not yet. Wrong guesses left before Snek shows the output: {left}")
-    else:
-        lines.insert(0, "Not yet. Fix it and press Ctrl-S again. Ctrl-T buys a hint.")
+    lines.insert(0, verdict_line(wave, result, progress, submission.number))
     return lines, mark
 
 

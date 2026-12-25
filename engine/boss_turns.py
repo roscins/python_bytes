@@ -62,6 +62,22 @@ def safe_problem(result):
     return ""
 
 
+def win_frames(state, level, fight, submissions, hp_before, lives_before):
+    """Record the win and return the frames: the health draining, then the reward."""
+    reward = apply_submission(state, level, submissions)
+    state.boss_fight = None
+    # The fight is over: the next typed line is a command, not boss code.
+    state.coding = False
+    frames = drain_or_text(fight, hp_before, 0, lives_before, state.plain)
+    lines = ["BOSS DEFEATED."]
+    lines.extend(reward_lines(level, reward))
+    following = next_level_to_play(state)
+    if following is not None and not state.keys:
+        lines.append(f"Next: play {following.id}")
+    frames[-1] = frames[-1] + "\n\n" + "\n".join(lines)
+    return frames
+
+
 def submit_to_boss(state, level):
     """Grade the player's boss file and update the fight; return text or frames to show."""
     fight = state.boss_fight
@@ -85,18 +101,7 @@ def submit_to_boss(state, level):
     outcome = fight.submit_result(submission.result)
 
     if outcome == WON:
-        reward = apply_submission(state, level, submissions)
-        state.boss_fight = None
-        # The fight is over: the next typed line is a command, not boss code.
-        state.coding = False
-        frames = drain_or_text(fight, hp_before, 0, lives_before, state.plain)
-        lines = ["BOSS DEFEATED."]
-        lines.extend(reward_lines(level, reward))
-        following = next_level_to_play(state)
-        if following is not None and not state.keys:
-            lines.append(f"Next: play {following.id}")
-        frames[-1] = frames[-1] + "\n\n" + "\n".join(lines)
-        return frames
+        return win_frames(state, level, fight, submissions, hp_before, lives_before)
 
     # Otherwise the outcome is HIT (a life lost) or RESTART (the last life lost).
     if outcome == RESTART:

@@ -94,6 +94,27 @@ def question_lines(wave, color=False):
     return lines
 
 
+def answer_heading(wave, plain, color):
+    """Return what comes between the task and the typed text: what to read and answer."""
+    # A predict wave shows the code to read; the player types its output.
+    if wave.mode == "predict" and wave.code is not None:
+        return ["", "Read this code:", *code_lines(wave.code, color), "",
+                "YOUR ANSWER (what it prints):"]
+    if wave.mode == "review":
+        lines = ["", *numbered_code("\n".join(wave.code_lines()), plain, color), ""]
+        for letter, category in zip(LETTERS, wave.categories):
+            lines.append(f"   {letter}) {category}")
+        lines.append("")
+        lines.append(f"YOUR ANSWERS (line: letter, one for each of {len(wave.faults)} faults):")
+        if wave.takes_comments():
+            lines.append("You may add a comment, not graded: 4: a # why it is wrong")
+        return lines
+    if wave.is_quiz():
+        return [*question_lines(wave, color), "",
+                "YOUR ANSWERS (number: letter, for example 1: a):"]
+    return ["", "YOUR CODE:"]
+
+
 def wave_screen_text(level, number, buffer_text, plain=False, color=False):
     """Return the screen of one wave: its goal, its task and the numbered code typed so far."""
     wave = level.waves[number - 1]
@@ -107,30 +128,7 @@ def wave_screen_text(level, number, buffer_text, plain=False, color=False):
         lines.append(line.strip())
     if wave.files:
         lines.append(files_line(wave, keys=False))
-    # A predict wave shows the code to read; the player types its output.
-    if wave.mode == "predict" and wave.code is not None:
-        lines.append("")
-        lines.append("Read this code:")
-        lines.extend(code_lines(wave.code, color))
-        lines.append("")
-        lines.append("YOUR ANSWER (what it prints):")
-    elif wave.mode == "review":
-        lines.append("")
-        lines.extend(numbered_code("\n".join(wave.code_lines()), plain, color))
-        lines.append("")
-        for letter, category in zip(LETTERS, wave.categories):
-            lines.append(f"   {letter}) {category}")
-        lines.append("")
-        lines.append(f"YOUR ANSWERS (line: letter, one for each of {len(wave.faults)} faults):")
-        if wave.takes_comments():
-            lines.append("You may add a comment, not graded: 4: a # why it is wrong")
-    elif wave.is_quiz():
-        lines.extend(question_lines(wave, color))
-        lines.append("")
-        lines.append("YOUR ANSWERS (number: letter, for example 1: a):")
-    else:
-        lines.append("")
-        lines.append("YOUR CODE:")
+    lines.extend(answer_heading(wave, plain, color))
     if buffer_text.strip() == "":
         lines.append("    (nothing yet: type your first line)")
     else:

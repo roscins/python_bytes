@@ -655,24 +655,10 @@ def get_questions(table, place):
     return questions
 
 
-def check_test(test, place):
-    """Raise LevelError if one [[wave.test]] table cannot be graded.
-
-    A test has exactly one key from TEST_KINDS, which says what kind of test
-    it is. require and forbid must name real Python AST node types, such as
-    "While", and a call test needs an expected value.
-    """
-    kinds = []
-    for kind in TEST_KINDS:
-        if kind in test:
-            kinds.append(kind)
-    if len(kinds) != 1:
-        raise LevelError(f"{place}: a test needs exactly one of {TEST_KINDS}, found {kinds}")
-    kind = kinds[0]
-
+def check_test_value(test, kind, place):
+    """Raise LevelError if what the test of this kind asks for is missing or wrong."""
     if kind in ("require", "forbid"):
-        node_types = get_list_of_text(test, kind, place)
-        for node_type in node_types:
+        for node_type in get_list_of_text(test, kind, place):
             if not isinstance(getattr(ast, node_type, None), type):
                 raise LevelError(f"{place}: {node_type!r} is not a Python AST node type")
     if kind == "call":
@@ -698,17 +684,40 @@ def check_test(test, place):
         get_text(test, "expected_stdout", place)
     if kind == "expected_stdout_contains":
         get_list_of_text(test, "expected_stdout_contains", place)
+
+
+def check_values(test, kind, place):
+    """Raise LevelError if the test's `values` table cannot be used."""
+    if kind not in ("expected_stdout", "expected_stdout_contains", "expected_file"):
+        raise LevelError(f"{place}: values only goes with an output test")
+    if not isinstance(test["values"], dict) or not test["values"]:
+        raise LevelError(f"{place}: values must be a table, like {{ capacity = 400 }}")
+    for value in test["values"].values():
+        if not is_test_value(value):
+            raise LevelError(
+                f"{place}: a value must be text, a number, true, false or a list of these")
+
+
+def check_test(test, place):
+    """Raise LevelError if one [[wave.test]] table cannot be graded.
+
+    A test has exactly one key from TEST_KINDS, which says what kind of test
+    it is. require and forbid must name real Python AST node types, such as
+    "While", and a call test needs an expected value.
+    """
+    kinds = []
+    for kind in TEST_KINDS:
+        if kind in test:
+            kinds.append(kind)
+    if len(kinds) != 1:
+        raise LevelError(f"{place}: a test needs exactly one of {TEST_KINDS}, found {kinds}")
+    kind = kinds[0]
+
+    check_test_value(test, kind, place)
     if "stdin" in test:
         get_text(test, "stdin", place)
     if "values" in test:
-        if kind not in ("expected_stdout", "expected_stdout_contains", "expected_file"):
-            raise LevelError(f"{place}: values only goes with an output test")
-        if not isinstance(test["values"], dict) or not test["values"]:
-            raise LevelError(f"{place}: values must be a table, like {{ capacity = 400 }}")
-        for value in test["values"].values():
-            if not is_test_value(value):
-                raise LevelError(
-                    f"{place}: a value must be text, a number, true, false or a list of these")
+        check_values(test, kind, place)
 
 
 def check_catches_table(wanted, place):

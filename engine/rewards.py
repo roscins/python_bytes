@@ -145,6 +145,16 @@ def update_wave(state, progress, submission):
     return coins
 
 
+def update_best_score(level, progress):
+    """Raise the best score of the level if the waves now add up to more."""
+    quality = None
+    if has_build_wave(level):
+        quality = progress.best_quality
+    score = level_score(level.waves, progress.scored_shares(), quality)
+    if score > progress.best_score:
+        progress.best_score = score
+
+
 def apply_submission(state, level, submissions):
     """Update the player's progress after `submissions` of `level` were graded.
 
@@ -160,12 +170,7 @@ def apply_submission(state, level, submissions):
         if submission.result is not None:
             coins = coins + update_wave(state, progress, submission)
 
-    quality = None
-    if has_build_wave(level):
-        quality = progress.best_quality
-    score = level_score(level.waves, progress.scored_shares(), quality)
-    if score > progress.best_score:
-        progress.best_score = score
+    update_best_score(level, progress)
 
     multiplier = combo_multiplier(state.combo)
     xp_gained = xp_for(old_best, progress.best_score, multiplier)
