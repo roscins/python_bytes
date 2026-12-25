@@ -110,8 +110,9 @@ class TestStartup(unittest.TestCase):
         def missing(name):
             raise ImportError(name)
 
-        self.assertFalse(enable_line_editing(missing))
-        self.assertTrue(enable_line_editing(lambda name: None))
+        self.assertFalse(enable_line_editing(missing, platform="linux"))
+        self.assertTrue(enable_line_editing(lambda name: None, platform="linux"))
+        self.assertFalse(enable_line_editing(lambda name: None, platform="darwin"))
 
 
 class TestFooterAndGoal(GameCase):
