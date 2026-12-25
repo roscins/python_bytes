@@ -1,0 +1,179 @@
+[level]
+id = "7-2"
+title = "Arguments and Unpacking"
+world = 7
+new_concepts = ["positional, keyword, keyword-only (*) and positional-only (/) parameters", "extended unpacking in assignment (a, *rest = ...)", "* and ** in calls and literals", "*args and **kwargs"]
+power_up = "deal"
+
+cutscene = '''
+# >> The dispatcher runs a card table. Commands arrive in every shape.
+first, *rest = ["AS", "7H", "KD"]
+print(first, rest)
+def order(verb, /, *args, loud=False, **kwargs):
+    """Show how the arguments of a command were received."""
+    print(verb, args, loud, kwargs)
+order("deal", "Ann", "Bo", loud=True, seat=2)
+cards = [*rest, "2C"]
+options = {"loud": True}
+order("hit", *cards, **{**options, "verb": "again"})
+def bet(player, *, chips):
+    """chips must be passed by name."""
+    print(player, chips)
+bet("Ann", chips=5)
+# >> Snek: "DISPATCHER READY. PLACE YOUR BETS."
+'''
+
+tips = [
+  "Parameters take arguments by position or by name. Before / only by position; after * or *args only by name.",
+  "first, *rest = deck gives first one item and rest a list of all the others.",
+  "In a call, *items spreads a list and **options a dict. [*a, *b] and {**a, **b} join them.",
+  "def f(*args, **kwargs): args is a tuple of extra positionals, kwargs a dict of extra named ones.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Deal two cards and keep the rest of the deck."
+brief = '''
+Give first and second one card each, and put all the other cards in rest.
+Make table hold the cards of rest followed by "??".
+Then print the cards of rest on one line, separated by spaces.
+'''
+starter = '''
+deck = ["AS", "7H", "KD", "2C", "9S"]
+first, second, ___ = deck
+hand = [first, second]
+table = [___, "??"]
+print(table)
+print(___)
+'''
+reference = '''
+deck = ["AS", "7H", "KD", "2C", "9S"]
+first, second, *rest = deck
+hand = [first, second]
+table = [*rest, "??"]
+print(table)
+print(*rest)
+'''
+wrong = '''
+deck = ["AS", "7H", "KD", "2C", "9S"]
+first, second, *rest = deck
+hand = [first, second]
+table = [rest, "??"]
+print(table)
+print(rest)
+'''
+hints = [
+  "One star can collect many items, or spread them out.",
+  "A star goes in front of rest, in front of rest inside the list, and in front of rest in print().",
+  "The second line is: first, second, *rest = deck",
+]
+
+[[wave.test]]
+expected_stdout = "['KD', '2C', '9S', '??']\nKD 2C 9S\n"
+
+[[wave.test]]
+expected_stdout = "['JH', '4C', '??']\nJH 4C\n"
+values = { deck = ["QD", "3S", "JH", "4C"] }
+
+[[wave.test]]
+require = ["Starred"]
+
+[[wave]]
+kind = "build"
+goal = "Write command() so that it accepts any arguments."
+brief = '''
+Write command(name, ...): name is positional-only, loud is keyword-only with default False, and any other positional or named arguments are accepted as args and kwargs.
+It has a docstring and returns f"{name} {args} loud={loud} {kwargs}".
+Below the starter lines, print command() called with order and options unpacked into it.
+Then print command("bet", name=player).
+'''
+starter = '''
+order = ["hit", "Ann"]
+seat = 3
+options = {"loud": True, "seat": seat}
+player = "Bo"
+'''
+reference = '''
+# The dispatcher's command function
+order = ["hit", "Ann"]
+seat = 3
+options = {"loud": True, "seat": seat}
+player = "Bo"
+
+def command(name, /, *args, loud=False, **kwargs):
+    """Describe a command and every argument it came with."""
+    return f"{name} {args} loud={loud} {kwargs}"
+
+print(command(*order, **options))
+print(command("bet", name=player))
+'''
+wrong = '''
+# The dispatcher's command function
+order = ["hit", "Ann"]
+seat = 3
+options = {"loud": True, "seat": seat}
+player = "Bo"
+
+def command(name, loud=False, *args, **kwargs):
+    """Describe a command and every argument it came with."""
+    return f"{name} {args} loud={loud} {kwargs}"
+
+print(command(*order, **options))
+print(command("bet", name=player))
+'''
+hints = [
+  "Which marker ends the positional-only part? What must loud come after to be keyword-only?",
+  "The order is: name, /, *args, loud=False, **kwargs. In the call, use one star for order and two for options.",
+  "Start with: def command(name, /, *args, loud=False, **kwargs):",
+]
+
+[[wave.test]]
+expected_stdout = "hit ('Ann',) loud=True {'seat': 3}\nbet () loud=False {'name': 'Bo'}\n"
+
+[[wave.test]]
+expected_stdout = "deal ('Cy', 'Di') loud=True {'seat': 7}\nbet () loud=False {'name': 'Eve'}\n"
+values = { order = ["deal", "Cy", "Di"], seat = 7, player = "Eve" }
+
+[[wave.test]]
+call = "command"
+args = ["stand"]
+expected = "stand () loud=False {}"
+
+[[wave.test]]
+call = "command"
+args = ["split", true, 8]
+expected = "split (True, 8) loud=False {}"
+
+[[wave.test]]
+require = ["Starred"]
+
+[[wave]]
+kind = "debug"
+goal = "Type exactly what the program prints."
+mode = "predict"
+brief = "What does this program print? Type the output exactly."
+code = '''
+def deal(player, /, *cards, sep="-", **notes):
+    """Report one hand."""
+    print(player, len(cards), sep=sep)
+    print(notes)
+
+top, *middle, bottom = ["AS", "7H", "KD", "2C"]
+print(middle)
+deal("Ann", top, bottom, "+", player="Bo")
+extra = {"sep": ":", "bet": 5}
+deal("Cy", *middle, **extra)
+'''
+answer = "['7H', 'KD']\nAnn-3\n{'player': 'Bo'}\nCy:2\n{'bet': 5}"
+wrong = "['7H', 'KD']\nAnn+2\n{}\nCy:2\n{'sep': ':', 'bet': 5}"
+explanation = '''
+top and bottom take the ends, so middle is ['7H', 'KD'].
+"+" is positional, so it is a third card; sep can only be given by name.
+player is positional-only, so player="Bo" goes into notes.
+**extra passes sep=":" and bet=5; sep has its own parameter, so only bet is left in notes.
+'''
+hints = [
+  "For each argument, ask: which parameter catches it?",
+  "An extra positional always lands in cards. A name before / can be reused in notes.",
+  "The second line of the output is Ann-3.",
+]

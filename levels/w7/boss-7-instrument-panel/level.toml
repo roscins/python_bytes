@@ -1,0 +1,184 @@
+[level]
+id = "boss-7"
+title = "The Instrument Panel"
+world = 7
+boss = true
+time_limit = 1800
+sprite = "boss-instrument-panel"
+
+cutscene = '''
+# >> Under the Foundry floor, a dead panel of dials blinks once.
+def make_dial():
+    reading = 0
+
+    def turn():
+        nonlocal reading
+        reading += 1
+        return reading
+
+    return turn
+
+
+dial = make_dial()
+print(f"DIAL: {dial()} {dial()} {dial()}")
+# >> Snek: "IT REMEMBERS. NOW MAKE EVERY PART REPORT, TECHNICIAN."
+'''
+
+[[wave]]
+kind = "boss"
+goal = "Build the instrumented robot-control package."
+project = ["main.py", "panel/__init__.py", "panel/instruments.py", "panel/decorators.py", "panel/core.py", "test_panel.py"]
+readonly = ["test_panel.py"]
+brief = """
+panel/instruments.py:
+make_counter(): returns a function giving 1, 2, 3, ... on each call.
+make_odometer(start=0): returns add(*steps), which returns the running total.
+make_scalers(factors): a list of functions; each multiplies by its own factor.
+counter_run(names): one counter per name; list the count after each name.
+odometer_run(start, batches): add each batch (a list) to one odometer; list totals.
+scale_all(factors, value): value through every scaler, as a list.
+panel/decorators.py (keep each function's name and docstring):
+counted(func): wrapper.calls holds how often it was called.
+logged(log, tag): after each call, append f"{tag} {result}" to log.
+retry(times): on ValueError try again, times tries in all, then let it raise.
+flaky_run(failures, times): a function start() that appends JAM to a new log and
+raises ValueError for its first failures calls, then returns OK. Decorate it with
+retry(times) above logged(log, "PART"). Call it, append FAILED if it raises, and
+return the log.
+panel/core.py:
+make_robot(charge=100): returns (execute, status), closures over x, y, charge.
+execute(command): N, E, S, W move 1 (N is y+1, E is x+1) and cost 10; CHARGE
+sets 100. Returns "N ok", or "N skipped" if unknown or under 10 charge.
+status(): returns [x, y, charge].
+run_mission(commands, charge=100): new robot, execute wrapped in counted and
+logged with tag LOG: execute = counted(logged(log, "LOG")(execute)). Returns [x, y, charge, calls, log].
+ok_summary(log): the entries ending in " ok", joined with ", "; use filter,
+a lambda and functools.reduce.
+route_count(east, north): shortest grid routes from (0, 0); 1 if either is 0.
+Large inputs must be fast.
+main.py:
+Start with at least 3 comment lines of plan. Under a main guard, read a name, a
+charge and a line of space-separated commands with input() (no prompt text).
+Print: Bolt at (1, 2), charge 70%
+then each log entry on its own line, then COMMANDS 3, which counts every
+command, skipped ones too.
+test_panel.py is read-only: it shows part of what is checked.
+"""
+hints = [
+  "A closure that changes a remembered number needs nonlocal. A function made inside a loop looks up the loop variable only when it is called.",
+  "A decorator with arguments is three functions deep. Put @wraps(func) on the wrapper and pass *args and **kwargs through.",
+  "For the scalers, write make_scaler(factor) and call it once per factor. For route_count, use @lru_cache and add the routes from the two points before.",
+]
+
+[[wave.test]]
+unittest = "test_panel.py"
+
+[[wave.test]]
+hidden = "test_secret.py"
+
+[[wave.test]]
+call = "counter_run"
+module = "panel.instruments"
+args = [["a", "b", "a", "a", "c", "b"]]
+expected = [1, 1, 2, 3, 1, 2]
+
+[[wave.test]]
+call = "odometer_run"
+module = "panel.instruments"
+args = [7, [[1, 2], [], [-4], [5, 5, 5]]]
+expected = [10, 10, 6, 21]
+
+[[wave.test]]
+call = "scale_all"
+module = "panel.instruments"
+args = [[2, 5, -1], 3]
+expected = [6, 15, -3]
+
+[[wave.test]]
+call = "flaky_run"
+module = "panel.decorators"
+args = [2, 3]
+expected = ["JAM", "JAM", "PART OK"]
+
+[[wave.test]]
+call = "flaky_run"
+module = "panel.decorators"
+args = [3, 3]
+expected = ["JAM", "JAM", "JAM", "FAILED"]
+
+[[wave.test]]
+call = "flaky_run"
+module = "panel.decorators"
+args = [0, 1]
+expected = ["PART OK"]
+
+[[wave.test]]
+call = "run_mission"
+module = "panel.core"
+args = [["N", "N", "E", "W", "S", "E"], 100]
+expected = [1, 1, 40, 6, ["LOG N ok", "LOG N ok", "LOG E ok", "LOG W ok", "LOG S ok", "LOG E ok"]]
+
+[[wave.test]]
+call = "run_mission"
+module = "panel.core"
+args = [["N", "JUMP", "E", "CHARGE", "W"], 15]
+expected = [-1, 1, 90, 5, ["LOG N ok", "LOG JUMP skipped", "LOG E skipped", "LOG CHARGE ok", "LOG W ok"]]
+
+[[wave.test]]
+call = "run_mission"
+module = "panel.core"
+args = [[], 50]
+expected = [0, 0, 50, 0, []]
+
+[[wave.test]]
+call = "route_count"
+module = "panel.core"
+args = [3, 2]
+expected = 10
+
+[[wave.test]]
+call = "route_count"
+module = "panel.core"
+args = [0, 9]
+expected = 1
+
+[[wave.test]]
+call = "route_count"
+module = "panel.core"
+args = [30, 30]
+expected = 118264581564861424
+
+[[wave.test]]
+stdin = "Bolt\n100\nN N E\n"
+expected_stdout = "Bolt at (1, 2), charge 70%\nLOG N ok\nLOG N ok\nLOG E ok\nCOMMANDS 3\n"
+
+[[wave.test]]
+stdin = "Rivet\n10\nW DANCE S CHARGE S\n"
+expected_stdout = "Rivet at (-1, -1), charge 90%\nLOG W ok\nLOG DANCE skipped\nLOG S skipped\nLOG CHARGE ok\nLOG S ok\nCOMMANDS 5\n"
+
+[[wave.test]]
+require = ["Nonlocal"]
+file = "panel/instruments.py"
+
+[[wave.test]]
+require = ["Nonlocal"]
+file = "panel/core.py"
+
+[[wave.test]]
+call = "ok_summary"
+module = "panel.core"
+args = [["LOG N ok", "LOG E skipped", "LOG W ok"]]
+expected = "LOG N ok, LOG W ok"
+
+[[wave.test]]
+call = "ok_summary"
+module = "panel.core"
+args = [[]]
+expected = ""
+
+[[wave.test]]
+require = ["Lambda"]
+file = "panel/core.py"
+
+[[wave.test]]
+require_plan = 3

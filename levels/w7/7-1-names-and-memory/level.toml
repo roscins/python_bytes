@@ -1,0 +1,217 @@
+[level]
+id = "7-1"
+title = "Names and Memory"
+world = 7
+new_concepts = ["names and objects: id(), is and interning", "reference counting with sys.getrefcount", "dynamic versus static typing", "shared references, copy.copy versus copy.deepcopy"]
+power_up = "memory-map"
+
+cutscene = '''
+import copy
+import sys
+# >> Two robots, one memory bank. Bolt writes; Snek's notes change.
+bank = [["dock"], ["charge"]]
+bolt = bank                       # a second name, not a second list
+print(bolt is bank, id(bolt) == id(bank))
+before = sys.getrefcount(bank)
+spare = bank                      # one more reference
+print(sys.getrefcount(bank) - before)
+shallow = copy.copy(bank)         # new outer list, same inner lists
+deep = copy.deepcopy(bank)        # new lists all the way down
+bolt[0].append("dance")
+print(shallow[0], deep[0])
+word = "".join(["do", "ck"])
+print(sys.intern(word) is sys.intern("dock"))
+slot = 7                          # a name has no fixed type
+print(type(slot))
+slot = "seven"                    # the same name, a new object
+print(type(slot))
+# >> Snek: "ONE BANK. TWO NAMES. I SEE IT NOW."
+'''
+
+tips = [
+  "A name refers to an object. a is b asks if both mean one object, identified by id(a). sys.intern(text) gives one shared object for equal texts.",
+  "sys.getrefcount(x) counts the references to x. The number itself varies, so compare it before and after.",
+  "Python is dynamically typed: objects have types, names do not. In a statically typed language a variable keeps one type.",
+  "b = a shares one object. copy.copy(a) copies the outer container only; copy.deepcopy(a) copies what is inside too.",
+]
+
+[[wave]]
+kind = "fill-in"
+goal = "Give Bolt its own plan, all the way down."
+brief = "Fill in the blanks so bolt_plan is a full copy of plan, and the last line asks whether both first steps are one object."
+starter = '''
+steps = ["scan", "lift"]
+import copy
+plan = [steps, ["charge"]]
+bolt_plan = ___
+bolt_plan[0].append("dance")
+print(plan)
+print(bolt_plan)
+print(bolt_plan[0] ___ plan[0])
+'''
+reference = '''
+steps = ["scan", "lift"]
+import copy
+plan = [steps, ["charge"]]
+bolt_plan = copy.deepcopy(plan)
+bolt_plan[0].append("dance")
+print(plan)
+print(bolt_plan)
+print(bolt_plan[0] is plan[0])
+'''
+wrong = '''
+steps = ["scan", "lift"]
+import copy
+plan = [steps, ["charge"]]
+bolt_plan = copy.copy(plan)
+bolt_plan[0].append("dance")
+print(plan)
+print(bolt_plan)
+print(bolt_plan[0] is plan[0])
+'''
+hints = [
+  "Which kind of copy also copies the lists inside the list?",
+  "The first blank calls a function from copy. The second is the word that compares objects, not values.",
+  "The first blank is: copy.deepcopy(plan)",
+]
+
+[[wave.test]]
+expected_stdout = "[['scan', 'lift'], ['charge']]\n[['scan', 'lift', 'dance'], ['charge']]\nFalse\n"
+
+[[wave.test]]
+expected_stdout = "[['weld'], ['charge']]\n[['weld', 'dance'], ['charge']]\nFalse\n"
+values = { steps = ["weld"] }
+
+[[wave.test]]
+require_call = ["copy.deepcopy"]
+
+[[wave.test]]
+require = ["Is"]
+
+[[wave]]
+kind = "build"
+goal = "Trace an alias, a deep copy, references and types."
+brief = """
+Make alias a second name for bank, make backup a deep copy of bank, then append 99 to bank[0].
+Print alias is bank, backup is bank and backup[0] is bank[0] on three lines, then print backup.
+Store sys.getrefcount(bank) in before, then make a list slots that holds bank robots times.
+Print how much the reference count of bank has grown since before.
+Bind reading to bank and print type(reading), then bind reading to len(bank) and print type(reading) again.
+"""
+starter = '''
+cells = [1, 2]
+robots = 2
+import copy
+import sys
+bank = [cells, [3]]
+'''
+reference = '''
+cells = [1, 2]
+robots = 2
+import copy
+import sys
+bank = [cells, [3]]
+
+# one object with two names, and one independent copy
+alias = bank
+backup = copy.deepcopy(bank)
+bank[0].append(99)
+print(alias is bank)
+print(backup is bank)
+print(backup[0] is bank[0])
+print(backup)
+
+# every slot is one more reference to bank
+before = sys.getrefcount(bank)
+slots = [bank] * robots
+print(sys.getrefcount(bank) - before)
+
+# a name can move to an object of another type
+reading = bank
+print(type(reading))
+reading = len(bank)
+print(type(reading))
+'''
+wrong = '''
+cells = [1, 2]
+robots = 2
+import copy
+import sys
+bank = [cells, [3]]
+
+# copy.copy still shares the inner lists
+alias = bank
+backup = copy.copy(bank)
+bank[0].append(99)
+print(alias is bank)
+print(backup is bank)
+print(backup[0] is bank[0])
+print(backup)
+before = sys.getrefcount(bank)
+slots = [bank] * robots
+print(sys.getrefcount(bank) - before)
+reading = bank
+print(type(reading))
+reading = len(bank)
+print(type(reading))
+'''
+hints = [
+  "Which of your names share an object with bank, and which have their own?",
+  "Do the copy before the append. Measure the count before you build slots, then subtract.",
+  "The list is: slots = [bank] * robots",
+]
+
+[[wave.test]]
+expected_stdout = "True\nFalse\nFalse\n[[1, 2], [3]]\n2\n<class 'list'>\n<class 'int'>\n"
+
+[[wave.test]]
+expected_stdout = "True\nFalse\nFalse\n[[7, 8], [3]]\n5\n<class 'list'>\n<class 'int'>\n"
+values = { cells = [7, 8], robots = 5 }
+
+[[wave.test]]
+require_call = ["copy.deepcopy", "sys.getrefcount", "type", "len"]
+
+[[wave.test]]
+require = ["Is"]
+
+[[wave.test]]
+require_comment = true
+
+[[wave]]
+kind = "debug"
+goal = "Type exactly what the program prints."
+mode = "predict"
+brief = "What does this program print? Type the output exactly."
+code = '''
+import copy
+import sys
+a = [[1], [2]]
+b = a
+c = copy.copy(a)
+d = copy.deepcopy(a)
+a[0].append(7)
+a.append([3])
+print(len(b), len(c), len(d))
+print(c[0])
+print(d[0])
+before = sys.getrefcount(d)
+e = d
+print(sys.getrefcount(d) - before)
+x = sys.intern("robo")
+y = sys.intern("".join(["ro", "bo"]))
+print(x is y)
+'''
+answer = "3 2 2\n[1, 7]\n[1]\n1\nTrue"
+wrong = "3 3 2\n[1, 7]\n[1]\n1\nFalse"
+explanation = '''
+b is another name for a, so it sees both changes: length 3.
+c is a shallow copy: its own outer list (length 2), but c[0] is the
+same inner list as a[0], so it shows [1, 7]. d is a deep copy and
+still holds [1]. e = d adds one reference, so the count grows by 1.
+sys.intern gives one shared object for equal texts, so x is y is True.
+'''
+hints = [
+  "For each of b, c and d, ask: which lists does it share with a?",
+  "A shallow copy has its own outer list but shares the inner ones. A new name adds one reference.",
+  "The first line of the output is: 3 2 2",
+]
