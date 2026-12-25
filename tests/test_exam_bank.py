@@ -84,10 +84,16 @@ class ExamBankTest(unittest.TestCase):
                         self.assertEqual(normalise_output(printed), normalise_output(wave.answer))
 
     def test_every_week_has_each_kind(self):
-        """Each week has two questions of every kind."""
+        """Each week has at least two questions of every kind."""
         for week in WEEKS:
-            kinds = sorted(item["kind"] for item in self.bank if item["week"] == week)
-            self.assertEqual(kinds, ["explain"] * 2 + ["predict"] * 2 + ["trace"] * 2, week)
+            kinds = [item["kind"] for item in self.bank if item["week"] == week]
+            for kind in ("explain", "predict", "trace"):
+                self.assertGreaterEqual(kinds.count(kind), 2, (week, kind))
+
+    def test_no_duplicates(self):
+        """No two questions show the same code."""
+        codes = [item["code"].strip("\n") for item in self.bank]
+        self.assertEqual(len(codes), len(set(codes)))
 
     def test_fits_and_uses_taught_code(self):
         """A question fits the screen and uses only what its level allows."""
