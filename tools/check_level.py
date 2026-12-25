@@ -25,7 +25,7 @@ PROJECT_FOLDER = Path(__file__).resolve().parent.parent
 if str(PROJECT_FOLDER) not in sys.path:
     sys.path.insert(0, str(PROJECT_FOLDER))
 
-from engine.level_pack import LevelError, load_level  # noqa: E402
+from engine.level_pack import LevelError, load_level, map_order  # noqa: E402
 from grader.level_limits import check_limits  # noqa: E402
 from grader.progression import (  # noqa: E402
     check_item,
@@ -150,7 +150,7 @@ def check_file(path, curriculum=None):
 def find_level_files(levels_folder):
     """Return the paths of every level file under `levels_folder`, in map order."""
     paths = []
-    for path in sorted(Path(levels_folder).glob("w*/*/" + LEVEL_FILE_NAME)):
+    for path in sorted(Path(levels_folder).glob("w*/*/" + LEVEL_FILE_NAME), key=map_order):
         paths.append(str(path))
     return paths
 
