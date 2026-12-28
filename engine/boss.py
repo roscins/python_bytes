@@ -54,6 +54,12 @@ class BossFight:
             return 0
         return left
 
+    def shown_time(self):
+        """Return the seconds left to put on the screen, or None if there is no time limit."""
+        if self.untimed:
+            return None
+        return self.time_left()
+
     def time_is_up(self):
         """Return True if the time limit has passed."""
         return self.time_left() <= 0

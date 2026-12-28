@@ -197,7 +197,7 @@ def do_play(state, arguments):
     previous = state.find_level(state.current_level)
     start_coding(state, level)
     if level.boss:
-        intro = join_screens([boss_intro_text(level, state.keys), start_boss_fight(state, level),
+        intro = join_screens([boss_intro_text(level, state.keys, untimed=state.accessible), start_boss_fight(state, level),
                               show_wave(state)])
     else:
         intro = join_screens([intro_text(level, state.keys), show_wave(state)])

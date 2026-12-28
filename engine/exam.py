@@ -126,10 +126,12 @@ def result_text(asked, right, seconds_used):
     return "\n".join(lines)
 
 
-def ask_question(question, heading, ask):
+def ask_question(question, heading, ask, redraw=True):
     """Show one question and return what the player typed as the answer.
 
-    An output is typed line by line and ends with an empty line.
+    An output is typed line by line and ends with an empty line. With
+    redraw=False (the plain mode) the question is shown once, and `ask` gets
+    "" for the lines after the first.
     """
     screen = f"{heading}\n\n{question.text}"
     if not question.typed_output:
@@ -137,13 +139,13 @@ def ask_question(question, heading, ask):
     typed = []
     while True:
         shown = screen + "\nType the output. An empty line ends it.\n" + "\n".join(typed[-3:])
-        line = ask(shown)
+        line = ask(shown if redraw or not typed else "")
         if line == "":
             return "\n".join(typed)
         typed.append(line)
 
 
-def run_exam(pool, ask, show, rng=None, clock=time.monotonic, timed=True):
+def run_exam(pool, ask, show, rng=None, clock=time.monotonic, timed=True, redraw=True):
     """Hold one exam and show its result.
 
     `ask(text)` shows a screen and returns the typed line; `show(text)` shows
@@ -162,7 +164,7 @@ def run_exam(pool, ask, show, rng=None, clock=time.monotonic, timed=True):
         if timed:
             heading = heading + f" · {int(left // 60)}:{int(left % 60):02d} left"
         try:
-            typed = ask_question(question, heading, ask)
+            typed = ask_question(question, heading, ask, redraw)
         except EOFError:
             break
         # An answer that arrives after the time is up does not count.
