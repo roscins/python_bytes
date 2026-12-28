@@ -1,5 +1,6 @@
 """Tests of the fuzzer itself (tools/fuzz.py)."""
 
+import sys
 import unittest
 
 if not sys.platform.startswith("linux"):
