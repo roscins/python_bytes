@@ -230,6 +230,7 @@ class TestWholeGameWithKeys(unittest.TestCase):
             self.assertIn("COINS 77", frame)
         self.play(["enter", "down", "enter", "down", "enter", "ctrl-d"], saved=saved)
         self.assertIn("COINS 10", screen_text(self.terminal))
+        self.assertNotIn("COINS 77", screen_text(self.terminal))
 
     def test_the_keyboard_is_put_back_after_an_error(self):
         """A crash inside the game."""
