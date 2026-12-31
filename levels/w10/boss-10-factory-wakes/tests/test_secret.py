@@ -54,3 +54,11 @@ class SecretTest(unittest.TestCase):
         jobs = [[3, 4], [4, 5], [2, 3]]
         self.assertEqual(best_value(jobs, 5), 7)
         self.assertEqual(best_value(jobs, 6), 8)
+
+
+    def test_other_events_change_nothing(self):
+        """stop does not clear a fault, and reset does not stop a running line."""
+        from factory.core import run_states
+
+        self.assertEqual(run_states(["start", "fault", "stop"])[-1], "FAULT")
+        self.assertEqual(run_states(["start", "reset"])[-1], "RUNNING")

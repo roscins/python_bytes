@@ -5,9 +5,15 @@ import re
 
 from engine.game_state import GameState
 from engine.save_file import load_progress
+from engine.screens import CONTINUE_PROMPT
 from tools.fuzzing.players import levels
 
 PLAIN_WIDTH = 80
+# Every prompt of the line mode. A pipe does not echo the typed line and its
+# Enter, so the next text starts on the prompt's row.
+PROMPTS = "|".join([r"> ", r"\.\.\. ", r"input \d+ > ", r" *\d+ \| ", re.escape(CONTINUE_PROMPT),
+                    re.escape("Press Enter to go back. "),
+                    re.escape("Type yes to start a new game: ")])
 # A traceback that names one of the game's own files.
 GAME_FRAME = re.compile(r'File "[^"\n]*/((?:engine|render|runner|grader|tools)/[\w/]+\.py|play\.py)",'
                         r' line \d+, in (\w+)')
@@ -39,7 +45,7 @@ def plain_problems(output):
         # A terminal shows only what follows the last carriage return.
         text = text.rstrip("\r").split("\r")[-1]
         # Prompts have no newline, so they are glued to what follows.
-        text = re.sub(r"^(?:> |\.\.\. |input \d+ > | *\d+ \| )+(?=.{0,80}$)", "", text)
+        text = re.sub(rf"^(?:{PROMPTS})+(?=.{{0,80}}$)", "", text)
         if len(text) <= PLAIN_WIDTH:
             continue
         players = re.search(r"Q{20}|Z{20}|🐍{10}|a{40}", text) or not text.isascii()

@@ -3,6 +3,7 @@ id = "boss-10"
 title = "The Factory Wakes"
 world = 10
 boss = true
+sprite = "boss-factory-wakes"
 time_limit = 1800
 
 cutscene = '''

@@ -31,8 +31,8 @@ TEST_KINDS = [
     "hidden",
 ]
 
-# Friendly names for the Python constructs levels ask for most. Any other
-# AST node type is shown by its own name.
+# Friendly names for the Python constructs the levels ask for or forbid. Any
+# other AST node type is shown by its own name.
 CONSTRUCT_NAMES = {
     "Call": "a function call",
     "Assign": "an assignment (=)",
@@ -60,6 +60,28 @@ CONSTRUCT_NAMES = {
     "JoinedStr": "an f-string",
     "Lambda": "a lambda",
     "ListComp": "a list comprehension",
+    "GeneratorExp": "a generator expression",
+    "IfExp": "a one-line if / else",
+    "Match": "a match statement",
+    "Add": "the + operator",
+    "FloorDiv": "the // operator",
+    "Mod": "the % operator",
+    "BitAnd": "the & operator",
+    "BitOr": "the | operator",
+    "BitXor": "the ^ operator",
+    "In": "the in operator",
+    "Is": "the is operator",
+    "keyword": "a keyword argument like tolerance=0.01",
+    "Starred": "a star before a name, like *rest",
+    "AnnAssign": "a type hint like count: int",
+    "Raise": "raise",
+    "Assert": "assert",
+    "Import": "import",
+    "ImportFrom": "from ... import",
+    "Global": "global",
+    "Nonlocal": "nonlocal",
+    "Yield": "yield",
+    "YieldFrom": "yield from",
 }
 
 # The files used for a function test: the player's code, a small script
@@ -214,6 +236,24 @@ def problem_with_run(result, time_limit=DEFAULT_TIME_LIMIT):
     return ""
 
 
+def exception_lines(error_text):
+    """Return the line that names the exception of each traceback in `error_text`, in order.
+
+    In a traceback the lines about places in the code are indented, so the
+    exception is on the first line that is not. Finding it like this works
+    for every exception, also one the player made: "robot.BatteryError: empty".
+    """
+    found = []
+    in_traceback = False
+    for line in error_text.splitlines():
+        if line.startswith("Traceback (most recent call last)"):
+            in_traceback = True
+        elif in_traceback and line and not line.startswith(" "):
+            found.append(line)
+            in_traceback = False
+    return found
+
+
 def traceback_of(test, result):
     """Return the traceback to keep for a crashed test.
 
@@ -299,6 +339,8 @@ def check_expected_stdout_contains(test, code, time_limit=DEFAULT_TIME_LIMIT):
     """Every text in test["expected_stdout_contains"] must appear in the output."""
     pieces = test["expected_stdout_contains"]
     name = "prints " + ", ".join(pieces) + values_note(test) + input_note(test)
+    # The name is one line of the results, also when a piece has several.
+    name = name.replace("\n", " / ")
     code, problem = code_for_test(test, code)
     if problem:
         return CheckResult(False, name, problem)
@@ -549,6 +591,39 @@ def check_require_comment(test, code):
     return CheckResult(False, name, "Add a # comment that says what your code does.")
 
 
+def imported_names(tree):
+    """Return {name in the code: full dotted name} for every import in `tree`."""
+    names = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.asname:
+                    names[alias.asname] = alias.name
+                else:
+                    first = alias.name.split(".")[0]
+                    names[first] = first
+        elif isinstance(node, ast.ImportFrom) and node.level == 0:
+            for alias in node.names:
+                names[alias.asname or alias.name] = f"{node.module}.{alias.name}"
+    return names
+
+
+def names_of_call(written, imports):
+    """Return every name a call written as `written` goes by.
+
+    The same function can be imported in more than one way: after
+    `from heapq import heappop`, heappop() is also heapq.heappop(), and after
+    `import pathlib`, pathlib.Path() is also Path().
+    """
+    names = {written}
+    first, dot, rest = written.partition(".")
+    if first in imports:
+        full = imports[first] + dot + rest
+        names.add(full)
+        names.add(full.split(".")[-1])
+    return names
+
+
 def check_require_call(test, code):
     """The code must call every name in test["require_call"], for example "csv.reader"."""
     wanted = test["require_call"]
@@ -556,10 +631,12 @@ def check_require_call(test, code):
     problem = parse_problem(code)
     if problem:
         return CheckResult(False, name, problem)
+    tree = ast.parse(code)
+    imports = imported_names(tree)
     called = set()
-    for node in ast.walk(ast.parse(code)):
+    for node in ast.walk(tree):
         if isinstance(node, ast.Call):
-            called.add(ast.unparse(node.func))
+            called.update(names_of_call(ast.unparse(node.func), imports))
     missing = [call for call in wanted if call not in called]
     if not missing:
         return CheckResult(True, name)
@@ -618,12 +695,15 @@ def check_unittest(test, code, time_limit=DEFAULT_TIME_LIMIT):
     if not failed:
         message = f"The tests did not run. {result.error_line()}".strip()
         return CheckResult(False, name, message, error_text=result.stderr)
-    message = "These tests fail: " + ", ".join(failed)
+    if "Failed to import test module" in result.stderr:
+        message = f"{test_file} could not start"
+    else:
+        message = "These tests fail: " + ", ".join(failed)
     # The exception says more than the test's name. No error_text is kept:
     # the failure is not a crash to mark in the editor.
-    reason = re.search(r"^\w*(?:Error|Exception): .*$", result.stderr, re.MULTILINE)
-    if reason is not None:
-        message = f"{message}. {reason.group(0)}"
+    reasons = exception_lines(result.stderr)
+    if reasons:
+        message = f"{message}. {reasons[0]}"
     return CheckResult(False, name, message)
 
 
@@ -642,7 +722,7 @@ def check_hidden(test, code, time_limit=DEFAULT_TIME_LIMIT):
     if result.timed_out:
         return CheckResult(False, name, problem_with_run(result, time_limit), timed_out=True)
     # The last exception line says what went wrong, without showing the test.
-    reasons = re.findall(r"^\w*(?:Error|Exception|Exit|Interrupt)\b.*$", result.stderr, re.MULTILINE)
+    reasons = exception_lines(result.stderr)
     message = reasons[-1] if reasons else result.error_line()
     return CheckResult(False, name, message)
 

@@ -16,7 +16,7 @@ from engine.codex import do_codex
 from engine.badges import do_badges
 from engine.shop import SKINS, do_buy, do_shop, do_wear
 from engine.ending import do_credits
-from engine.wave_report import self_check_lines
+from engine.wave_report import guesses_left_text, self_check_lines
 from engine.boss_turns import start_boss_fight, submit_to_boss
 from engine.code_mode import (
     CODE_COMMANDS,
@@ -34,8 +34,8 @@ from engine.hud import map_status
 from engine.level_screen import boss_intro_text, intro_text
 from engine.powerups import POWER_UPS, earned_help_lines, is_python_line, use_power_up
 from engine.progression_help import next_level_to_play
-from engine.results_screen import results_text
-from engine.rewards import apply_submission, build_wave_number, quality_blocks_clear
+from engine.results_screen import named_waves, results_text
+from engine.rewards import apply_submission, open_waves, wave_to_finish
 from engine.scoring import GUESSES_BEFORE_REVEAL, is_unlocked
 from engine.screens import join_screens
 from engine.stats import stats_text
@@ -97,8 +97,9 @@ def do_help(state, arguments):
     if state.keys:
         # Waves are worked with keys and buttons, so only the map's words are listed.
         lines = ["On the map press : and type one of these. In a wave, Help shows the keys."]
-        for name in ["map", "stats", "play", "quit"]:
-            lines.append(f"  {name:<8} {COMMANDS[name][1]}")
+        for name in COMMANDS:
+            if name not in WAVE_COMMANDS:
+                lines.append(f"  {name:<8} {COMMANDS[name][1]}")
     lines.extend(earned_help_lines(state))
     return "\n".join(lines)
 
@@ -197,7 +198,7 @@ def do_play(state, arguments):
     previous = state.find_level(state.current_level)
     start_coding(state, level)
     if level.boss:
-        intro = join_screens([boss_intro_text(level, state.keys), start_boss_fight(state, level),
+        intro = join_screens([boss_intro_text(level, state.keys, untimed=state.accessible), start_boss_fight(state, level),
                               show_wave(state)])
     else:
         intro = join_screens([intro_text(level, state.keys), show_wave(state)])
@@ -241,6 +242,21 @@ def reveal_text(wave):
     return "\n".join(lines)
 
 
+def way_onward(state, level):
+    """Return where to go after the last wave: the next level, or what this level still needs."""
+    if level.id in state.cleared:
+        following = next_level_to_play(state)
+        if following is not None:
+            return f"Next: play {following.id}"
+        return "Type map to see where to go next."
+    progress = state.progress_for(level)
+    still_open = open_waves(progress)
+    task = "improve the code quality"
+    if still_open:
+        task = f"also pass {named_waves(still_open)}"
+    return f"To clear the level, {task}: :wave {wave_to_finish(level, progress)}"
+
+
 def advance_after_submit(state, level, number, result):
     """Move on if wave `number` passed or was revealed; return what to show under the results."""
     wave = level.waves[number - 1]
@@ -248,9 +264,8 @@ def advance_after_submit(state, level, number, result):
     revealed = progress.revealed[number - 1]
     if not result.all_passed() and not revealed:
         if wave.counts_guesses():
-            left = GUESSES_BEFORE_REVEAL - progress.wave_attempts[number - 1]
-            return (f"Not yet. Change your answer and :submit again, or buy a :hint.\n"
-                    f"Wrong guesses left before Snek shows the output: {left}")
+            return ("Not yet. Change your answer and :submit again, or buy a :hint.\n"
+                    + guesses_left_text(wave, progress, number))
         again = "Not yet. Change your code and :submit again, or buy a :hint."
         if wave.goal is not None:
             again = again + f"\nGOAL: {wave.goal}"
@@ -267,14 +282,7 @@ def advance_after_submit(state, level, number, result):
         state.current_wave = number + 1
         return before + f"{start}! Next:\n\n" + show_wave(state)
     state.coding = False
-    following = next_level_to_play(state)
-    where = "Type map to see where to go next."
-    if quality_blocks_clear(level, progress) and level.id not in state.cleared:
-        number_of_build = build_wave_number(level)
-        where = f"To clear the level, improve the code quality: :wave {number_of_build}"
-    if following is not None and level.id in state.cleared:
-        where = f"Next: play {following.id}"
-    return before + f"{start}, and that was the last wave. {where}"
+    return before + f"{start}, and that was the last wave. {way_onward(state, level)}"
 
 
 def restart_timed_out_wave(state, level, number):
@@ -331,10 +339,17 @@ def do_submit(state, arguments):
         return results
     if state.plain:
         return level_clear_text(level.id, level.title, reward.best_score, reward.stars,
-                                reward.coins_gained, level.power_up) + "\n\n" + results
+                                reward.coins_gained, new_command(level)) + "\n\n" + results
     frames = clear_frames(state, level, reward)
     frames[-1] = frames[-1] + "\n\n" + results
     return frames
+
+
+def new_command(level):
+    """Return the command that clearing `level` gives, or "" if its power-up is not in the game."""
+    if level.power_up in POWER_UPS:
+        return level.power_up
+    return ""
 
 
 def has_earned_the_animation(reward):
@@ -348,7 +363,7 @@ def clear_frames(state, level, reward):
     if not has_earned_the_animation(reward):
         return None
     return level_clear_frames(level.id, level.title, reward.best_score, reward.stars,
-                              reward.coins_gained, level.power_up, load_clear_art())
+                              reward.coins_gained, new_command(level), load_clear_art())
 
 
 def do_stats(state, arguments):
@@ -427,6 +442,9 @@ COMMANDS = {
     "where": (do_where, "save this wave's code in a file to open in an editor"),
     "quit": (do_quit, "leave the game"),
 }
+
+# The commands about the wave being played.
+WAVE_COMMANDS = ["submit", "hint", "where"]
 
 
 # The commands typed with a colon: the ones for code mode, plus :run and :cancel.
@@ -513,6 +531,19 @@ def code_mode_line(state, line):
     return add_code_line(state, line)
 
 
+def answers_blank_with_colon(state, line):
+    """Return True if `line` starts with ":" but is the text of a blank, such as ":" or "::2".
+
+    A command always has a letter after its colon, with or without spaces.
+    """
+    if not state.coding or state.pending is not None or not line.startswith(":"):
+        return False
+    level, number = current_context(state)
+    if level is None or line[1:].lstrip()[:1].isalpha():
+        return False
+    return is_filling(level.waves[number - 1], state.wave_text(level, number))
+
+
 def handle_line(state, line):
     """Run the line the player typed and return the text to show.
 
@@ -526,6 +557,8 @@ def handle_line(state, line):
     """
     # Pasted escape codes must not reach the code or the screen. Tabs stay.
     line = "\t".join(clean(part) for part in line.split("\t"))
+    if answers_blank_with_colon(state, line):
+        return code_mode_line(state, line)
     if state.pending is not None:
         if not line.startswith(":"):
             return continue_pending(state, line)

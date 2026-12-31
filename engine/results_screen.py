@@ -5,6 +5,7 @@ earned, and whether the level was cleared. Like the other screens, this
 module returns text and never prints.
 """
 
+from engine.fill import is_filling
 from engine.rewards import build_wave_number, has_build_wave
 from engine.scoring import QUALITY_GATE_SHARE, QUALITY_GATE_WORLD
 from engine.friendly import format_friendly, friendly_for_source, friendly_message
@@ -67,7 +68,7 @@ def wave_result_lines(submission):
     broken = []
     if submission.wave.mode is None and not submission.wave.is_project():
         broken = syntax_lines(submission.code)
-    if broken and "___" not in submission.code:
+    if broken and not is_filling(submission.wave, submission.code):
         # One explanation with the column; the tests only by name.
         lines.extend(broken)
         for check in result.checks:
@@ -91,6 +92,14 @@ def wave_result_lines(submission):
     return lines
 
 
+def named_waves(numbers):
+    """Return "wave 2", "waves 1 and 2" or "waves 1, 2 and 4" for a list of wave numbers."""
+    words = [str(number) for number in numbers]
+    if len(words) == 1:
+        return "wave " + words[0]
+    return "waves " + ", ".join(words[:-1]) + " and " + words[-1]
+
+
 def reward_lines(level, reward):
     """Return the score lines shown after the waves."""
     lines = [f"LEVEL SCORE {reward.best_score} %  {star_text(reward.stars)}"]
@@ -100,14 +109,17 @@ def reward_lines(level, reward):
         if reward.opened_level is not None:
             cleared = cleared + f" Level {reward.opened_level.id} is open."
         lines.append(cleared)
-    elif not reward.is_cleared:
-        lines.append("Pass every wave to clear this level.")
+    elif not reward.is_cleared and reward.open_waves:
+        lines.append("Pass every wave to clear this level. "
+                     f"Still open: {named_waves(reward.open_waves)}.")
     if has_build_wave(level):
         if level.world >= QUALITY_GATE_WORLD:
             lines.append(f"Clearing needs code quality {QUALITY_GATE_SHARE:.0%} or more; "
                          "★★★ needs full quality.")
-            if reward.quality_blocked and not reward.is_cleared:
-                lines.append(f"Quality is too low: improve wave {build_wave_number(level)}.")
+            build_wave = build_wave_number(level)
+            passed = build_wave not in reward.open_waves
+            if reward.quality_blocked and passed and not reward.is_cleared:
+                lines.append(f"Quality is too low: improve wave {build_wave}.")
         else:
             lines.append("★★★ needs full code quality.")
     return lines

@@ -1,5 +1,6 @@
 """6-4: the table and the State pattern."""
 import unittest
+from unittest import mock
 
 
 class DesignTest(unittest.TestCase):
@@ -29,3 +30,23 @@ class DesignTest(unittest.TestCase):
                  (main.Fault, "stop", main.Fault)]
         for state, event, after in moves:
             self.assertIsInstance(state().handle(event), after)
+
+
+    def test_run_states_asks_the_state_objects(self):
+        """run_states() moves by calling handle() on the state."""
+        import main
+
+        with mock.patch.object(main.Idle, "handle", lambda self, event: main.Fault()):
+            self.assertEqual(main.run_states(["start"]), ["FAULT"],
+                             "run_states must call handle() on the state objects")
+
+    def test_run_table_reads_the_table(self):
+        """run_table() takes its moves from TABLE."""
+        import main
+
+        with mock.patch.dict(main.TABLE, clear=True):
+            try:
+                result = main.run_table(["start"])
+            except KeyError:
+                return
+            self.assertNotEqual(result, [main.Mode.RUNNING], "run_table must use TABLE")

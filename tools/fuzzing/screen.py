@@ -43,6 +43,8 @@ class Screen:
         # True after a move to a row. The game moves to every row it draws;
         # typed text that the terminal echoes does not.
         self.positioned = False
+        # True right after a move to the top left corner.
+        self.homed = False
 
     def resize(self, columns, rows):
         """Change the window size."""
@@ -98,6 +100,10 @@ class Screen:
             self.positioned = True
         elif letter == "J":
             self.cells = {}
+            # "Home, then clear" is the line editor's Ctrl-L, after which it
+            # draws the typed line again. The game clears first, then moves.
+            if self.homed:
+                self.positioned = False
         elif letter == "K":
             cells = self.cells.get(self.row, {})
             for column in [c for c in cells if c >= self.column]:
@@ -105,9 +111,11 @@ class Screen:
         elif letter == "F":
             self.row = max(0, self.row - (numbers[0] if numbers else 1))
             self.column = 0
+        self.homed = letter == "H" and not parameters
 
     def put(self, character):
         """Write one character at the cursor."""
+        self.homed = False
         if character == "\r":
             self.column = 0
         elif character == "\n":

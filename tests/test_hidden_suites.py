@@ -47,6 +47,14 @@ class HiddenSuiteTest(unittest.TestCase):
         self.assertEqual([result.passed for result in results], [True, False])
         self.assertIn("AssertionError", results[1].message)
 
+    def test_the_message_names_an_exception_the_player_made(self):
+        """Not only names that end in Error, and never just "FAILED (errors=1)"."""
+        test = self.load(SUITE)[0]
+        for name in ("BatteryError", "JamFault"):
+            code = f"class {name}(Exception):\n    pass\ndef add(a, b):\n    raise {name}('empty')\n"
+            with self.subTest(name=name):
+                self.assertEqual(run_check(test, code).message, f"main.{name}: empty")
+
     def test_docstring_is_required(self):
         """A method without a docstring would have no friendly name."""
         with self.assertRaises(LevelError):

@@ -7,6 +7,7 @@ These functions only work on text; engine/key_display.py draws the result.
 
 import re
 
+from engine.screens import PAGE_BREAK
 from render.panel import panel, wrap_lines
 from render.screen import WIDTH, paginate
 
@@ -105,9 +106,12 @@ def split_art_and_message(text):
     """Split a frame into the pixel art with the lines that belong to it, and the message after it.
 
     The art block ends at the first blank line after the last line of pixel
-    art. Returns (art text, message text); the message may be empty.
+    art. Returns (art text, message text); the message may be empty. Screens
+    after a page break (a boss intro has its own picture there) are always
+    part of the message.
     """
-    lines = text.split("\n")
+    first, page_break, later = text.partition(PAGE_BREAK)
+    lines = first.split("\n")
     last_art = -1
     for index in range(len(lines)):
         if is_pixel_art(lines[index]):
@@ -117,7 +121,7 @@ def split_art_and_message(text):
         if lines[index].strip() == "":
             end = index
             break
-    message = "\n".join(lines[end:]).strip("\n")
+    message = "\n".join(lines[end:]).strip("\n") + page_break + later
     return "\n".join(lines[:end]), message
 
 

@@ -143,6 +143,8 @@ expected_stdout = "['low', 'LOW']\n"
 values = { alarms = ["low"] }
 [[wave.test]]
 require = ["ClassDef", "For"]
+[[wave.test]]
+hidden = "test_alarm.py"
 
 [[wave]]
 kind = "debug"

@@ -231,6 +231,20 @@ class SolutionTest(unittest.TestCase):
                 failed = [f"{c.name}: {c.message}" for c in result.checks if not c.passed]
                 self.assertEqual(failed, [])
 
+    def test_records_written_as_the_story_shows_get_full_quality(self):
+        """Reading = namedtuple("Reading", ...) is how 8-1 teaches it, so it keeps the naming rule."""
+        changes = [
+            ('class Reading(namedtuple("Reading", ["sensor", "room", "value"], defaults=[0.0])):\n'
+             '    """One sensor report: sensor, room and value."""\n',
+             'Reading = namedtuple("Reading", ["sensor", "room", "value"], defaults=[0.0])\n'),
+            ('class Alert(namedtuple("Alert", Reading._fields + ("level",))):\n'
+             '    """A report with a level added."""\n',
+             'Alert = namedtuple("Alert", Reading._fields + ("level",))\n'),
+        ]
+        result = grade_case("8-1", BUILD, "plain named tuples", changes)
+        self.assertTrue(result.all_passed())
+        self.assertEqual(result.quality_share(), 1.0)
+
     def test_typical_mistakes_fail(self):
         """A common mistake does not clear the wave."""
         for level_id, index, what, changes in WRONG:

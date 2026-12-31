@@ -32,7 +32,9 @@ def wrap_lines(lines, width):
             result.append(line)
         else:
             indent = " " * (len(line) - len(line.lstrip()))
-            for wrapped in textwrap.wrap(line, width=width, subsequent_indent=indent):
+            # A name with a hyphen, such as progress-report.txt, stays in one piece.
+            for wrapped in textwrap.wrap(line, width=width, subsequent_indent=indent,
+                                         break_on_hyphens=False):
                 result.extend(split_cells(wrapped, width))
     return result
 

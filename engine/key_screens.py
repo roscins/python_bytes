@@ -149,6 +149,7 @@ class MapScreen:
     def draw(self):
         """Draw the map, the chosen level's name and the buttons."""
         world, ids, index, slot = self.world_of_selected()
+        self.display.map_world = world
         status = map_status(self.state, self.state.slots_in_world(world))
         lines = map_screen(world, ids, index, self.art_for(world), status).split("\n")
         lines.append("")

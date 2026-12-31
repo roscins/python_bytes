@@ -16,7 +16,7 @@ from engine.key_display import KeyDisplay
 from engine.terminal import ENTER_FULLSCREEN, LEAVE_FULLSCREEN
 from render.ansi import strip_ansi
 from render.reactions import load_reaction_art, reaction_lines
-from tests.helpers import make_full_level, type_code
+from tests.helpers import make_full_level, make_levels, type_code
 
 ROW = re.compile(r"\x1b\[(\d+);1H")
 
@@ -380,6 +380,7 @@ class TestAnimations(unittest.TestCase):
     def test_level_clear_frames_are_animated_in_the_body(self):
         """The stars fill in: several frames and pauses."""
         display, terminal, state = make_display()
+        state.levels[0].power_up = "memory"
         display.start()
         handle_line(state, "play 1-1")
         handle_line(state, ":wave 3")
@@ -395,7 +396,7 @@ class TestAnimations(unittest.TestCase):
         terminal.written.clear()
         display.show(answer)
         self.assertGreater(len(terminal.slept), 5)
-        self.assertIn("NEW COMMAND: status", strip_ansi(terminal.text()))
+        self.assertIn("NEW COMMAND: memory", strip_ansi(terminal.text()))
 
 
 class TestPagingAndReading(unittest.TestCase):
@@ -457,6 +458,15 @@ class TestHudInfo(unittest.TestCase):
         info = hud_info(state)
         self.assertEqual((info.world, info.level_id, info.coins), (1, None, state.coins))
         self.assertEqual(info.max_stars, 3)
+
+    def test_the_world_on_the_map_wins(self):
+        """The player can look at another world than the one they play in."""
+        state = GameState(make_levels("1-1", "2-1"))
+        state.levels[1].world = 2
+        state.progress_for(state.levels[1]).stars = 2
+        self.assertEqual(hud_info(state).world, 1)
+        info = hud_info(state, map_world=2)
+        self.assertEqual((info.world, info.stars), (2, 2))
 
     def test_in_a_level(self):
         """The level shows."""

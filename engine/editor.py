@@ -10,6 +10,8 @@ TAB = "    "
 
 # How many earlier versions Ctrl-Z can go back to.
 UNDO_LIMIT = 100
+# The longest line a player can type, in the editor or at a prompt.
+MAX_TYPED_LETTERS = 2000
 
 MOVE_KEYS = ["left", "right", "up", "down", "home", "end"]
 
@@ -129,7 +131,12 @@ class Editor:
         self.column = start + len(new_text)
 
     def insert(self, new_text):
-        """Type `new_text` (one character, or the spaces of a Tab) at the cursor."""
+        """Type `new_text` (one character, or the spaces of a Tab) at the cursor.
+
+        A line that already has MAX_TYPED_LETTERS takes no more.
+        """
+        if len(self.lines[self.row]) + len(new_text) > MAX_TYPED_LETTERS:
+            return
         self.remember()
         start = self.blank_at(self.column)
         if start is None:
