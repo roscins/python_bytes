@@ -51,19 +51,52 @@ class TestParseKeys(unittest.TestCase):
 
 
 class FakeMsvcrt:
-    """msvcrt with a list of characters waiting."""
+    """msvcrt with a list of key presses waiting, for example ["a", "\xe0H"].
 
-    def __init__(self, characters):
-        """Remember what will be typed."""
-        self.characters = list(characters)
+    Like the real one it hands out the second half of a special key on the
+    next getwch(), kbhit() does not know about that half, and ungetwch()
+    fails while there is one.
+    """
+
+    def __init__(self, presses):
+        """Remember what will be pressed."""
+        self.presses = list(presses)
+        self.held = ""
 
     def kbhit(self):
-        """Is a character waiting?"""
-        return bool(self.characters)
+        """Is a key press waiting?"""
+        return bool(self.presses)
 
     def getwch(self):
-        """Return the next character."""
-        return self.characters.pop(0)
+        """Return the character that is held back, or the first of the next key press."""
+        if self.held:
+            character, self.held = self.held, ""
+            return character
+        press = self.presses.pop(0)
+        self.held = press[1:]
+        return press[0]
+
+    def ungetwch(self, character):
+        """Take one character back."""
+        if self.held:
+            raise OSError("a character is already held back")
+        self.held = character
+
+
+class FakeConsole:
+    """The input mode of a Windows console; `mode` is None when there is no console."""
+
+    def __init__(self, mode):
+        """Start with this mode."""
+        self.mode = mode
+
+    def get_mode(self):
+        """Return the mode."""
+        return self.mode
+
+    def set_mode(self, mode):
+        """Change the mode."""
+        self.mode = mode
 
 
 class TestWindowsKeyboard(unittest.TestCase):
@@ -71,14 +104,52 @@ class TestWindowsKeyboard(unittest.TestCase):
 
     def test_arrows_enter_escape_and_characters(self):
         """The prefixed codes and the plain ones."""
-        keyboard = WindowsKeyboard(FakeMsvcrt("\xe0H\x00P\r\x1bx"))
+        keyboard = WindowsKeyboard(FakeMsvcrt(["\xe0H", "\x00P", "\r", "\x1b", "x"]))
         keys = [keyboard.read_key(0) for _ in range(5)]
         self.assertEqual(keys, ["up", "down", "enter", "escape", "x"])
+
+    def test_the_letter_a_with_grave_accent_is_not_an_arrow_key(self):
+        """The letter has the same code as the first half of an arrow key."""
+        keyboard = WindowsKeyboard(FakeMsvcrt(["\xe0", " ", "l", "\xe0K", "\xe0"]))
+        keys = [keyboard.read_key(0) for _ in range(5)]
+        self.assertEqual(keys, ["\xe0", " ", "l", "left", "\xe0"])
+
+    def test_a_special_key_the_game_does_not_use_is_left_out(self):
+        """Insert types nothing."""
+        keyboard = WindowsKeyboard(FakeMsvcrt(["\xe0R", "x"]))
+        self.assertEqual(keyboard.read_key(0), "x")
+
+    def make_keyboard_on(self, console, registered):
+        """Return a keyboard on a fake console."""
+        return WindowsKeyboard(FakeMsvcrt([]), get_mode=console.get_mode, set_mode=console.set_mode,
+                               register=registered.append)
+
+    def test_start_lets_ctrl_s_through_and_stop_puts_the_console_back(self):
+        """Line input (2) and echo (4) go; Ctrl-C (1) and the rest stay."""
+        console = FakeConsole(0x1F7)
+        registered = []
+        keyboard = self.make_keyboard_on(console, registered)
+        for _ in range(2):
+            keyboard.start()
+            keyboard.start()
+            self.assertEqual(console.mode, 0x1F1)
+            keyboard.stop()
+            keyboard.stop()
+            self.assertEqual(console.mode, 0x1F7)
+        self.assertEqual(registered, [keyboard.stop])
+
+    def test_without_a_console_nothing_is_changed(self):
+        """Input that is not a console has no mode."""
+        console = FakeConsole(None)
+        keyboard = self.make_keyboard_on(console, [])
+        keyboard.start()
+        keyboard.stop()
+        self.assertIsNone(console.mode)
 
     def test_no_key_gives_none_after_the_timeout(self):
         """With a clock that jumps."""
         times = iter([0.0, 5.0])
-        keyboard = WindowsKeyboard(FakeMsvcrt(""), sleep=lambda seconds: None, clock=lambda: next(times))
+        keyboard = WindowsKeyboard(FakeMsvcrt([]), sleep=lambda seconds: None, clock=lambda: next(times))
         self.assertIsNone(keyboard.read_key(1))
 
 

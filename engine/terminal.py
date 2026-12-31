@@ -78,6 +78,36 @@ def terminal_size(get_size=shutil.get_terminal_size):
     return size[0], size[1]
 
 
+# Two parts of the input mode of a Windows console. In line input the console
+# waits for Enter, and it takes Ctrl-S as the Pause key instead of passing it on.
+LINE_INPUT = 0x0002
+ECHO_INPUT = 0x0004
+
+
+def console_input_mode():
+    """Return the input mode of the Windows console, or None if there is no such console."""
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+
+        kernel = ctypes.windll.kernel32
+        mode = ctypes.c_uint32()
+        if not kernel.GetConsoleMode(kernel.GetStdHandle(-10), ctypes.byref(mode)):
+            return None
+        return mode.value
+    except (ImportError, AttributeError, OSError):
+        return None
+
+
+def set_console_input_mode(mode):
+    """Set the input mode of the Windows console (only after console_input_mode found one)."""
+    import ctypes
+
+    kernel = ctypes.windll.kernel32
+    kernel.SetConsoleMode(kernel.GetStdHandle(-10), mode)
+
+
 def enable_virtual_terminal():
     """Make a Windows console understand colour and cursor codes. Return True if it does.
 
