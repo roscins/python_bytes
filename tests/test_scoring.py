@@ -125,11 +125,19 @@ class TestProgress(unittest.TestCase):
         """A build wave with every test passed but quality 3/4 is not perfect yet."""
         progress = LevelProgress(1)
         progress.wave_best = [1.0]
-        progress.best_quality = 0.75
+        progress.passed_quality = 0.75
         self.assertFalse(progress.wave_is_perfect(1, Wave("build", "b")))
         self.assertTrue(progress.wave_is_perfect(1, Wave("fill-in", "f")))
-        progress.best_quality = 1.0
+        progress.passed_quality = 1.0
         self.assertTrue(progress.wave_is_perfect(1, Wave("build", "b")))
+
+    def test_quality_of_failing_code_does_not_make_a_wave_perfect(self):
+        """Neat code that failed must not lock out a better version of the code that passed."""
+        progress = LevelProgress(1)
+        progress.wave_best = [1.0]
+        progress.best_quality = 1.0
+        progress.passed_quality = 0.75
+        self.assertFalse(progress.wave_is_perfect(1, Wave("build", "b")))
 
     def test_round_trip(self):
         """to_dict and progress_from_dict give back the same progress."""

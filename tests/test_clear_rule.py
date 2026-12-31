@@ -7,7 +7,7 @@ from engine.game_state import GameState
 from engine.results_screen import reward_lines
 from engine.rewards import apply_submission
 from engine.submission import grade_text
-from tests.helpers import make_full_level, make_levels
+from tests.helpers import make_full_level, make_levels, type_code
 
 
 def submit_wave(state, level, number, text):
@@ -82,6 +82,28 @@ class TestClearOnlyWhenEveryWaveIsPassed(unittest.TestCase):
         state = GameState(levels)
         reward = submit_wave(state, levels[0], 1, 'print("OK")')
         self.assertTrue(reward.cleared_now)
+
+
+class TestABuildWaveNeverLocks(unittest.TestCase):
+    """Neat code that fails and then untidy code that passes must leave room for better code."""
+
+    def test_better_code_is_graded_and_clears_the_level(self):
+        """From World 3 on the untidy code does not clear the level, so the wave must stay open."""
+        level = make_full_level()
+        level.world = 3
+        state = GameState([level])
+        submit_wave(state, level, 1, GOOD_FILL_IN)
+        submit_wave(state, level, 3, GOOD_PREDICT)
+        handle_line(state, "play 1-1")
+        for code in ['# say b\nprint("b")', 'def Q(A):\n  return A\nprint("a")']:
+            type_code(state, code)
+            handle_line(state, ":submit")
+            self.assertEqual(state.cleared, [])
+        handle_line(state, ":wave 2")
+        type_code(state, GOOD_BUILD)
+        handle_line(state, ":submit")
+        self.assertEqual(state.cleared, ["1-1"])
+        self.assertEqual(state.progress["1-1"].stars, 3)
 
 
 class TestMessages(unittest.TestCase):

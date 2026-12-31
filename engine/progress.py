@@ -51,11 +51,12 @@ class LevelProgress:
         """Return True if wave `number` (counting from 1) needs no more work.
 
         A wave is perfect when all of its tests passed, and for a build wave
-        also every code-quality rule.
+        the code that passed them also kept every code-quality rule. The
+        quality of code that failed its tests does not count.
         """
         if self.wave_best[number - 1] < 1.0:
             return False
-        if wave.kind == "build" and self.best_quality < 1.0:
+        if wave.kind == "build" and self.passed_quality < 1.0:
             return False
         return True
 
