@@ -129,6 +129,10 @@ require_call = ["deque"]
 call = "distances"
 args = [{ A = ["B", "C"], B = ["E"], C = ["D"], D = ["E"], E = [] }, "A"]
 expected = { A = 0, B = 1, C = 1, D = 2, E = 2 }
+[[wave.test]]
+call = "distances"
+args = [{ A = ["B", "C"], B = ["C"], C = ["D"], D = [] }, "A"]
+expected = { A = 0, B = 1, C = 1, D = 2 }
 
 [[wave]]
 kind = "debug"

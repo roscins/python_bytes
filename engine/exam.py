@@ -12,12 +12,19 @@ from pathlib import Path
 
 from grader.answer_sheet import LETTERS
 from grader.checks import normalise_output
+from render.ansi import visible_length
+from render.panel import wrap_lines
+from render.screen import WIDTH
 from render.world_map import WORLD_NAMES
 
 QUESTION_COUNT = 10
 EXAM_SECONDS = 600
 # A question longer than this does not fit on the full screen.
 MOST_LINES = 17
+QUESTION_WIDTH = 76
+# What stands between a question and the typed answer.
+OUTPUT_INSTRUCTION = "Type the output. An empty line ends it."
+LETTER_INSTRUCTION = "Type a letter."
 BANK_FILE = Path(__file__).resolve().parent.parent / "levels" / "exam.toml"
 
 
@@ -42,7 +49,7 @@ class Question:
         """Return True if the typed answer is right."""
         if self.typed_output:
             return normalise_output(typed) == normalise_output(self.answer)
-        return typed.strip().upper() == self.answer
+        return typed.strip().lower() == self.answer.lower()
 
 
 def numbered(code):
@@ -62,7 +69,8 @@ def questions_of(level):
             if "code" in item:
                 lines = lines + numbered(item["code"])
             lines = lines + [f"  {letter}  {option}" for letter, option in zip(LETTERS, item["options"])]
-            found.append(Question(level.world, "\n".join(lines), item["answer"], False))
+            text = "\n".join(wrap_lines(lines, QUESTION_WIDTH))
+            found.append(Question(level.world, text, item["answer"], False))
     return [question for question in found if len(question.text.split("\n")) <= MOST_LINES]
 
 
@@ -83,7 +91,8 @@ def bank_question(item, world):
     else:
         options = [f"  {letter}  {option}" for letter, option in zip(LETTERS, item["options"])]
         lines = [item["ask"]] + code + options
-    return Question(world, "\n".join(lines), item["answer"], item["kind"] != "explain")
+    text = "\n".join(wrap_lines(lines, QUESTION_WIDTH))
+    return Question(world, text, item["answer"], item["kind"] != "explain")
 
 
 def finished_worlds(levels, cleared):
@@ -119,31 +128,60 @@ def result_text(asked, right, seconds_used):
     for world in sorted({question.world for question in asked}):
         total = sum(1 for question in asked if question.world == world)
         good = sum(1 for question in right if question.world == world)
-        lines.append(f"  World {world} {WORLD_NAMES.get(world, ''):<20} {good}/{total}")
+        lines.append(f"  World {world:<2} {WORLD_NAMES.get(world, ''):<20} {good}/{total}")
     share = round(100 * len(right) / len(asked))
     minutes, seconds = divmod(int(seconds_used), 60)
     lines.extend(["", f"  Total {len(right)}/{len(asked)} ({share} %) in {minutes}:{seconds:02d}"])
     return "\n".join(lines)
 
 
-def ask_question(question, heading, ask):
+def ask_question(question, heading, ask, redraw=True):
     """Show one question and return what the player typed as the answer.
 
-    An output is typed line by line and ends with an empty line.
+    An output is typed line by line and ends with an empty line. With
+    redraw=False (the plain mode) the question is shown once, and `ask` gets
+    "" for the lines after the first.
     """
     screen = f"{heading}\n\n{question.text}"
     if not question.typed_output:
-        return ask(screen + "\nType a letter.")
+        return ask(f"{screen}\n{LETTER_INSTRUCTION}")
     typed = []
     while True:
-        shown = screen + "\nType the output. An empty line ends it.\n" + "\n".join(typed[-3:])
-        line = ask(shown)
+        shown = f"{screen}\n{OUTPUT_INSTRUCTION}\n" + "\n".join(typed[-3:])
+        line = ask(shown if redraw or not typed else "")
         if line == "":
             return "\n".join(typed)
         typed.append(line)
 
 
-def run_exam(pool, ask, show, rng=None, clock=time.monotonic, timed=True):
+def fit_screen(screen, height):
+    """Return (body lines, status, footer) of a question screen on the full screen.
+
+    A screen taller than the body, or with an answer line wider than the
+    window, keeps only the question there. The heading
+    and the instruction move to the status line, and the typed lines to the
+    line under it, so that nothing is cut off.
+    """
+    lines = screen.split("\n")
+    while lines and not lines[-1]:
+        lines.pop()
+    if len(lines) <= height and all(visible_length(line) <= WIDTH for line in lines):
+        return lines, "", ""
+    for number in range(len(lines) - 1, 1, -1):
+        if lines[number] in (OUTPUT_INSTRUCTION, LETTER_INSTRUCTION):
+            status = f"{lines[0]} · {lines[number]}"
+            typed = lines[number + 1:]
+            footer = ""
+            if typed:
+                footer = "Typed: " + " / ".join(typed)
+            # A long answer shows its end, which is what was typed last.
+            if len(footer) > QUESTION_WIDTH:
+                footer = "Typed: ..." + footer[-(QUESTION_WIDTH - 10):]
+            return lines[2:number], status, footer
+    return lines, "", ""
+
+
+def run_exam(pool, ask, show, rng=None, clock=time.monotonic, timed=True, redraw=True):
     """Hold one exam and show its result.
 
     `ask(text)` shows a screen and returns the typed line; `show(text)` shows
@@ -162,7 +200,7 @@ def run_exam(pool, ask, show, rng=None, clock=time.monotonic, timed=True):
         if timed:
             heading = heading + f" · {int(left // 60)}:{int(left % 60):02d} left"
         try:
-            typed = ask_question(question, heading, ask)
+            typed = ask_question(question, heading, ask, redraw)
         except EOFError:
             break
         # An answer that arrives after the time is up does not count.

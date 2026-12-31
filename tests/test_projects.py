@@ -129,6 +129,20 @@ class TestRunningAndGrading(unittest.TestCase):
         self.assertIn("AssertionError", wrong.result.checks[0].message)
         self.assertEqual(wrong.result.checks[0].error_text, "")
 
+    def test_a_test_file_that_cannot_start_gives_the_real_reason(self):
+        """Not "Failed to import test module"."""
+        text = "from lab.robot import missing\n" + TEST_FILE
+        project = Project(self.wave.reference, {"test_robot.py": text, "lab/__init__.py": ""})
+        message = run_check({"unittest": "test_robot.py"}, project).message
+        self.assertTrue(message.startswith("test_robot.py could not start. ImportError: cannot import"), message)
+
+    def test_a_failing_test_names_an_exception_the_player_made(self):
+        """The class of the player's own exception is shown."""
+        broken = ROBOT.replace('    return "SNEK"', "    raise Jam('stuck')") + "\n\nclass Jam(Exception):\n    pass\n"
+        files = dict(self.wave.reference, **{"lab/robot.py": broken})
+        message = run_check({"unittest": "test_robot.py"}, self.wave.as_project(files)).message
+        self.assertEqual(message, "These tests fail: test_name. lab.robot.Jam: stuck")
+
     def test_read_only_files_come_from_the_level(self):
         """A player's own version of the test file is ignored."""
         files = dict(self.wave.starter, **{"test_robot.py": "print('cheat')"})

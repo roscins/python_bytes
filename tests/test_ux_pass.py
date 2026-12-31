@@ -12,8 +12,8 @@ from engine.loop import show_answer
 from engine.screens import PAGE_BREAK, split_screens, wrap_text
 from engine.terminal import enable_line_editing
 from engine.tutorial import SCREENS, tutorial_text
-from render.ansi import strip_ansi
 from render.compare_view import compare_lines
+from render.panel import wrap_lines
 from render.screen import size_problem
 from tests.helpers import make_full_level, type_code
 
@@ -86,6 +86,12 @@ class TestScreens(unittest.TestCase):
         written = []
         show_answer(["word " * 30], written.append, lambda seconds: None, lambda prompt: "", 40)
         self.assertTrue(all(len(line) <= 40 for line in written[0].split("\n")))
+
+    def test_a_file_name_with_a_hyphen_stays_in_one_piece(self):
+        """So that the player can copy the path of the report."""
+        line = "Saved as workspace/progress-report.txt"
+        self.assertEqual(wrap_text(line, 30).split("\n"), ["Saved as", "workspace/progress-report.txt"])
+        self.assertEqual(wrap_lines([line], 30), ["Saved as", "workspace/progress-report.txt"])
 
     def test_tutorial(self):
         """Four short screens, and the first says how to skip."""

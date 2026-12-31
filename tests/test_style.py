@@ -8,6 +8,7 @@ from grader.style import (
     DOCSTRING_RULE,
     INDENT_RULE,
     NAMING_RULE,
+    check_naming,
     is_good_name,
     style_checks,
 )
@@ -57,6 +58,28 @@ class TestStyleChecks(unittest.TestCase):
         """A lower-case class name fails."""
         code = '# A robot\nclass robot:\n    """A robot."""\n'
         self.assertIn("robot", results_by_rule(code)[NAMING_RULE].message)
+
+    def test_a_name_given_to_a_class_may_be_cap_words(self):
+        """namedtuple, type() and a function that makes classes all get the class's name first."""
+        for line in ['Reading = namedtuple("Reading", ["sensor"])',
+                     'Reading = collections.namedtuple("Reading", ["sensor"])',
+                     'Reading = type("Reading", (), {})',
+                     'Reading = make_model("Reading", "beep")',
+                     'class Probe:\n    """A probe."""\n\n\nReading = Probe']:
+            with self.subTest(line=line):
+                self.assertTrue(check_naming(line + "\n").passed)
+
+    def test_cap_words_for_any_other_value_fails(self):
+        """An object, a number or the class of another name is not a class with this name."""
+        for line in ["Reading = 5", "Reading = read()", 'Reading = Probe("north")',
+                     'Reading = namedtuple("Probe", ["sensor"])', "Reading = probe"]:
+            with self.subTest(line=line):
+                self.assertIn("Reading", check_naming(line + "\n").message)
+
+    def test_names_from_unittest_are_allowed(self):
+        """setUp is the only way to write a fixture."""
+        code = "class TestArm(TestCase):\n    def setUp(self):\n        self.arm = Arm()\n"
+        self.assertTrue(check_naming(code).passed)
 
     def test_tab_indent_fails(self):
         """A tab indent fails and names the line."""

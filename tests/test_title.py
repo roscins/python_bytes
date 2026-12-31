@@ -10,8 +10,10 @@ from engine.title import (
     NEW,
     QUIT,
     ask_title,
+    choices_text,
     inspect_save,
     keep_old_save,
+    options_for,
     title_text,
 )
 from tests.helpers import make_full_level, make_temporary_folder
@@ -110,6 +112,14 @@ class TestTitleText(unittest.TestCase):
         text = title_text(info, plain=True)
         self.assertIn("damaged", text)
         self.assertNotIn("CONTINUE", text)
+
+
+    def test_every_letter_that_works_is_named(self):
+        """E for the exam too, once there is one."""
+        info, _ = info_for(self, make_save=True)
+        self.assertEqual(choices_text(options_for(info)), "a number from the list, or c, n or q")
+        info.exam_pool = ["a question"]
+        self.assertEqual(choices_text(options_for(info)), "a number from the list, or c, n, e or q")
 
 
 class TestAskTitle(unittest.TestCase):

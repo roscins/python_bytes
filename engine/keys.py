@@ -17,6 +17,8 @@ import select
 import sys
 import time
 
+from engine.terminal import ECHO_INPUT, LINE_INPUT, console_input_mode, set_console_input_mode
+
 try:
     import termios
 except ImportError:
@@ -220,21 +222,71 @@ class PosixKeyboard:
 
 
 class WindowsKeyboard:
-    """The keyboard on Windows. The console needs no switching: msvcrt reads single keys."""
+    """The keyboard on Windows, read with msvcrt.
 
-    def __init__(self, msvcrt_module=None, sleep=time.sleep, clock=time.monotonic):
+    msvcrt reads single keys by itself, but the console keeps Ctrl-S for
+    itself while line input is on. start() switches that off, stop() puts it
+    back.
+    """
+
+    def __init__(self, msvcrt_module=None, sleep=time.sleep, clock=time.monotonic,
+                 get_mode=console_input_mode, set_mode=set_console_input_mode,
+                 register=atexit.register):
         """Remember the module to read with; the parameters let tests fake them."""
         if msvcrt_module is None:
             import msvcrt as msvcrt_module
         self.msvcrt = msvcrt_module
         self.sleep = sleep
         self.clock = clock
+        self.get_mode = get_mode
+        self.set_mode = set_mode
+        self.register = register
+        self.registered = False
+        self.original = None
 
     def start(self):
-        """Nothing to switch on."""
+        """Let every key through to the game, also Ctrl-S."""
+        if self.original is not None:
+            return
+        mode = self.get_mode()
+        if mode is None:
+            return
+        self.original = mode
+        if not self.registered:
+            self.register(self.stop)
+            self.registered = True
+        self.set_mode(mode & ~(LINE_INPUT | ECHO_INPUT))
 
     def stop(self):
-        """Nothing to put back."""
+        """Put the console back as it was (does nothing if not started)."""
+        if self.original is None:
+            return
+        self.set_mode(self.original)
+        self.original = None
+
+    def is_letter(self, character):
+        """Return True if `character`, just read, is a letter and not half of a special key.
+
+        "\xe0" is both the letter à and the first half of an arrow key. Of a
+        special key msvcrt still holds the second half, and then it refuses
+        to take a character back.
+        """
+        try:
+            self.msvcrt.ungetwch(character)
+        except OSError:
+            return False
+        self.msvcrt.getwch()
+        return True
+
+    def key_of(self, character):
+        """Return the key that starts with `character`, or None if the game does not use it."""
+        if character == "\x1b":
+            return "escape"
+        if character == "\xe0" and self.is_letter(character):
+            return character
+        if character in ("\x00", "\xe0"):
+            return WINDOWS_CODES.get(self.msvcrt.getwch())
+        return key_name(character)
 
     def read_key(self, timeout=None):
         """Return the next key, or None after `timeout` seconds (None waits for ever)."""
@@ -243,13 +295,7 @@ class WindowsKeyboard:
             deadline = self.clock() + timeout
         while True:
             while self.msvcrt.kbhit():
-                character = self.msvcrt.getwch()
-                if character in ("\x00", "\xe0"):
-                    key = WINDOWS_CODES.get(self.msvcrt.getwch())
-                elif character == "\x1b":
-                    key = "escape"
-                else:
-                    key = key_name(character)
+                key = self.key_of(self.msvcrt.getwch())
                 if key is not None:
                     return key
             if deadline is not None and self.clock() >= deadline:

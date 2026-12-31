@@ -71,6 +71,9 @@ class KeyDisplay:
         keys: the keyboard (see engine/keys.py).
         guard: the ShutdownGuard, so a stop signal can end the waiting.
         fullscreen: the Fullscreen that enters and leaves the alternate screen.
+        saved_state: on the title, a GameState with the saved game, whose numbers
+            the HUD then shows; None when there is no save or the game has started.
+        map_world: the world the map shows, or None while a level is on screen.
         buttons: the button row of the screen being drawn, or None before there is one.
         last_frame: the rows last drawn, so they can be drawn again.
     """
@@ -92,6 +95,8 @@ class KeyDisplay:
         self.stale = False
         self.reactions = None
         self.guard = None
+        self.saved_state = None
+        self.map_world = None
         self.buttons = None
         self.keys_footer = ""
         self.message = ""
@@ -124,21 +129,25 @@ class KeyDisplay:
 
     def hud(self, flash=False):
         """Return the two HUD lines."""
-        return hud_lines(hud_info(self.state, flash), WIDTH, color=True)
+        info = hud_info(self.saved_state or self.state, flash, self.map_world)
+        return hud_lines(info, WIDTH, color=True)
 
     def height(self):
         """Return how many rows the body has."""
         return body_height(self.size()[1])
 
-    def draw(self, body, status=""):
-        """Draw a whole screen: the HUD, `body` (a list of lines) and a status line."""
+    def draw(self, body, status="", footer=""):
+        """Draw a whole screen: the HUD, `body` (a list of lines) and a status line.
+
+        `footer` is the line under the status, on a screen without buttons.
+        """
         columns, rows = self.size()
         if columns < MIN_COLUMNS or rows < MIN_ROWS:
             self.write("\x1b[2J\x1b[H" + too_small_message(columns, rows))
             self.last_frame = None
             return
         if self.buttons is None:
-            frame = compose_screen(self.hud(), body, status, rows)
+            frame = compose_screen(self.hud(), body, status, rows, footer)
         else:
             frame = key_screen(self.hud(), body, status, rows, self.buttons, self.keys_footer)
         self.last_frame = frame
@@ -356,6 +365,10 @@ class KeyDisplay:
         heading, body = title_and_body("STORY", lines)
         text = "\n".join(body)
         full_height = len(wrap_lines(body, WIDTH - 4))
+        # A story taller than the window is not typed: its end would be off
+        # the screen. The pages that come next show all of it.
+        if full_height + 2 > self.height():
+            return
 
         def show_prefix(prefix):
             """Draw the story as far as it has been typed."""
@@ -402,7 +415,7 @@ class KeyDisplay:
             return
         for _ in range(FLASH_COUNT):
             for flash in (True, False):
-                self.write(draw_commands(hud_lines(hud_info(self.state, flash), WIDTH, color=True)))
+                self.write(draw_commands(self.hud(flash)))
                 self.sleep(FLASH_DELAY)
 
     # ---- the title

@@ -136,6 +136,17 @@ class TestBrokenSaves(unittest.TestCase):
         """A save that is not JSON is rejected."""
         self.check_broken("{not json", "not valid JSON")
 
+    def test_a_file_that_is_no_text_is_an_error(self):
+        """Half a file, another encoding or random bytes: broken, not a crash."""
+        for contents in [b"\xff\xfe{", b'{"version": 4, "cleared": ["\xe5"]}', bytes(range(256))]:
+            self.save_path.write_bytes(contents)
+            with self.subTest(contents=contents[:12]), self.assertRaisesRegex(SaveError, "not valid JSON"):
+                load_progress(GameState(), self.save_path)
+
+    def test_a_number_of_thousands_of_digits_is_an_error(self):
+        """Python refuses to read it, with an error that is not a JSONDecodeError."""
+        self.check_broken('{"version": ' + "9" * 5000 + "}", "not valid JSON")
+
     def test_json_that_is_not_an_object_is_an_error(self):
         """A save must be a JSON object, not a list."""
         self.check_broken("[1, 2]", "JSON object")

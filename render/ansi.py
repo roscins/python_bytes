@@ -52,6 +52,20 @@ def clean(text):
     return "".join(result)
 
 
+def cells_end(line, width):
+    """Return how many characters from the start of `line` fit in `width` cells (at least one).
+
+    It stops as soon as the cells are full, so that cutting a very long line
+    into many pieces stays quick.
+    """
+    shown = 0
+    for index, character in enumerate(line):
+        shown = shown + char_width(character)
+        if shown > width:
+            return max(index, 1)
+    return len(line)
+
+
 def split_cells(line, width):
     """Return `line` (without colour codes) in pieces of at most `width` cells.
 
@@ -59,8 +73,10 @@ def split_cells(line, width):
     """
     indent = " " * min(len(line) - len(line.lstrip(" ")), width // 2)
     pieces = []
-    while visible_length(line) > width:
-        cut = len(fit(line, width))
+    while True:
+        cut = cells_end(line, width)
+        if cut == len(line):
+            break
         space = line.rfind(" ", len(indent) + 1, cut + 1)
         if space > width // 2:
             cut = space

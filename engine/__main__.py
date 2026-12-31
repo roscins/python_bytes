@@ -6,8 +6,9 @@ import sys
 import time
 from pathlib import Path
 
-from engine.exam import run_exam
+from engine.exam import fit_screen, run_exam
 from engine.autosave import AutoSaver
+from engine.editor import MAX_TYPED_LETTERS
 from engine.game_state import GameState
 from engine.level_pack import LevelError, load_levels
 from engine.screens import join_screens
@@ -22,6 +23,7 @@ from engine.terminal import (
     default_write,
     enable_line_editing,
     enable_virtual_terminal,
+    libedit_problem,
     supports_truecolor,
     terminal_size,
 )
@@ -57,6 +59,21 @@ def write_line(text):
     print(text, flush=True)
 
 
+def capped_reader(read_line, warn=None):
+    """Return read_line that keeps only the first MAX_TYPED_LETTERS of a line.
+
+    `warn` is called with a message when something was cut off.
+    """
+    def read_capped(prompt=""):
+        """Read one line and cut it if it is too long."""
+        line = read_line(prompt)
+        if len(line) > MAX_TYPED_LETTERS and warn is not None:
+            warn(f"Only the first {MAX_TYPED_LETTERS} letters of that line were kept.")
+        return line[:MAX_TYPED_LETTERS]
+
+    return read_capped
+
+
 def make_real_display(state):
     """Return a KeyDisplay for the real terminal, or None if it cannot do full screen.
 
@@ -79,10 +96,18 @@ def hold_exam(pool, read_line, write, display=None, timed=True):
     def ask(screen):
         """Show a question and return the typed line."""
         if display is None:
-            write(screen)
-            return read_line("> ")
+            # An empty screen: the question is already on the screen.
+            if screen:
+                write(screen)
+            try:
+                return read_line("> ")
+            except EOFError:
+                # Ctrl-D leaves the cursor on the prompt: the result starts on a new line.
+                write("")
+                raise
         display.buttons = None
-        display.draw(screen.split("\n"))
+        body, status, footer = fit_screen(screen, display.height())
+        display.draw(body, status, footer)
         return display.read(display.read_line, "> ")
 
     def show(screen):
@@ -96,7 +121,7 @@ def hold_exam(pool, read_line, write, display=None, timed=True):
         else:
             display.browse(display.pages_of(screen), footer="Enter back to the title")
 
-    run_exam(pool, ask, show, timed=timed)
+    run_exam(pool, ask, show, timed=timed, redraw=display is not None)
 
 
 def choose_how_to_start(state, info, save_path, read_line, write, plain, display=None):
@@ -200,6 +225,8 @@ def run_game(levels_folder=LEVELS_FOLDER, save_path=DEFAULT_SAVE_PATH,
         return 0
     if state.plain:
         write = plain_writer(write)
+    # The full screen has no free row for the warning: it just cuts.
+    read_line = capped_reader(read_line, warn=write if display is None else None)
     return play_guarded(state, save_path, read_line, write, pause, display, install_signals)
 
 
@@ -257,6 +284,7 @@ def play_session(state, autosaver, guard, read_line, write, plain, pause, displa
     info = inspect_save(save_path, state.levels, state.curriculum)
     say = write
     if display is not None:
+        display.saved_state = info.state
         say = open_display(display, guard, read_line)
     try:
         how = choose_how_to_start(
@@ -275,6 +303,8 @@ def play_session(state, autosaver, guard, read_line, write, plain, pause, displa
     if how == "quit":
         say_goodbye(display, write)
         return 0
+    if display is not None:
+        display.saved_state = None
     first = start_text(state)
     # A brand new player (no save at all) gets the tutorial first.
     if info.status == "none":
@@ -316,9 +346,26 @@ def wants_plain(arguments, environment=os.environ, is_terminal=None,
     return not enable_colour_codes()
 
 
+def make_output_safe(streams=None):
+    """Switch output to UTF-8 if its encoding cannot write the stars.
+
+    Redirected output on Windows is often cp1252, which has no star.
+    """
+    for stream in (sys.stdout, sys.stderr) if streams is None else streams:
+        try:
+            "★☆·".encode(stream.encoding or "utf-8")
+        except UnicodeEncodeError:
+            stream.reconfigure(encoding="utf-8", errors=stream.errors)
+
+
 def main(argv=None):
     """Start the game from the command line (python play.py) and return the exit code."""
+    make_output_safe()
     arguments = parse_arguments(sys.argv[1:] if argv is None else argv)
+    problem = libedit_problem()
+    if problem is not None:
+        print(problem, file=sys.stderr)
+        return 1
     enable_line_editing()
     # Without single keys (an unusual terminal) the plain line mode is used.
     plain = arguments.accessible or wants_plain(arguments) or not keyboard_available()

@@ -24,6 +24,9 @@ UPPER_CASE = re.compile(r"_*[A-Z][A-Z0-9_]*")
 # CapWords, for class names, for example WeldingRobot.
 CAP_WORDS = re.compile(r"_*[A-Z][a-zA-Z0-9]*")
 
+# Names that unittest chose itself, so a test class has no other way to write them.
+UNITTEST_NAMES = ["setUp", "tearDown", "setUpClass", "tearDownClass", "maxDiff"]
+
 INDENT_WIDTH = 4
 
 # The names of the rules, as the player sees them.
@@ -36,7 +39,7 @@ ALL_RULES = [NAMING_RULE, INDENT_RULE, COMMENT_RULE, DOCSTRING_RULE]
 
 def is_good_name(name):
     """Return True if a variable, function or argument name is snake_case or UPPER_CASE."""
-    if name == "_":
+    if name == "_" or name in UNITTEST_NAMES:
         return True
     return SNAKE_CASE.fullmatch(name) is not None or UPPER_CASE.fullmatch(name) is not None
 
@@ -53,12 +56,41 @@ def argument_names(arguments):
     return names
 
 
+def makes_class(name, value):
+    """Return True if `name = value` gives a class its name.
+
+    Code that makes a class passes the class's own name first, as in
+    Reading = namedtuple("Reading", ["sensor"]) or Drill = type("Drill", (), {}).
+    A class can also get a second name: Tool = Drill.
+    """
+    if isinstance(value, ast.Name):
+        return CAP_WORDS.fullmatch(value.id) is not None
+    if not isinstance(value, ast.Call) or not value.args:
+        return False
+    first = value.args[0]
+    return isinstance(first, ast.Constant) and first.value == name
+
+
+def class_names(tree):
+    """Return the names that are given to a class with =, and so may be CapWords."""
+    names = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Assign):
+            continue
+        for target in node.targets:
+            if (isinstance(target, ast.Name) and CAP_WORDS.fullmatch(target.id)
+                    and makes_class(target.id, node.value)):
+                names.add(target.id)
+    return names
+
+
 def badly_named(tree):
     """Return the names in `tree` that break the naming rule, each once, in the order they appear.
 
     ast.walk does not visit the code from top to bottom, so each bad name is
     stored with its line and column first, and the list is sorted by them.
     """
+    classes = class_names(tree)
     found = []
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef):
@@ -69,7 +101,7 @@ def badly_named(tree):
                 if not is_good_name(name):
                     found.append((node.lineno, node.col_offset, name))
         elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
-            if not is_good_name(node.id):
+            if not is_good_name(node.id) and node.id not in classes:
                 found.append((node.lineno, node.col_offset, node.id))
     found.sort()
     bad = []
@@ -80,7 +112,7 @@ def badly_named(tree):
 
 
 def check_naming(code):
-    """Rule 1: names are snake_case (or UPPER_CASE constants); classes are CapWords."""
+    """Rule 1: names are snake_case (or UPPER_CASE constants); names of classes are CapWords."""
     bad = badly_named(ast.parse(code))
     if not bad:
         return CheckResult(True, NAMING_RULE)

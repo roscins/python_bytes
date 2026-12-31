@@ -2,7 +2,7 @@
 
 A save file looks like this:
 
-    {"version": 3, "current_level": "1-1", "current_wave": 2, "coding": true,
+    {"version": 4, "current_level": "1-1", "current_wave": 2, "coding": true,
      "cleared": ["1-1"], "xp": 1000, "coins": 20, "combo": 3,
      "levels": {"1-1": {"wave_best": [1.0, 1.0, 1.0], ...}},
      "buffers": {"1-1": {"2": "print(\"SYSTEM CHECK\")"}}}
@@ -137,11 +137,15 @@ def save_progress(state, path):
 
 
 def read_save_data(path):
-    """Return the save file's JSON object, checked to be a version the game reads."""
+    """Return the save file's JSON object, checked to be a version the game reads.
+
+    Broken JSON, bytes that are not UTF-8 and a number of thousands of digits
+    are all a ValueError.
+    """
     try:
         with open(path, encoding="utf-8") as save_file:
             data = json.load(save_file)
-    except json.JSONDecodeError as error:
+    except ValueError as error:
         raise SaveError(f"{path}: not valid JSON: {error}") from error
 
     if not isinstance(data, dict):

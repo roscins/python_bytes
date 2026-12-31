@@ -18,11 +18,73 @@ game also saves after every typed line (see engine/loop.py).
 
 import os
 import signal
+import threading
+import time
 from contextlib import contextmanager
 
 
 class GameInterrupted(SystemExit):
     """Raised to leave the game after a signal. Its code is the exit code (128 + signal)."""
+
+
+# How long the handler gets to run before the signal is sent again, and how often.
+NUDGE_SECONDS = 0.2
+NUDGE_TRIES = 25
+
+
+class SignalNudger:
+    """Sends a stop signal again if Python did not notice it.
+
+    Python runs a signal handler only between its own steps. If the signal
+    arrives while input() is busy taking in typed or pasted text, input()
+    goes on waiting and the handler does not run until something else
+    happens. A thread watches for this and sends the signal once more, which
+    wakes input() up. Windows cannot do this, and nothing changes there.
+    """
+
+    def __init__(self, guard, send=None):
+        """Remember the guard; `send(thread_id, number)` sends a signal to a thread."""
+        self.guard = guard
+        self.send = send or getattr(signal, "pthread_kill", None)
+        self.main_thread = threading.get_ident()
+        self.thread = None
+
+    def start(self):
+        """Ask Python to write every signal's number into a pipe, and watch the pipe."""
+        if self.send is None:
+            return
+        self.read_end, self.write_end = os.pipe()
+        os.set_blocking(self.write_end, False)
+        self.old_wakeup = signal.set_wakeup_fd(self.write_end, warn_on_full_buffer=False)
+        self.thread = threading.Thread(target=self.watch, daemon=True)
+        self.thread.start()
+
+    def watch(self):
+        """Run in the thread: until the pipe closes, nudge for every stop signal."""
+        while True:
+            numbers = os.read(self.read_end, 1)
+            if not numbers:
+                return
+            if numbers[0] in self.guard.stop_signals():
+                self.nudge(numbers[0])
+
+    def nudge(self, number):
+        """Send `number` again until the guard has seen it, while the game waits for the player."""
+        for _ in range(NUDGE_TRIES):
+            time.sleep(NUDGE_SECONDS)
+            if self.guard.requested or not self.guard.is_waiting:
+                return
+            self.send(self.main_thread, number)
+
+    def stop(self):
+        """Stop the thread and close the pipe."""
+        if self.thread is None:
+            return
+        signal.set_wakeup_fd(self.old_wakeup)
+        os.close(self.write_end)
+        self.thread.join()
+        os.close(self.read_end)
+        self.thread = None
 
 
 class ShutdownGuard:
@@ -40,6 +102,7 @@ class ShutdownGuard:
         self.exit_code = 0
         self.is_waiting = False
         self.old_handlers = {}
+        self.nudger = None
 
     def stop_signals(self):
         """Return the signals that mean "stop", for this operating system."""
@@ -58,9 +121,14 @@ class ShutdownGuard:
             except ValueError:
                 # signal.signal only works in the main thread.
                 return
+        self.nudger = SignalNudger(self)
+        self.nudger.start()
 
     def restore(self):
         """Put the handlers back that were there before install()."""
+        if self.nudger is not None:
+            self.nudger.stop()
+            self.nudger = None
         for number in self.old_handlers:
             signal.signal(number, self.old_handlers[number])
         self.old_handlers = {}

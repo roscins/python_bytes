@@ -45,14 +45,17 @@ def map_status(state, world_levels):
     return MapStatus(hud_text(state, world_levels), locked, stars)
 
 
-def hud_info(state, flash=False):
+def hud_info(state, flash=False, map_world=None):
     """Return what the HUD at the top of the screen shows (see render/hud.py).
 
     At the map it shows the world; while a level is being played, the level
-    too. The stars are those of the current world. In a boss fight it also
-    shows the tries left.
+    too. The stars are those of that world. In a boss fight it also shows
+    the tries left. `map_world` is the world the player looks at on the map,
+    or None for the world of the current level.
     """
-    world = state.current_world()
+    world = map_world
+    if world is None:
+        world = state.current_world()
     if world is None:
         world = 1
     slots = state.slots_in_world(world)

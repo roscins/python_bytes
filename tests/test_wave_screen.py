@@ -137,6 +137,55 @@ class TestKeys(unittest.TestCase):
         self.assertLess(state.coins, 10)
         self.assertIn("HINT 1 of 3", shown(screen, terminal))
 
+    def test_no_brings_back_what_the_question_replaced(self):
+        """Enter on No or Esc: the task or the results are there again, as they were."""
+        screen, _, terminal, _ = make_screen()
+        for question in ("Hint", "Restart wave"):
+            for no in ("enter", "escape"):
+                with self.subTest(question=question, no=no):
+                    screen.do(question)
+                    self.assertNotIn("TASK", shown(screen, terminal))
+                    press(screen, no)
+                    self.assertIn("TASK", shown(screen, terminal))
+        press(screen, *typed("SNEK ONLINE"), "ctrl-s")
+        results = screen.panel
+        press(screen, "escape", "ctrl-t", "enter")
+        self.assertIs(screen.panel, results)
+        self.assertTrue(screen.hidden)
+
+    def test_no_to_the_next_hint_keeps_the_bought_one(self):
+        """Asked from the task: the hints are shown with the question, and stay without it."""
+        screen, state, terminal, _ = make_screen()
+        state.coins = 100
+        press(screen, "ctrl-t", "right", "enter")
+        screen.open()
+        self.assertIn("TASK", shown(screen, terminal))
+        press(screen, "ctrl-t")
+        self.assertIn("HINT 1 of 3", shown(screen, terminal))
+        self.assertIn("Buy the", shown(screen, terminal))
+        press(screen, "enter")
+        text = shown(screen, terminal)
+        self.assertIn("HINT 1 of 3", text)
+        self.assertNotIn("Buy the", text)
+
+    def test_next_wave_leads_to_an_earlier_wave_that_is_still_open(self):
+        """The last wave passed first: the button goes to wave 1."""
+        screen, state, _, _ = make_screen(wave=3)
+        press(screen, *typed(screen.wave().answer.strip()), "ctrl-s")
+        self.assertEqual(screen.labels()[0], "Next wave")
+        press(screen, "enter")
+        self.assertEqual((screen.number, state.current_wave, state.coding), (1, 1, True))
+
+    def test_next_wave_leads_to_the_build_wave_when_only_quality_is_missing(self):
+        """From World 3 on. On that wave itself there is no such button."""
+        screen, state, _, _ = make_screen("3-1", wave=3)
+        progress = state.progress_for(screen.level)
+        progress.wave_best = [1.0] * len(screen.level.waves)
+        progress.passed_quality = 0.25
+        self.assertEqual((screen.next_label(), screen.next_wave()), ("Next wave", 2))
+        progress.passed_quality = 1.0
+        self.assertIsNone(screen.next_label())
+
     def test_restart_wave_touches_only_this_wave(self):
         """The button; the passed wave 1 keeps its code."""
         screen, state, _, _ = make_screen()

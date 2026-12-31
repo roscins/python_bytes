@@ -35,11 +35,12 @@ class Reward:
         is_cleared: True if the level is cleared now (this time or earlier).
         opened_level: the Level that opened because of it, or None.
         quality_blocked: True if low code quality keeps the level from clearing.
+        open_waves: the numbers of the waves that have not passed yet.
     """
 
     def __init__(self, best_score, old_best, stars, xp_gained, coins_gained, combo,
                  multiplier, cleared_now, opened_level, old_stars=0, is_cleared=False,
-                 quality_blocked=False):
+                 quality_blocked=False, open_waves=()):
         """Remember every part of the reward."""
         self.best_score = best_score
         self.old_best = old_best
@@ -53,6 +54,7 @@ class Reward:
         self.opened_level = opened_level
         self.is_cleared = is_cleared
         self.quality_blocked = quality_blocked
+        self.open_waves = list(open_waves)
 
 
 def has_build_wave(level):
@@ -94,15 +96,35 @@ def next_level(state, level):
     return None
 
 
+def open_waves(progress):
+    """Return the numbers (from 1) of the waves that have not had all of their tests passed yet."""
+    numbers = []
+    for number, best in enumerate(progress.wave_best, start=1):
+        if best < 1.0:
+            numbers.append(number)
+    return numbers
+
+
 def all_waves_passed(progress):
     """Return True if every wave of the level has had all of its tests passed at least once.
 
     This is what clears a level. The score only decides the stars.
     """
-    for best in progress.wave_best:
-        if best < 1.0:
-            return False
-    return True
+    return not open_waves(progress)
+
+
+def wave_to_finish(level, progress):
+    """Return the number of the wave that keeps the level from clearing, or None.
+
+    That is the first wave that has not passed, or else the build wave if
+    its code quality is too low.
+    """
+    still_open = open_waves(progress)
+    if still_open:
+        return still_open[0]
+    if quality_blocks_clear(level, progress):
+        return build_wave_number(level)
+    return None
 
 
 def update_wave(state, progress, submission):
@@ -191,4 +213,4 @@ def apply_submission(state, level, submissions):
 
     return Reward(progress.best_score, old_best, progress.stars, xp_gained, coins,
                   state.combo, multiplier, cleared_now, opened_level, old_stars,
-                  level.id in state.cleared, quality_blocked=blocked)
+                  level.id in state.cleared, quality_blocked=blocked, open_waves=open_waves(progress))

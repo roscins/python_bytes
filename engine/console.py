@@ -18,9 +18,9 @@ from engine.code_mode import (
     NOT_PLAYING,
     apply_edit,
     apply_insert,
-    buffer_lines,
     current_context,
 )
+from engine.fill import BLANK, is_filling
 from engine.friendly import format_friendly, friendly_for_source, friendly_timeout
 from engine.predict_lock import locked_message
 from engine.suggest import MAP_WORDS, did_you_mean
@@ -28,8 +28,6 @@ from engine.wave_report import explain_project_error
 from render.ansi import clean
 from runner.process import DEFAULT_TIME_LIMIT, Project, run_code
 from runner.repl import ReplSession, classify
-
-BLANK = "___"
 
 # Characters that show that a line was meant as Python, not as a command.
 PYTHON_SIGNS = "()[]{}=\"'"
@@ -224,7 +222,7 @@ def do_run(state, text):
         code = wave.as_project(code)
     if source.strip() == "":
         return "Your code is empty. Type your first line, then :run."
-    if BLANK in source and not wave.is_project():
+    if is_filling(wave, source):
         return f"There is still a {BLANK} blank in your code. Replace it first, for example with :edit."
     if "input(" in source:
         state.pending = {"kind": "run_input", "lines": []}

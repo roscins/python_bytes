@@ -1,5 +1,8 @@
 """Boss 7: tests the player does not see."""
+import functools
+import importlib
 import unittest
+from unittest import mock
 
 
 class SecretTest(unittest.TestCase):
@@ -29,3 +32,15 @@ class SecretTest(unittest.TestCase):
         from panel.core import route_count
 
         self.assertEqual(route_count(30, 30), 118264581564861424)
+
+
+    def test_summary_uses_filter_and_reduce(self):
+        """ok_summary works with filter and functools.reduce."""
+        import panel.core
+
+        with mock.patch("functools.reduce", wraps=functools.reduce) as reduce_calls:
+            with mock.patch("builtins.filter", wraps=filter) as filter_calls:
+                core = importlib.reload(panel.core)
+                core.ok_summary(["LOG N ok", "LOG E skipped"])
+        self.assertTrue(filter_calls.called, "ok_summary must use filter")
+        self.assertTrue(reduce_calls.called, "ok_summary must use functools.reduce")

@@ -126,6 +126,14 @@ values = { reading_a = 10.0, reading_b = 10.5 }
 expected_stdout = "Exact: False\nAbsolute: False\nRelative: False\n"
 values = { reading_a = 101.005, reading_b = 100.0 }
 
+[[wave.test]]
+expected_stdout = "Exact: True\nAbsolute: True\nRelative: True\n"
+values = { reading_a = 20.0, reading_b = 20.0 }
+
+[[wave.test]]
+expected_stdout = "Exact: False\nAbsolute: False\nRelative: True\n"
+values = { reading_a = 101.0, reading_b = 100.0 }
+
 [[wave]]
 kind = "debug"
 goal = "Type exactly what the program prints."

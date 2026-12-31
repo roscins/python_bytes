@@ -38,7 +38,6 @@ MIN_QUESTIONS, MAX_QUESTIONS = 1, 6
 MIN_OPTIONS, MAX_OPTIONS = 2, len(LETTERS)
 MIN_FAULTS, MAX_FAULTS = 1, 4
 
-# A data file has a plain name: no folders, and not a name the runner uses.
 # A file of a project: a Python file, at most one folder deep.
 PROJECT_PATH = re.compile(r"(?:[A-Za-z_]\w*/)?[A-Za-z_]\w*\.py")
 # The folders of a level that hold a project wave's files.
@@ -51,6 +50,7 @@ HIDDEN_FOLDER = "tests"
 PROJECT_TEST_KINDS = ["expected_stdout", "expected_stdout_contains", "expected_file", "unittest",
                       "hidden", "call", "require", "forbid", "require_comment", "require_call",
                       "require_plan"]
+# A data file has a plain name: no folders, and not a name the runner uses.
 DATA_FILE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 RESERVED_FILE_NAMES = ["call.json", "catch.json"]
 MAX_DATA_FILE_BYTES = 100_000

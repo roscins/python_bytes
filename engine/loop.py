@@ -151,11 +151,13 @@ def plain_width(get_size=shutil.get_terminal_size):
 
 def read_one_line(read_line, guard, display, prompt):
     """Read the player's next line: on the last row of the full screen, and guarded against signals."""
+    def read_on_display(text):
+        """Read through the display, which puts the cursor on the last row."""
+        return display.read(read_line, text)
+
     reader = read_line
     if display is not None:
-        def reader(text):
-            """Read through the display, which puts the cursor on the last row."""
-            return display.read(read_line, text)
+        reader = read_on_display
     if guard is not None:
         return guard.read_input(reader, prompt)
     return reader(prompt)
