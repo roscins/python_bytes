@@ -238,8 +238,9 @@ class TestRun(ConsoleTestCase):
         """Only a fill-in wave has blanks; a build wave may print a line of them."""
         type_code(self.state, 'print("___")')
         self.assertEqual(self.type(":run").split("\n")[1:], ["___"])
+        # Submit shows the broken line with a ^ under the place, as for any other code.
         type_code(self.state, 'print("___"')
-        self.assertIn("Snek tripped on line 1", self.type(":submit"))
+        self.assertIn('  1 | print("___"\n             ^', self.type(":submit"))
 
     def test_run_for_a_predict_wave_does_not_tell_the_answer(self):
         """Snek will not tell you."""

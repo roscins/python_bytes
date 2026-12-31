@@ -120,15 +120,15 @@ class TestMapScreen(unittest.TestCase):
 
 
     def test_the_top_bar_follows_snek_to_the_next_world(self):
-        """And goes back to the level's own world when a wave is opened."""
+        """And goes back to the level's own world when a wave is played."""
         state = GameState(make_levels("1-1", "2-1"))
         state.levels[1].world = 2
         state.current_level = "1-1"
-        display, terminal, _ = make_key_display(["right", "enter"], state)
+        display, terminal, _ = make_key_display(["right", "enter", "ctrl-d"], state)
         MapScreen(display, state).next_line()
         self.assertIn("WORLD 2", screen_text(terminal).split("\n")[0])
-        WaveScreen(display, state).open()
-        self.assertIn("WORLD 1", strip_ansi(display.hud()[0]))
+        self.assertEqual(WaveScreen(display, state).run(), ":quit")
+        self.assertIn("WORLD 1", screen_text(terminal).split("\n")[0])
 
 
 class TestPauses(unittest.TestCase):

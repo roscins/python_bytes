@@ -154,10 +154,14 @@ class TestKeys(unittest.TestCase):
         self.assertTrue(screen.hidden)
 
     def test_no_to_the_next_hint_keeps_the_bought_one(self):
-        """Without the question."""
+        """Asked from the task: the hints are shown with the question, and stay without it."""
         screen, state, terminal, _ = make_screen()
         state.coins = 100
-        press(screen, "ctrl-t", "right", "enter", "ctrl-t")
+        press(screen, "ctrl-t", "right", "enter")
+        screen.open()
+        self.assertIn("TASK", shown(screen, terminal))
+        press(screen, "ctrl-t")
+        self.assertIn("HINT 1 of 3", shown(screen, terminal))
         self.assertIn("Buy the", shown(screen, terminal))
         press(screen, "enter")
         text = shown(screen, terminal)

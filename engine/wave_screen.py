@@ -156,7 +156,6 @@ class WaveScreen:
         """Show the wave the game is on, with the cursor where the work starts."""
         self.level = self.state.find_level(self.state.current_level)
         self.number = self.state.current_wave
-        self.display.map_world = None
         wave = self.wave()
         text = self.state.wave_text(self.level, self.number)
         self.load_editor()
@@ -458,6 +457,7 @@ class WaveScreen:
 
     def run(self):
         """Work the wave until the player leaves; return the command to leave with."""
+        self.display.map_world = None
         self.open()
         while self.leave is None:
             self.draw()
