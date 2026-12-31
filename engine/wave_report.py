@@ -3,6 +3,7 @@
 import re
 
 from engine.data_files import written_lines
+from engine.fill import is_filling
 from engine.friendly import PLAYER_FILES, friendly_for_source, friendly_timeout
 from engine.results_screen import CROSS, TICK, results_text
 from engine.scoring import GUESSES_BEFORE_REVEAL
@@ -148,7 +149,7 @@ def crash_of(wave, submission, result):
         if broken:
             error_text = error_text or "SyntaxError"
         return error_text, files
-    if wave.mode is None and "___" not in submission.code:
+    if wave.mode is None and not is_filling(wave, submission.code):
         error_text = error_text_of(result, submission.code)
     return error_text, None
 
@@ -160,15 +161,27 @@ def self_check_lines(wave):
     return lines
 
 
+def what_snek_shows(wave):
+    """Return what the player gets to see after the last wrong guess of this wave."""
+    if wave.mode == "predict":
+        return "the output"
+    return "the answer"
+
+
+def guesses_left_text(wave, progress, number):
+    """Return how many wrong guesses are left before the game shows the answer."""
+    left = GUESSES_BEFORE_REVEAL - progress.wave_attempts[number - 1]
+    return f"Wrong guesses left before Snek shows {what_snek_shows(wave)}: {left}"
+
+
 def verdict_line(wave, result, progress, number):
     """Return the first line of the panel: passed, or what to do now."""
     if result.all_passed():
         return f"{TICK} Wave {number} passed!"
     if progress.revealed[number - 1]:
-        return f"Wave {number} is done: Snek shows the output below."
+        return f"Wave {number} is done: Snek shows {what_snek_shows(wave)} below."
     if wave.counts_guesses():
-        left = GUESSES_BEFORE_REVEAL - progress.wave_attempts[number - 1]
-        return f"Not yet. Wrong guesses left before Snek shows the output: {left}"
+        return "Not yet. " + guesses_left_text(wave, progress, number)
     return "Not yet. Fix it and press Ctrl-S again. Ctrl-T buys a hint."
 
 

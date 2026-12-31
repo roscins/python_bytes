@@ -4,7 +4,7 @@ import unittest
 
 from engine.commands import handle_line
 from engine.game_state import GameState
-from engine.results_screen import reward_lines
+from engine.results_screen import named_waves, reward_lines
 from engine.rewards import apply_submission
 from engine.submission import grade_text
 from tests.helpers import make_full_level, make_levels, type_code
@@ -115,8 +115,47 @@ class TestMessages(unittest.TestCase):
         state = GameState([level])
         reward = submit_wave(state, level, 1, GOOD_FILL_IN)
         text = "\n".join(reward_lines(level, reward))
-        self.assertIn("Pass every wave to clear this level.", text)
+        self.assertIn("Pass every wave to clear this level. Still open: waves 2 and 3.", text)
         self.assertNotIn("70 %", text)
+        self.assertNotIn("Quality is too low", text)
+
+    def test_named_waves(self):
+        """One, two and more."""
+        self.assertEqual(named_waves([2]), "wave 2")
+        self.assertEqual(named_waves([1, 3]), "waves 1 and 3")
+        self.assertEqual(named_waves([1, 2, 4]), "waves 1, 2 and 4")
+
+    def test_after_the_last_wave_the_open_one_is_named(self):
+        """Also in the worlds where quality counts: a wave that never passed has no quality."""
+        for world in (1, 7):
+            with self.subTest(world=world):
+                level = make_full_level()
+                level.world = world
+                state = GameState([level])
+                submit_wave(state, level, 1, GOOD_FILL_IN)
+                handle_line(state, "play 1-1")
+                handle_line(state, ":wave 3")
+                handle_line(state, GOOD_PREDICT)
+                text = handle_line(state, ":submit")
+                self.assertIn("Still open: wave 2.", text)
+                self.assertNotIn("Quality is too low", text)
+                self.assertTrue(text.endswith("To clear the level, also pass wave 2: :wave 2"), text)
+                self.assertIn("WAVE 2", handle_line(state, ":wave 2"))
+
+    def test_when_only_quality_is_missing_the_text_says_so(self):
+        """Every wave has passed, so the player is not told to pass every wave."""
+        level = make_full_level()
+        level.world = 3
+        state = GameState([level])
+        submit_wave(state, level, 1, GOOD_FILL_IN)
+        submit_wave(state, level, 2, 'def Q(A):\n  return A\nprint("a")')
+        handle_line(state, "play 1-1")
+        handle_line(state, ":wave 3")
+        handle_line(state, GOOD_PREDICT)
+        text = handle_line(state, ":submit")
+        self.assertNotIn("Pass every wave", text)
+        self.assertIn("Quality is too low: improve wave 2.", text)
+        self.assertTrue(text.endswith("To clear the level, improve the code quality: :wave 2"), text)
 
     def test_locked_level_message_names_the_level_before(self):
         """The next level asks for every wave of the one before."""

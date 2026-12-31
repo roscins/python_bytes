@@ -2,9 +2,11 @@
 
 import difflib
 
-MAP_WORDS = ["help", "map", "stats", "play", "submit", "hint", "where", "quit"]
-CODE_WORDS = ["submit", "hint", "show", "undo", "clear", "edit", "ins", "del", "wave", "run",
-              "cancel", "help", "map", "stats", "quit", "play", "where"]
+# Every command, and the ones that only exist with a colon (see engine/commands.py).
+MAP_WORDS = ["help", "map", "stats", "play", "submit", "hint", "shop", "buy", "wear", "badges",
+             "codex", "report", "credits", "where", "quit"]
+CODE_WORDS = MAP_WORDS + ["show", "undo", "clear", "edit", "ins", "del", "file", "wave", "run",
+                          "cancel"]
 CLOSENESS = 0.7
 
 

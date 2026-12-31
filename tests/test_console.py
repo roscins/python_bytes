@@ -234,6 +234,13 @@ class TestRun(ConsoleTestCase):
         self.type(":wave 1")
         self.assertIn("blank", self.type(":run"))
 
+    def test_run_accepts_three_underscores_in_a_program_of_your_own(self):
+        """Only a fill-in wave has blanks; a build wave may print a line of them."""
+        type_code(self.state, 'print("___")')
+        self.assertEqual(self.type(":run").split("\n")[1:], ["___"])
+        type_code(self.state, 'print("___"')
+        self.assertIn("Snek tripped on line 1", self.type(":submit"))
+
     def test_run_for_a_predict_wave_does_not_tell_the_answer(self):
         """Snek will not tell you."""
         self.type(":wave 3")

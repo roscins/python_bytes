@@ -3,7 +3,7 @@
     GOAL: Make Snek print SNEK ONLINE.
     [ the editor, always editable ]
     [ the panel: the task, results, run output or a hint ]
-    [Submit]  [Run]  [Hint]  [Restart level]  [Map]  [Help]
+    [Submit]  [Run]  [Hint]  [Restart wave]  [Map]  [Help]
 
 WaveScreen.run() works the wave until the player leaves it, and returns the
 command that says where to (":map", ":quit", ":play 1-2"). The buttons use
@@ -20,21 +20,20 @@ from engine.data_files import files_line
 from engine.display import split_art_and_message
 from engine.editor import BLANK, Editor
 from engine.ending import CREDITS, ENDING, FINAL_BOSS
+from engine.fill import is_filling
 from engine.focus import Choice
 from engine.hints import ask_for_hint, hint_lines
 from engine.predict_lock import locked_message
 from engine.review_picker import ReviewPicker
 from engine.progression_help import next_level_to_play
-from engine.rewards import apply_submission
+from engine.rewards import apply_submission, wave_to_finish
 from engine.scoring import HINT_NAMES, HINT_PRICES, is_unlocked
 from engine.submission import grade_text
 from engine.wave_report import explain_error, run_report, submit_report, syntax_error_of
 from engine.workspace import starting_text
 from grader.answer_sheet import comparison_lines
-from render.ansi import visible_length
-from render.panel import wrap_lines
+from render.ansi import strip_ansi, visible_length
 from render.editor_view import View, code_rows, divider, frame
-from render.ansi import strip_ansi
 from render.highlight import highlight_lines
 from render.panel import wrap_lines
 from render.screen import MIN_ROWS, WIDTH, body_height
@@ -136,6 +135,7 @@ class WaveScreen:
         on_buttons: True while the buttons have the focus.
         buttons: the Choice among the buttons.
         question: (Choice of No and Yes, what Yes does), or None.
+        before_question: the panel, hidden and small from before the question.
         leave: the command to leave with, or None to stay.
     """
 
@@ -156,6 +156,7 @@ class WaveScreen:
         """Show the wave the game is on, with the cursor where the work starts."""
         self.level = self.state.find_level(self.state.current_level)
         self.number = self.state.current_wave
+        self.display.map_world = None
         wave = self.wave()
         text = self.state.wave_text(self.level, self.number)
         self.load_editor()
@@ -255,11 +256,25 @@ class WaveScreen:
         """Return True if every test of this wave has passed (or its answer was shown)."""
         return self.state.progress_for(self.level).wave_best[self.number - 1] >= 1.0
 
+    def next_wave(self):
+        """Return the number of the wave [Next wave] goes to, or None if there is none.
+
+        After the last wave that is an earlier one, if the level still needs it.
+        """
+        if self.number < len(self.level.waves):
+            return self.number + 1
+        if self.level.id in self.state.cleared:
+            return None
+        waiting = wave_to_finish(self.level, self.state.progress_for(self.level))
+        if waiting == self.number:
+            return None
+        return waiting
+
     def next_label(self):
         """Return "Next wave", "Next level" or None."""
         if not self.passed():
             return None
-        if self.number < len(self.level.waves):
+        if self.next_wave() is not None:
             return "Next wave"
         if self.level.id in self.state.cleared and next_level_to_play(self.state) is not None:
             return "Next level"
@@ -595,24 +610,26 @@ class WaveScreen:
         self.panel.top = max(0, self.panel.top + step)
 
     def ask(self, question, on_yes):
-        """Put a yes-or-no question in the panel; No is chosen."""
+        """Put a yes-or-no question in the panel; No is chosen and changes nothing."""
+        self.before_question = (self.panel, self.hidden, self.small)
         lines = [] if self.panel is None or self.panel.title != "HINT" else self.panel.lines
         self.new_panel(self.panel.title if lines else "SNEK", lines + [question])
         self.panel.top = len(self.panel.lines)
         self.question = (Choice(["No", "Yes"]), on_yes)
 
+    def drop_question(self):
+        """The answer was No: show again what the question replaced."""
+        self.question = None
+        self.panel, self.hidden, self.small = self.before_question
+
     def answer_question(self, key):
         """Handle a key while a question waits."""
         choice, on_yes = self.question
-        if key == "enter":
+        if key == "enter" and choice.label() == "Yes":
             self.question = None
-            if choice.label() == "Yes":
-                on_yes()
-            else:
-                self.panel = None
-        elif key == "escape":
-            self.question = None
-            self.panel = None
+            on_yes()
+        elif key in ("enter", "escape"):
+            self.drop_question()
         elif key == "tab":
             choice.index = 1 - choice.index
         else:
@@ -640,7 +657,7 @@ class WaveScreen:
         elif label == "Help":
             self.help()
         elif label == "Next wave":
-            self.state.current_wave = self.number + 1
+            self.state.current_wave = self.next_wave()
             self.state.coding = True
             self.open()
         elif label == "Next level":
@@ -773,7 +790,7 @@ class WaveScreen:
             problem = locked_message(self.state)
         elif code.strip() == "":
             problem = "Your code is empty. Type your first line, then press Ctrl-R."
-        elif BLANK in code and self.wave().kind == "fill-in":
+        elif is_filling(self.wave(), code):
             problem = f"There is still a {BLANK} blank in your code. Fill it in first."
         if problem:
             self.say("RUN", problem)
@@ -795,8 +812,8 @@ class WaveScreen:
         wave = self.wave()
         bought = self.state.progress_for(self.level).hints_bought[self.number - 1]
         if wave.hints and bought < len(HINT_NAMES) and self.state.coins >= HINT_PRICES[bought]:
-            self.say("HINT", "\n".join(hint_lines(wave, self.number, bought)))
-            self.panel.lines = [line for line in self.panel.lines if line]
+            if bought > 0:
+                self.say("HINT", "\n".join(hint_lines(wave, self.number, bought)))
             self.ask(f"Buy the {HINT_NAMES[bought]} hint for {HINT_PRICES[bought]} coins? "
                      f"You have {self.state.coins}.", self.buy_hint)
             return

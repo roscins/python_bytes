@@ -6,9 +6,11 @@ from pathlib import Path
 
 from engine.commands import COMMANDS, handle_line
 from engine.game_state import GameState
+from engine.level_pack import Wave
 from engine.predict_lock import locked_message
-from engine.progress import progress_from_dict
+from engine.progress import LevelProgress, progress_from_dict
 from engine.save_file import load_progress, save_progress
+from engine.wave_report import guesses_left_text
 from tests.helpers import make_full_level, make_levels
 
 
@@ -49,6 +51,14 @@ class TestReveal(unittest.TestCase):
         self.assertIn("output: 1", second)
         self.assertNotIn("The program prints:", second)
         self.assertTrue(locked_message(self.state))
+
+    def test_only_a_prediction_has_an_output_to_show(self):
+        """The other waves are answered with letters or words."""
+        for mode, shown in [("predict", "the output"), ("choice", "the answer"),
+                            ("review", "the answer"), ("written", "the answer")]:
+            with self.subTest(mode=mode):
+                text = guesses_left_text(Wave("debug", "b", mode=mode), LevelProgress(1), 1)
+                self.assertEqual(text, f"Wrong guesses left before Snek shows {shown}: 3")
 
     def test_third_guess_reveals_clears_and_unlocks(self):
         """Answer, explanation, half score, two stars at most, lock gone."""

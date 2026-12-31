@@ -2,8 +2,12 @@
 
 import unittest
 
-from engine.commands import COMMANDS, handle_line, parse_command
+from engine.__main__ import LEVELS_FOLDER
+from engine.commands import ALL_CODE_COMMANDS, COMMANDS, handle_line, new_command, parse_command
 from engine.game_state import GameState
+from engine.level_pack import load_levels
+from engine.powerups import POWER_UPS
+from engine.suggest import CODE_WORDS, MAP_WORDS
 from tests.helpers import make_levels, make_temporary_folder, type_code
 
 
@@ -95,6 +99,34 @@ class TestHelp(unittest.TestCase):
         for name in COMMANDS:
             _, description = COMMANDS[name]
             self.assertIn(description, text)
+
+
+    def test_the_full_screen_lists_every_command_of_the_map(self):
+        """The words about a wave have keys there."""
+        state = GameState(make_levels("1-1"))
+        state.keys = True
+        words = [line.split()[0] for line in handle_line(state, "help").split("\n")[1:]]
+        self.assertEqual(words, [name for name in COMMANDS if name not in ("submit", "hint", "where")])
+
+    def test_every_command_is_suggested_for_a_typo(self):
+        """The two lists of words are complete."""
+        self.assertEqual(set(MAP_WORDS), set(COMMANDS))
+        self.assertEqual(set(CODE_WORDS), set(COMMANDS) | set(ALL_CODE_COMMANDS))
+        for typo, word in [("shp", "shop"), ("codx", "codex"), ("badgs", "badges"), ("reprot", "report")]:
+            with self.subTest(typo=typo):
+                self.assertIn(f"Did you mean {word}?", handle_line(GameState(), typo))
+
+
+class TestNewCommand(unittest.TestCase):
+    """What a cleared level gives."""
+
+    def test_only_a_command_that_exists_is_announced(self):
+        """Most power-ups of the curriculum are ideas that are not in the game."""
+        announced = []
+        for level in load_levels(LEVELS_FOLDER):
+            if new_command(level):
+                announced.append(new_command(level))
+        self.assertEqual(announced, list(POWER_UPS))
 
 
 class TestMap(unittest.TestCase):
