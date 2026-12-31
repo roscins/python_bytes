@@ -4,7 +4,7 @@ import random
 import unittest
 
 from engine.__main__ import LEVELS_FOLDER, hold_exam
-from engine.exam import EXAM_SECONDS, build_pool, run_exam
+from engine.exam import EXAM_SECONDS, build_pool, questions_of, run_exam
 from engine.level_pack import load_levels
 from engine.title import EXAM, SaveInfo, options_for
 
@@ -43,6 +43,18 @@ class ExamTest(unittest.TestCase):
         total = min(10, len(self.pool))
         self.assertIn(f"Total {total}/{total} (100 %)", shown[-1])
         self.assertIn("World 1", shown[-1])
+
+    def test_the_right_letter_counts_in_either_case(self):
+        """The levels write their answers as a, b, c and the bank as A, B, C."""
+        from_levels = [question for level in self.levels for question in questions_of(level)]
+        everything = build_pool(self.levels, [level.id for level in self.levels])
+        self.assertTrue(any(not question.typed_output for question in from_levels))
+        for question in everything:
+            if not question.typed_output:
+                with self.subTest(question=question.text[:60]):
+                    self.assertTrue(question.is_right(question.answer.lower()))
+                    self.assertTrue(question.is_right(f" {question.answer.upper()} "))
+                    self.assertFalse(question.is_right(""))
 
     def test_time_runs_out(self):
         """A late answer does not count."""

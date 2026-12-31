@@ -49,7 +49,7 @@ class Question:
         """Return True if the typed answer is right."""
         if self.typed_output:
             return normalise_output(typed) == normalise_output(self.answer)
-        return typed.strip().upper() == self.answer
+        return typed.strip().lower() == self.answer.lower()
 
 
 def numbered(code):
