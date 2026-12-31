@@ -12,7 +12,7 @@ import signal
 
 from engine.level_pack import load_levels
 from engine.__main__ import LEVELS_FOLDER
-from grader.answer_sheet import LETTERS, write_sheet
+from grader.answer_sheet import write_sheet
 
 PLAYERS = ["speedrunner", "struggler", "chaos", "quitter", "explorer", "resizer"]
 

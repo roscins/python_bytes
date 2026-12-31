@@ -18,7 +18,7 @@ Python Bytes is a retro arcade game that runs in your terminal and teaches you P
  
 - **Real code, real feedback.** You write Python in a built-in editor. The game runs it, tests it and tells you what went wrong in plain language, pointing at the exact spot.
 - **A proper arcade loop.** Every level has a short story, quick tips and three waves: fill in, build and debug. Clear them for stars and coins, unlock the next level, and face a boss at the end of each world.
-- **Power-ups that teach.** Every cleared level unlocks a tool you can use from the map. `memory` draws your variables as boxes and arrows. `calc` shows the order Python evaluates in. `approx` reveals why `0.1 + 0.2` isn't `0.3`.
+- **Power-ups that teach.** Each level of World 1 unlocks a tool you can use from the map. `memory` draws your variables as boxes and arrows. `calc` shows the order Python evaluates in. `approx` reveals why `0.1 + 0.2` isn't `0.3`.
 - **Hints when you're stuck.** Spend coins on a nudge, an outline or a partial solution.
 - **It never loses your progress.** The game saves after every line you type. Close the window, pull the plug, come back tomorrow: you continue exactly where you left off.
 ---
@@ -80,10 +80,11 @@ git clone https://github.com/roscins/python_bytes.git && cd python_bytes && pyth
 | --- | --- |
 | Arrow keys | Move around menus, the map and your code |
 | Enter | Choose, or start a new line in the editor |
-| Tab / Down from the last line | Jump to the buttons under the editor |
+| Tab | Add 4 spaces in the editor |
+| Down from the last line | Jump to the buttons under the editor |
 | Ctrl + S | Submit your code |
 | Ctrl + R | Run your code without submitting |
-| Esc | Hide the result panel |
+| Esc | Hide the result panel; press it again to jump to the buttons |
 | F1 | Show the result panel again |
 | Ctrl + E | Open the command line (power-ups, stats, restart level) |
  

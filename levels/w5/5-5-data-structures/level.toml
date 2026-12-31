@@ -152,7 +152,7 @@ Write class Queue (a deque inside) with add(item), take() returning the oldest i
 Write class LinkedList (Node objects, no list inside) with add(item) at the end, __len__ and __iter__ (it may return iter() of a list you build).
 Put every part of parts into both, then print len() of the queue.
 Take from the queue with a while loop until it is empty, printing each part.
-Also write second_part(parts), returning head.next.value of a new LinkedList; last print the list's len() and parts.
+Also write second_part(parts), returning head.next.value of a new LinkedList; last print the list's len(), then its parts, one per line.
 '''
 starter = '''
 parts = ["gear", "bolt", "spring"]

@@ -1,7 +1,6 @@
 """Run one plan: start the game, feed it the steps, check after each one."""
 
 import codecs
-import json
 import os
 import re
 import select
@@ -17,7 +16,7 @@ from pathlib import Path
 from engine.save_file import save_progress
 from engine.game_state import GameState
 from tools.fuzzing import invariants
-from tools.fuzzing.players import levels, line
+from tools.fuzzing.players import levels
 from tools.fuzzing.screen import Screen
 
 CHILD = Path(__file__).with_name("child.py")
@@ -349,7 +348,7 @@ class Run:
             self.press_line(":submit")
             return
         self.go_to_wave(step)
-        up, down = "\x1b[A", "\x1b[B"
+        up = "\x1b[A"
         if step["mode"] in ("choice", "review"):
             self.answer_quiz(step, text)
         else:

@@ -16,5 +16,5 @@ Your v0.4 save keeps working.
 - This is a beta: no students have tested Worlds 5 to 10.
 - Bosses 6 to 8 are a big step up.
 - Written answers are checked by keywords.
-- The exam bank has 158 questions.
+- The exam bank has 502 questions, all from Worlds 5 to 8. Before World 5 is finished an exam is short.
 - Your code runs on your own computer; the game is not a security sandbox.
