@@ -2,9 +2,13 @@
 
 import unittest
 
+from engine.__main__ import LEVELS_FOLDER
+from engine.level_pack import load_levels
 from grader.checks import (
+    CONSTRUCT_NAMES,
     construct_name,
     count_comments,
+    exception_lines,
     normalise_output,
     run_check,
     test_kind,
@@ -189,7 +193,40 @@ class TestRequireAndForbid(unittest.TestCase):
 
     def test_unknown_construct_shows_its_own_name(self):
         """A node type with no friendly name is shown as it is."""
-        self.assertEqual(construct_name("Starred"), "Starred")
+        self.assertEqual(construct_name("TryStar"), "TryStar")
+
+    def test_every_construct_the_levels_name_has_a_friendly_name(self):
+        """No player reads "must use Nonlocal"."""
+        nameless = set()
+        for level in load_levels(LEVELS_FOLDER):
+            for wave in level.waves:
+                for test in wave.tests:
+                    for node_type in test.get("require", []) + test.get("forbid", []):
+                        if node_type not in CONSTRUCT_NAMES:
+                            nameless.add(node_type)
+        self.assertEqual(nameless, set())
+
+
+class TestExceptionLines(unittest.TestCase):
+    """Finding the exceptions in the text of an error."""
+
+    def test_every_kind_of_exception_is_found(self):
+        """Also one of the player's own classes, and one without a message."""
+        for line in ["KeyError: 'arm'", "robot.BatteryError: empty", "faults.JamFault", "SystemExit: 2"]:
+            with self.subTest(line=line):
+                text = f'Traceback (most recent call last):\n  File "main.py", line 1\n    go()\n{line}\n'
+                self.assertEqual(exception_lines(text), [line])
+
+    def test_two_tracebacks_give_two_lines(self):
+        """The second exception came while the first was handled."""
+        one = 'Traceback (most recent call last):\n  File "main.py", line 1\nKeyError: 1\n'
+        between = "\nDuring handling of the above exception, another exception occurred:\n\n"
+        two = 'Traceback (most recent call last):\n  File "main.py", line 3\nmain.Stop: jam\nmore text\n'
+        self.assertEqual(exception_lines(one + between + two), ["KeyError: 1", "main.Stop: jam"])
+
+    def test_no_traceback(self):
+        """Text without one gives nothing."""
+        self.assertEqual(exception_lines("Ran 1 test in 0.1s\n\nOK\n"), [])
 
 
 class TestRequireComment(unittest.TestCase):
