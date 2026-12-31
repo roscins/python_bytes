@@ -6,7 +6,6 @@ The keyboard and the terminal are fakes: the test lists the keys pressed.
 import io
 import json
 import signal
-import sys
 import unittest
 from contextlib import redirect_stdout
 
@@ -21,7 +20,9 @@ from engine.key_screens import (
     wait_for_window_keys,
 )
 from engine.shutdown import GameInterrupted, ShutdownGuard
+from engine.save_file import save_progress
 from engine.title import CONTINUE, NEW, QUIT, SaveInfo
+from engine.wave_screen import WaveScreen
 from render.ansi import strip_ansi
 from tests.helpers import make_levels, make_temporary_folder
 from tests.test_display import FakeKeyboard, FakeTerminal
@@ -118,6 +119,18 @@ class TestMapScreen(unittest.TestCase):
         self.assertIn("Enter play", text)
 
 
+    def test_the_top_bar_follows_snek_to_the_next_world(self):
+        """And goes back to the level's own world when a wave is opened."""
+        state = GameState(make_levels("1-1", "2-1"))
+        state.levels[1].world = 2
+        state.current_level = "1-1"
+        display, terminal, _ = make_key_display(["right", "enter"], state)
+        MapScreen(display, state).next_line()
+        self.assertIn("WORLD 2", screen_text(terminal).split("\n")[0])
+        WaveScreen(display, state).open()
+        self.assertIn("WORLD 1", strip_ansi(display.hud()[0]))
+
+
 class TestPauses(unittest.TestCase):
     """Screens that wait for a key."""
 
@@ -168,9 +181,14 @@ class TestWindowCheck(unittest.TestCase):
 class TestWholeGameWithKeys(unittest.TestCase):
     """run_game with the real levels and a scripted keyboard."""
 
-    def play(self, keys, lines=()):
-        """Play; `lines` are what is typed when a line is asked for. Return the exit code."""
+    def play(self, keys, lines=(), saved=None):
+        """Play; `lines` are what is typed when a line is asked for. Return the exit code.
+
+        `saved` is a GameState to continue from, or None for a new player.
+        """
         self.save_path = make_temporary_folder(self) / "save.json"
+        if saved is not None:
+            save_progress(saved, self.save_path)
         self.terminal = FakeTerminal()
         self.keyboard = FakeKeyboard(keys)
         typed = list(lines)
@@ -200,6 +218,18 @@ class TestWholeGameWithKeys(unittest.TestCase):
         with open(self.save_path, encoding="utf-8") as save_file:
             self.assertEqual(json.load(save_file)["buffers"]["1-1"]["1"], "print(7)\n")
         self.assertIn("Left and Right move Snek", strip_ansi(self.terminal.text()))
+
+    def test_the_title_shows_the_coins_of_the_save(self):
+        """On the logo, the menu and the map; a new game starts with its own."""
+        saved = GameState(make_levels("1-1"))
+        saved.coins = 77
+        self.play(["enter", "enter", "ctrl-d"], saved=saved)
+        frames = [strip_ansi(text) for text in self.terminal.written if text.startswith("\x1b[1;1H")]
+        self.assertGreater(len(frames), 2)
+        for frame in frames:
+            self.assertIn("COINS 77", frame)
+        self.play(["enter", "down", "enter", "down", "enter", "ctrl-d"], saved=saved)
+        self.assertIn("COINS 10", screen_text(self.terminal))
 
     def test_the_keyboard_is_put_back_after_an_error(self):
         """A crash inside the game."""

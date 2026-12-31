@@ -71,6 +71,9 @@ class KeyDisplay:
         keys: the keyboard (see engine/keys.py).
         guard: the ShutdownGuard, so a stop signal can end the waiting.
         fullscreen: the Fullscreen that enters and leaves the alternate screen.
+        saved_state: on the title, a GameState with the saved game, whose numbers
+            the HUD then shows; None when there is no save or the game has started.
+        map_world: the world the map shows, or None while a level is on screen.
         buttons: the button row of the screen being drawn, or None before there is one.
         last_frame: the rows last drawn, so they can be drawn again.
     """
@@ -92,6 +95,8 @@ class KeyDisplay:
         self.stale = False
         self.reactions = None
         self.guard = None
+        self.saved_state = None
+        self.map_world = None
         self.buttons = None
         self.keys_footer = ""
         self.message = ""
@@ -124,7 +129,8 @@ class KeyDisplay:
 
     def hud(self, flash=False):
         """Return the two HUD lines."""
-        return hud_lines(hud_info(self.state, flash), WIDTH, color=True)
+        info = hud_info(self.saved_state or self.state, flash, self.map_world)
+        return hud_lines(info, WIDTH, color=True)
 
     def height(self):
         """Return how many rows the body has."""
@@ -409,7 +415,7 @@ class KeyDisplay:
             return
         for _ in range(FLASH_COUNT):
             for flash in (True, False):
-                self.write(draw_commands(hud_lines(hud_info(self.state, flash), WIDTH, color=True)))
+                self.write(draw_commands(self.hud(flash)))
                 self.sleep(FLASH_DELAY)
 
     # ---- the title

@@ -30,15 +30,17 @@ class SaveInfo:
         wave: the wave the player was on.
         message: for a damaged save, why it cannot be used.
         exam_pool: the questions exam mode can ask; empty before a level with any is cleared.
+        state: a GameState with the saved game, or None if there is no good save.
     """
 
-    def __init__(self, status, level_id=None, wave=1, message="", exam_pool=()):
+    def __init__(self, status, level_id=None, wave=1, message="", exam_pool=(), state=None):
         """Remember the facts about the save."""
         self.status = status
         self.level_id = level_id
         self.wave = wave
         self.message = message
         self.exam_pool = list(exam_pool)
+        self.state = state
 
 
 def inspect_save(path, levels, curriculum):
@@ -54,7 +56,7 @@ def inspect_save(path, levels, curriculum):
     # A player who left from the map resumes there, not on their last level.
     level_id = scratch.current_level if scratch.coding else None
     return SaveInfo("ok", level_id, scratch.current_wave,
-                    exam_pool=build_pool(levels, scratch.cleared))
+                    exam_pool=build_pool(levels, scratch.cleared), state=scratch)
 
 
 def options_for(info):
@@ -86,6 +88,12 @@ def title_text(info, plain=False):
     lines.append("")
     lines.append("Type a number and press Enter. Enter alone picks 1.")
     return "\n".join(lines)
+
+
+def choices_text(options):
+    """Return what can be typed at the title, for example "a number from the list, or c, n or q"."""
+    letters = [label[0].lower() for _, label in options]
+    return f"a number from the list, or {', '.join(letters[:-1])} or {letters[-1]}"
 
 
 def choice_from(text, options):
@@ -120,7 +128,7 @@ def ask_title(info, read_line, write, plain=False):
             return QUIT
         choice = choice_from(typed, options)
         if choice is None:
-            write("Type a number from the list, or c, n or q.")
+            write(f"Type {choices_text(options)}.")
             continue
         if choice == NEW and info.status == "ok":
             write("This starts again from the beginning. Your old game is kept as save.json.old.")

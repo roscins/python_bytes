@@ -284,6 +284,7 @@ def play_session(state, autosaver, guard, read_line, write, plain, pause, displa
     info = inspect_save(save_path, state.levels, state.curriculum)
     say = write
     if display is not None:
+        display.saved_state = info.state
         say = open_display(display, guard, read_line)
     try:
         how = choose_how_to_start(
@@ -302,6 +303,8 @@ def play_session(state, autosaver, guard, read_line, write, plain, pause, displa
     if how == "quit":
         say_goodbye(display, write)
         return 0
+    if display is not None:
+        display.saved_state = None
     first = start_text(state)
     # A brand new player (no save at all) gets the tutorial first.
     if info.status == "none":
